@@ -110,11 +110,13 @@ ResearchState::ResearchState(Base *base) : _base(base)
 	_lstResearch->setBackground(_window);
 	_lstResearch->setMargin(2);
 	_lstResearch->setWordWrap(true);
+
 	if (Options::oxceBaseResearchReorder)
 	{
 		_lstResearch->onLeftArrowClick((ActionHandler)&ResearchState::lstResearchLeftArrowClick);
 		_lstResearch->onRightArrowClick((ActionHandler)&ResearchState::lstResearchRightArrowClick);
 	}
+
 	_lstResearch->onMouseClick((ActionHandler)&ResearchState::onSelectProject, SDL_BUTTON_LEFT);
 	_lstResearch->onMouseClick((ActionHandler)&ResearchState::onOpenTechTreeViewer, SDL_BUTTON_MIDDLE);
 	_lstResearch->onMousePress((ActionHandler)&ResearchState::lstResearchMousePress);
@@ -158,14 +160,14 @@ void ResearchState::onSelectProject(Action *action)
 		return;
 	}
 
-	const std::vector<ResearchProject *> & baseProjects(_base->getResearch());
+	const std::vector<ResearchProject *> &baseProjects(_base->getResearch());
 	_game->pushState(new ResearchInfoState(_base, baseProjects[_lstResearch->getSelectedRow()]));
 }
 
 /**
-* Opens the TechTreeViewer for the corresponding topic.
-* @param action Pointer to an action.
-*/
+ * Opens the TechTreeViewer for the corresponding topic.
+ * @param action Pointer to an action.
+ */
 void ResearchState::onOpenTechTreeViewer(Action *action)
 {
 	double mx = action->getAbsoluteXMouse();
@@ -174,7 +176,7 @@ void ResearchState::onOpenTechTreeViewer(Action *action)
 		return;
 	}
 
-	const std::vector<ResearchProject *> & baseProjects(_base->getResearch());
+	const std::vector<ResearchProject *> &baseProjects(_base->getResearch());
 	const RuleResearch *selectedTopic = baseProjects[_lstResearch->getSelectedRow()]->getRules();
 	_game->pushState(new TechTreeViewerState(selectedTopic, 0));
 }
@@ -192,7 +194,9 @@ void ResearchState::lstResearchMousePress(Action *action)
 
 	int change = Options::oxceResearchScrollSpeed;
 	if (_game->isCtrlPressed())
+	{
 		change = Options::oxceResearchScrollSpeedWithCtrl;
+	}
 
 	if (action->getDetails()->button.button == SDL_BUTTON_WHEELUP)
 	{
@@ -227,9 +231,9 @@ void ResearchState::onCurrentGlobalResearchClick(Action *)
 {
 	_game->pushState(new GlobalResearchState(true));
 }
+
 /**
- * Updates the research list
- * after going to other screens.
+ * Updates the research list after going to other screens.
  */
 void ResearchState::init()
 {
@@ -253,21 +257,63 @@ void ResearchState::init()
 void ResearchState::fillProjectList(size_t scrl)
 {
 	_lstResearch->clearList();
+
 	for (const auto* proj : _base->getResearch())
 	{
-		std::ostringstream sstr;
-		sstr << proj->getAssigned();
-		const RuleResearch *r = proj->getRules();
+		std::ostringstream scientistCount;
+		scientistCount << proj->getAssigned();
 
-		std::string wstr = tr(r->getName());
-		_lstResearch->addRow(4, wstr.c_str(), sstr.str().c_str(), "", tr(proj->getResearchProgress()).c_str());
+		std::string progressText;
+
+		if (Options::oxceShowResearchPercentages)
+		{
+			const int cost = proj->getCost();
+
+			if (cost > 0)
+			{
+				int percentDone = proj->getSpent() * 100 / cost;
+				percentDone = std::min(percentDone, 100);
+
+				std::ostringstream progress;
+				progress << percentDone << "%";
+
+				if (proj->getAssigned() > 0)
+				{
+					const int dailyGain = proj->getAssigned() * 100 / cost;
+					progress << "[+" << dailyGain << "%]";
+				}
+
+				progressText = progress.str();
+			}
+			else
+			{
+				progressText = "-";
+			}
+		}
+		else
+		{
+			progressText = tr(proj->getResearchProgress());
+		}
+
+		const std::string projectName = tr(proj->getRules()->getName());
+		const std::string scientists = scientistCount.str();
+
+		_lstResearch->addRow(
+			4,
+			projectName.c_str(),
+			scientists.c_str(),
+			"",
+			progressText.c_str());
 	}
+
 	_txtAvailable->setText(tr("STR_SCIENTISTS_AVAILABLE").arg(_base->getAvailableScientists()));
 	_txtAllocated->setText(tr("STR_SCIENTISTS_ALLOCATED").arg(_base->getAllocatedScientists()));
 	_txtSpace->setText(tr("STR_LABORATORY_SPACE_AVAILABLE").arg(_base->getFreeLaboratories()));
 
 	if (scrl)
+	{
 		_lstResearch->scrollTo(scrl);
+	}
 }
 
 /**
@@ -310,7 +356,10 @@ void ResearchState::moveTopicUp(Action* action, unsigned int row, bool max)
 		std::swap(topics[row], topics[row - 1]);
 		if (row != _lstResearch->getScroll())
 		{
-			SDL_WarpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + action->getYMouse() - static_cast<Uint16>(8 * action->getYScale()));
+			SDL_WarpMouse(
+				action->getLeftBlackBand() + action->getXMouse(),
+				action->getTopBlackBand() + action->getYMouse()
+					- static_cast<Uint16>(8 * action->getYScale()));
 		}
 		else
 		{
@@ -361,7 +410,10 @@ void ResearchState::moveTopicDown(Action* action, unsigned int row, bool max)
 		std::swap(topics[row], topics[row + 1]);
 		if (row != _lstResearch->getVisibleRows() - 1 + _lstResearch->getScroll())
 		{
-			SDL_WarpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + action->getYMouse() + static_cast<Uint16>(8 * action->getYScale()));
+			SDL_WarpMouse(
+				action->getLeftBlackBand() + action->getXMouse(),
+				action->getTopBlackBand() + action->getYMouse()
+					+ static_cast<Uint16>(8 * action->getYScale()));
 		}
 		else
 		{
