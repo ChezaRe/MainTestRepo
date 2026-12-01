@@ -10,14 +10,15 @@
  *
  * OpenXcom is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
+ * along with OpenXcom. If not, see <http://www.gnu.org/licenses/>.
  */
 #include "GlobalResearchState.h"
 #include <sstream>
+#include <algorithm>
 #include "../Engine/Game.h"
 #include "../Mod/Mod.h"
 #include "../Engine/LocalizedText.h"
@@ -95,7 +96,6 @@ GlobalResearchState::GlobalResearchState(bool openedFromBasescape) : _openedFrom
 
 	_txtProgress->setText(tr("STR_PROGRESS"));
 
-//	_lstResearch->setColumns(3, 158, 58, 70);
 	_lstResearch->setColumns(4, 148, 20, 40, 98);
 	_lstResearch->setAlign(ALIGN_RIGHT, 1);
 	_lstResearch->setSelectable(true);
@@ -170,8 +170,7 @@ void GlobalResearchState::onOpenTechTreeViewer(Action *)
 }
 
 /**
- * Updates the research list
- * after going to other screens.
+ * Updates the research list after going to other screens.
  */
 void GlobalResearchState::init()
 {
@@ -180,7 +179,8 @@ void GlobalResearchState::init()
 }
 
 /**
- * Fills the list with ResearchProjects from all bases. Also updates total count of available lab space and available/allocated scientists.
+ * Fills the list with ResearchProjects from all bases. Also updates total
+ * count of available lab space and available/allocated scientists.
  */
 void GlobalResearchState::fillProjectList()
 {
@@ -195,28 +195,73 @@ void GlobalResearchState::fillProjectList()
 	for (Base *xbase : *_game->getSavedGame()->getBases())
 	{
 		auto& baseProjects = xbase->getResearch();
+
 		if (!baseProjects.empty() || xbase->getScientists() > 0)
 		{
 			std::string baseName = xbase->getName(_game->getLanguage());
 			_lstResearch->addRow(4, baseName.c_str(), "", "", "");
-			_lstResearch->setRowColor(_lstResearch->getLastRowIndex(), _lstResearch->getSecondaryColor());
+			_lstResearch->setRowColor(
+				_lstResearch->getLastRowIndex(),
+				_lstResearch->getSecondaryColor());
 
 			// dummy
 			_bases.push_back(0);
 			_topics.push_back(0);
 		}
+
 		for (const auto* proj : baseProjects)
 		{
-			std::ostringstream sstr;
-			sstr << proj->getAssigned();
-			const RuleResearch *r = proj->getRules();
+			std::ostringstream scientists;
+			scientists << proj->getAssigned();
 
-			std::string wstr = tr(r->getName());
-			_lstResearch->addRow(4, wstr.c_str(), sstr.str().c_str(), "", tr(proj->getResearchProgress()).c_str());
+			const RuleResearch *r = proj->getRules();
+			const std::string projectName = tr(r->getName());
+
+			std::string progressText;
+
+			if (Options::oxceShowResearchPercentages)
+			{
+				const int cost = proj->getCost();
+
+				if (cost > 0)
+				{
+					int percentDone = proj->getSpent() * 100 / cost;
+					percentDone = std::min(percentDone, 100);
+
+					std::ostringstream progress;
+					progress << percentDone << "%";
+
+					if (proj->getAssigned() > 0)
+					{
+						const int dailyGain = proj->getAssigned() * 100 / cost;
+						progress << "[+" << dailyGain << "%]";
+					}
+
+					progressText = progress.str();
+				}
+				else
+				{
+					progressText = "-";
+				}
+			}
+			else
+			{
+				progressText = tr(proj->getResearchProgress());
+			}
+
+			const std::string scientistCount = scientists.str();
+
+			_lstResearch->addRow(
+				4,
+				projectName.c_str(),
+				scientistCount.c_str(),
+				"",
+				progressText.c_str());
 
 			_bases.push_back(xbase);
 			_topics.push_back(r);
 		}
+
 		if (baseProjects.empty() && xbase->getScientists() > 0)
 		{
 			_lstResearch->addRow(3, tr("STR_NONE").c_str(), "", "");
@@ -230,9 +275,12 @@ void GlobalResearchState::fillProjectList()
 		freeLaboratories += xbase->getFreeLaboratories();
 	}
 
-	_txtAvailable->setText(tr("STR_SCIENTISTS_AVAILABLE").arg(availableScientists));
-	_txtAllocated->setText(tr("STR_SCIENTISTS_ALLOCATED").arg(allocatedScientists));
-	_txtSpace->setText(tr("STR_LABORATORY_SPACE_AVAILABLE").arg(freeLaboratories));
+	_txtAvailable->setText(
+		tr("STR_SCIENTISTS_AVAILABLE").arg(availableScientists));
+	_txtAllocated->setText(
+		tr("STR_SCIENTISTS_ALLOCATED").arg(allocatedScientists));
+	_txtSpace->setText(
+		tr("STR_LABORATORY_SPACE_AVAILABLE").arg(freeLaboratories));
 }
 
 }
