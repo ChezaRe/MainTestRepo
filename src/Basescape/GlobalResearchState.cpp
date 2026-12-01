@@ -96,7 +96,8 @@ GlobalResearchState::GlobalResearchState(bool openedFromBasescape) : _openedFrom
 
 	_txtProgress->setText(tr("STR_PROGRESS"));
 
-	_lstResearch->setColumns(4, 148, 20, 40, 98);
+	//_lstResearch->setColumns(4, 148, 20, 40, 98);
+	_lstResearch->setColumns(4, 148, 20, 48, 90);
 	_lstResearch->setAlign(ALIGN_RIGHT, 1);
 	_lstResearch->setSelectable(true);
 	_lstResearch->setBackground(_window);
