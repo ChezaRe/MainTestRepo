@@ -203,6 +203,8 @@ OPT int displayHiddenAlienActivity;
 // display base defense strength as a chance to win in base info screen
 OPT bool baseDefenseProbability;
 
+OPT bool oxceShowResearchPercentages;
+
 // display base detection probability in base info screen
 OPT bool baseDetectionProbability;
 
