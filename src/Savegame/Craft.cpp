@@ -45,6 +45,7 @@
 #include "../Mod/AlienDeployment.h"
 #include "SerializationHelper.h"
 #include "../Engine/Logger.h"
+#include "../Engine/Options.h"
 
 namespace OpenXcom
 {
@@ -1144,11 +1145,14 @@ bool Craft::isTakingOff() const
 void Craft::checkup()
 {
 	int available = 0, full = 0;
+
 	for (auto* cw : _weapons)
 	{
-		if (cw == 0)
+		if (cw == nullptr)
 			continue;
+
 		available++;
+
 		if (cw->getAmmo() >= cw->getRules()->getAmmoMax() || cw->isDisabled())
 		{
 			full++;
@@ -1159,21 +1163,270 @@ void Craft::checkup()
 		}
 	}
 
-	if (_damage > 0)
+	if (!Options::craftMaintenancePriority)
 	{
-		_status = "STR_REPAIRS";
-	}
-	else if (available != full)
-	{
-		_status = "STR_REARMING";
-	}
-	else if (_fuel < _stats.fuelMax)
-	{
-		_status = "STR_REFUELLING";
+		// Старый порядок: ремонт → перезарядка → заправка.
+		if (_damage > 0)
+		{
+			_status = "STR_REPAIRS";
+		}
+		else if (available != full)
+		{
+			_status = "STR_REARMING";
+		}
+		else if (_fuel < _stats.fuelMax)
+		{
+			_status = "STR_REFUELLING";
+		}
+		else
+		{
+			_status = "STR_READY";
+		}
 	}
 	else
 	{
-		_status = "STR_READY";
+		// Новый порядок: заправка → перезарядка → ремонт.
+		if (_fuel < _stats.fuelMax)
+		{
+			_status = "STR_REFUELLING";
+		}
+		else if (available != full)
+		{
+			_status = "STR_REARMING";
+		}
+		else if (_damage > 0)
+		{
+			_status = "STR_REPAIRS";
+		}
+		else
+		{
+			_status = "STR_READY";
+		}
+	}
+}
+
+unsigned int Craft::calcRepairTime()
+{
+	unsigned int repairTime = 0;
+
+	if (_damage > 0)
+	{
+		repairTime = (int)ceil((double)_damage / _rules->getRepairRate());
+	}
+
+	return repairTime;
+}
+
+void Craft::repair()
+{
+	setDamage(_damage - _rules->getRepairRate());
+
+	if (_damage <= 0)
+	{
+		if (Options::craftMaintenancePriority)
+		{
+			_status = "STR_READY";
+		}
+		else
+		{
+			_status = "STR_REARMING";
+		}
+	}
+}
+
+std::string Craft::refuel()
+{
+	std::string fuel;
+
+	if (_fuel < _stats.fuelMax)
+	{
+		const auto* item = _rules->getRefuelItem();
+
+		if (item == nullptr)
+		{
+			setFuel(_fuel + _rules->getRefuelRate());
+		}
+		else
+		{
+			if (_base->getStorageItems()->getItem(item) > 0)
+			{
+				_base->getStorageItems()->removeItem(item);
+				setFuel(_fuel + _rules->getRefuelRate());
+				_lowFuel = false;
+			}
+			else if (!_lowFuel)
+			{
+				fuel = item->getType();
+
+				if (_fuel > 0)
+				{
+					_status = "STR_READY";
+				}
+				else
+				{
+					_lowFuel = true;
+				}
+			}
+		}
+	}
+
+	if (_fuel >= _stats.fuelMax)
+	{
+		if (!Options::craftMaintenancePriority)
+		{
+			_status = "STR_READY";
+
+			for (const auto* cw : _weapons)
+			{
+				if (cw && cw->isRearming())
+				{
+					_status = "STR_REARMING";
+					break;
+				}
+			}
+		}
+		else
+		{
+			_status = "STR_READY";
+
+			for (const auto* cw : _weapons)
+			{
+				if (cw && cw->isRearming())
+				{
+					_status = "STR_REARMING";
+					break;
+				}
+			}
+
+			if (_status == "STR_READY" && _damage > 0)
+			{
+				_status = "STR_REPAIRS";
+			}
+		}
+	}
+
+	return fuel;
+}
+
+const RuleItem* Craft::rearm()
+{
+	const RuleItem* ammo = nullptr;
+
+	for (auto iter = _weapons.begin();; ++iter)
+	{
+		if (iter == _weapons.end())
+		{
+			if (!Options::craftMaintenancePriority)
+			{
+				_status = "STR_REFUELLING";
+			}
+			else if (_damage > 0)
+			{
+				_status = "STR_REPAIRS";
+			}
+			else
+			{
+				_status = "STR_READY";
+			}
+
+			break;
+		}
+
+		CraftWeapon* cw = *iter;
+
+		if (cw != nullptr && cw->isRearming())
+		{
+			auto* clip = cw->getRules()->getClipItem();
+			int available = _base->getStorageItems()->getItem(clip);
+
+			if (clip == nullptr)
+			{
+				cw->rearm(0, 0);
+			}
+			else if (available > 0)
+			{
+				int used = cw->rearm(available, clip->getClipSize());
+
+				if (used == available && cw->isRearming())
+				{
+					ammo = clip;
+					cw->setRearming(false);
+				}
+
+				_base->getStorageItems()->removeItem(clip, used);
+			}
+			else
+			{
+				ammo = clip;
+				cw->setRearming(false);
+			}
+
+			break;
+		}
+	}
+
+	return ammo;
+}
+
+void Craft::reuseItem(const RuleItem* item)
+{
+	if (!Options::craftMaintenancePriority)
+	{
+		// Исходная логика: repair -> rearm -> refuel -> ready.
+		if (_status != "STR_READY" && _status != "STR_REFUELLING")
+		{
+			return;
+		}
+
+		for (auto* cw : _weapons)
+		{
+			if (cw != nullptr &&
+				item == cw->getRules()->getClipItem() &&
+				cw->getAmmo() < cw->getRules()->getAmmoMax() &&
+				!cw->isDisabled())
+			{
+				cw->setRearming(true);
+				_status = "STR_REARMING";
+			}
+		}
+
+		if (_status != "STR_READY")
+			return;
+
+		if (item == _rules->getRefuelItem() && _fuel < _stats.fuelMax)
+		{
+			_status = "STR_REFUELLING";
+		}
+
+		return;
+	}
+
+	// Новый вариант: заправка → перезарядка → ремонт.
+	if (_status == "STR_READY")
+	{
+		if (item == _rules->getRefuelItem() && _fuel < _stats.fuelMax)
+		{
+			_status = "STR_REFUELLING";
+			return;
+		}
+
+		for (auto* cw : _weapons)
+		{
+			if (cw != nullptr &&
+				item == cw->getRules()->getClipItem() &&
+				cw->getAmmo() < cw->getRules()->getAmmoMax() &&
+				!cw->isDisabled())
+			{
+				cw->setRearming(true);
+				_status = "STR_REARMING";
+				return;
+			}
+		}
+
+		if (_damage > 0)
+		{
+			_status = "STR_REPAIRS";
+		}
 	}
 }
 
@@ -1238,16 +1491,16 @@ void Craft::consumeFuel(int escortSpeed)
  * Returns how long in hours until the
  * craft is repaired.
  */
-unsigned int Craft::calcRepairTime()
-{
-	unsigned int repairTime = 0;
-
-	if (_damage > 0)
-	{
-		repairTime = (int)ceil((double)_damage / _rules->getRepairRate());
-	}
-	return repairTime;
-}
+//unsigned int Craft::calcRepairTime()
+//{
+//	unsigned int repairTime = 0;
+//
+//	if (_damage > 0)
+//	{
+//		repairTime = (int)ceil((double)_damage / _rules->getRepairRate());
+//	}
+//	return repairTime;
+//}
 
 /**
  * Returns how long in hours until the
@@ -1293,66 +1546,66 @@ unsigned int Craft::calcRearmTime()
  * Repairs the craft's damage every hour
  * while it's docked in the base.
  */
-void Craft::repair()
-{
-	setDamage(_damage - _rules->getRepairRate());
-	if (_damage <= 0)
-	{
-		_status = "STR_REARMING";
-	}
-}
+//void Craft::repair()
+//{
+//	setDamage(_damage - _rules->getRepairRate());
+//	if (_damage <= 0)
+//	{
+//		_status = "STR_REARMING";
+//	}
+//}
 
 /**
  * Refuels the craft every 30 minutes
  * while it's docked in the base.
  * @return The item ID missing for refuelling, or "" if none.
  */
-std::string Craft::refuel()
-{
-	std::string fuel;
-	if (_fuel < _stats.fuelMax)
-	{
-		const auto* item = _rules->getRefuelItem();
-		if (item == nullptr)
-		{
-			setFuel(_fuel + _rules->getRefuelRate());
-		}
-		else
-		{
-			if (_base->getStorageItems()->getItem(item) > 0)
-			{
-				_base->getStorageItems()->removeItem(item);
-				setFuel(_fuel + _rules->getRefuelRate());
-				_lowFuel = false;
-			}
-			else if (!_lowFuel)
-			{
-				fuel = item->getType();
-				if (_fuel > 0)
-				{
-					_status = "STR_READY";
-				}
-				else
-				{
-					_lowFuel = true;
-				}
-			}
-		}
-	}
-	if (_fuel >= _stats.fuelMax)
-	{
-		_status = "STR_READY";
-		for (const auto* cw : _weapons)
-		{
-			if (cw && cw->isRearming())
-			{
-				_status = "STR_REARMING";
-				break;
-			}
-		}
-	}
-	return fuel;
-}
+//std::string Craft::refuel()
+//{
+//	std::string fuel;
+//	if (_fuel < _stats.fuelMax)
+//	{
+//		const auto* item = _rules->getRefuelItem();
+//		if (item == nullptr)
+//		{
+//			setFuel(_fuel + _rules->getRefuelRate());
+//		}
+//		else
+//		{
+//			if (_base->getStorageItems()->getItem(item) > 0)
+//			{
+//				_base->getStorageItems()->removeItem(item);
+//				setFuel(_fuel + _rules->getRefuelRate());
+//				_lowFuel = false;
+//			}
+//			else if (!_lowFuel)
+//			{
+//				fuel = item->getType();
+//				if (_fuel > 0)
+//				{
+//					_status = "STR_READY";
+//				}
+//				else
+//				{
+//					_lowFuel = true;
+//				}
+//			}
+//		}
+//	}
+//	if (_fuel >= _stats.fuelMax)
+//	{
+//		_status = "STR_READY";
+//		for (const auto* cw : _weapons)
+//		{
+//			if (cw && cw->isRearming())
+//			{
+//				_status = "STR_REARMING";
+//				break;
+//			}
+//		}
+//	}
+//	return fuel;
+//}
 
 /**
  * Rearms the craft's weapons by adding ammo every hour
@@ -1360,47 +1613,47 @@ std::string Craft::refuel()
  * @param mod Pointer to mod.
  * @return The ammo ID missing for rearming, or "" if none.
  */
-const RuleItem* Craft::rearm()
-{
-	const RuleItem* ammo = nullptr;
-	for (auto iter = _weapons.begin(); ; ++iter)
-	{
-		if (iter == _weapons.end())
-		{
-			_status = "STR_REFUELLING";
-			break;
-		}
-		CraftWeapon* cw = (*iter);
-		if (cw != 0 && cw->isRearming())
-		{
-			auto* clip = cw->getRules()->getClipItem();
-			int available = _base->getStorageItems()->getItem(clip);
-			if (clip == nullptr)
-			{
-				cw->rearm(0, 0);
-			}
-			else if (available > 0)
-			{
-				int used = cw->rearm(available, clip->getClipSize());
-
-				if (used == available && cw->isRearming())
-				{
-					ammo = clip;
-					cw->setRearming(false);
-				}
-
-				_base->getStorageItems()->removeItem(clip, used);
-			}
-			else
-			{
-				ammo = clip;
-				cw->setRearming(false);
-			}
-			break;
-		}
-	}
-	return ammo;
-}
+//const RuleItem* Craft::rearm()
+//{
+//	const RuleItem* ammo = nullptr;
+//	for (auto iter = _weapons.begin(); ; ++iter)
+//	{
+//		if (iter == _weapons.end())
+//		{
+//			_status = "STR_REFUELLING";
+//			break;
+//		}
+//		CraftWeapon* cw = (*iter);
+//		if (cw != 0 && cw->isRearming())
+//		{
+//			auto* clip = cw->getRules()->getClipItem();
+//			int available = _base->getStorageItems()->getItem(clip);
+//			if (clip == nullptr)
+//			{
+//				cw->rearm(0, 0);
+//			}
+//			else if (available > 0)
+//			{
+//				int used = cw->rearm(available, clip->getClipSize());
+//
+//				if (used == available && cw->isRearming())
+//				{
+//					ammo = clip;
+//					cw->setRearming(false);
+//				}
+//
+//				_base->getStorageItems()->removeItem(clip, used);
+//			}
+//			else
+//			{
+//				ammo = clip;
+//				cw->setRearming(false);
+//			}
+//			break;
+//		}
+//	}
+//	return ammo;
+//}
 
 /**
  * Returns the craft's battlescape status.
@@ -1901,36 +2154,36 @@ void Craft::unload()
  * updates its status appropriately.
  * @param item Item ID.
  */
-void Craft::reuseItem(const RuleItem* item)
-{
-	// Note: Craft in-base status hierarchy is repair, rearm, refuel, ready.
-	// We only want to interrupt processes that are lower in the hierarchy.
-	// (And we don't want to interrupt any out-of-base status.)
-
-	// The only states we are willing to interrupt are "ready" and "refuelling"
-	if (_status != "STR_READY" && _status != "STR_REFUELLING")
-	{
-		return;
-	}
-
-	// Check if it's ammo to reload the craft
-	for (auto* cw : _weapons)
-	{
-		if (cw != 0 && item == cw->getRules()->getClipItem() && cw->getAmmo() < cw->getRules()->getAmmoMax() && !cw->isDisabled())
-		{
-			cw->setRearming(true);
-			_status = "STR_REARMING";
-		}
-	}
-
-	// Only consider refuelling if everything else is complete
-	if (_status != "STR_READY")
-		return;
-
-	// Check if it's fuel to refuel the craft
-	if (item == _rules->getRefuelItem() && _fuel < _stats.fuelMax)
-		_status = "STR_REFUELLING";
-}
+//void Craft::reuseItem(const RuleItem* item)
+//{
+//	// Note: Craft in-base status hierarchy is repair, rearm, refuel, ready.
+//	// We only want to interrupt processes that are lower in the hierarchy.
+//	// (And we don't want to interrupt any out-of-base status.)
+//
+//	// The only states we are willing to interrupt are "ready" and "refuelling"
+//	if (_status != "STR_READY" && _status != "STR_REFUELLING")
+//	{
+//		return;
+//	}
+//
+//	// Check if it's ammo to reload the craft
+//	for (auto* cw : _weapons)
+//	{
+//		if (cw != 0 && item == cw->getRules()->getClipItem() && cw->getAmmo() < cw->getRules()->getAmmoMax() && !cw->isDisabled())
+//		{
+//			cw->setRearming(true);
+//			_status = "STR_REARMING";
+//		}
+//	}
+//
+//	// Only consider refuelling if everything else is complete
+//	if (_status != "STR_READY")
+//		return;
+//
+//	// Check if it's fuel to refuel the craft
+//	if (item == _rules->getRefuelItem() && _fuel < _stats.fuelMax)
+//		_status = "STR_REFUELLING";
+//}
 
 /**
  * Gets the attraction value of the craft for alien hunter-killers.
