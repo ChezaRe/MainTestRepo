@@ -82,6 +82,8 @@ en-US:
   STR_DISPLAY_BASE_DEFENSE_PROBABILITY_DESC: "Display base defense probability of destroying largests UFO instead of strength in base info screen."
   STR_DISPLAY_BASE_DETECTION_PROBABILITY: "Display base detection probability"
   STR_DISPLAY_BASE_DETECTION_PROBABILITY_DESC: "Display base detection probability instead facility count in base info screen."
+  STR_CRAFT_MAINTENANCE_PRIORITY: "Prioritize craft maintenance"
+  STR_CRAFT_MAINTENANCE_PRIORITY_DESC: "Yes: refuel, rearm weapons, then repair. No: use the original maintenance order."
   STR_SHOW_CRAFT_HANGAR: "Show hangar types for crafts"
   STR_SHOW_CRAFT_HANGAR_DESC: "Craft entries in UFOPAEDIA will show which hangar can allocate the craft"
   
