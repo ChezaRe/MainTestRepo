@@ -45,7 +45,7 @@ namespace OpenXcom
 		_txtTitle = new Text(300, 17, 5, 24);
 
 		// Set palette
-		auto customArmorSprite = defs->image_id.empty() ? nullptr : _game->getMod()->getSurface(defs->image_id, true);
+		Surface* customArmorSprite = defs->image_id.empty() ? nullptr : _game->getMod()->getSurface(defs->image_id, true);
 		if (defs->customPalette && customArmorSprite)
 		{
 			setCustomPalette(customArmorSprite->getPalette(), Mod::BATTLESCAPE_CURSOR);
@@ -103,7 +103,7 @@ namespace OpenXcom
 
 			for (const auto& layer : s->getArmorLayers())
 			{
-				auto surf = _game->getMod()->getSurface(layer, true);
+				auto* surf = _game->getMod()->getSurface(layer, true);
 				surf->blitNShade(_bg, 0, 0);
 			}
 			delete s;
@@ -148,11 +148,23 @@ namespace OpenXcom
 		addStat("STR_REAR_ARMOR", armor->getRearArmor());
 		addStat("STR_UNDER_ARMOR", armor->getUnderArmor());
 
-		_lstInfo->addRow(0);
-		++_row;
+		int counter = 1;
+		bool first = false;
+		auto checkForNextSection = [&]
+		{
+			if (counter > 0 && first)
+			{
+				first = false;
+				counter = 0;
+				_lstInfo->addRow(0);
+				++_row;
+			}
+			counter++;
+		};
 
 		if (Options::oxcePediaSortResistances == 0)
 		{
+			first = true;
 			// Add damage modifiers
 			for (int i = 0; i < DAMAGE_TYPES; ++i)
 			{
@@ -161,15 +173,15 @@ namespace OpenXcom
 				std::string damage = getDamageTypeText(dt);
 				if (percentage != 100 && damage != "STR_UNKNOWN")
 				{
+					checkForNextSection();
 					addModifier(damage, Unicode::formatPercentage(percentage));
 				}
 			}
 		}
 		else
 		{
+			first = true;
 			// Add resistances
-			int counter = 0;
-			bool first = true;
 			for (int i = 0; i < DAMAGE_TYPES; ++i)
 			{
 				ItemDamageType dt = (ItemDamageType)i;
@@ -177,12 +189,13 @@ namespace OpenXcom
 				std::string damage = getDamageTypeText(dt);
 				if (percentage < 100 && damage != "STR_UNKNOWN")
 				{
+					checkForNextSection();
 					addModifier(damage, Unicode::formatPercentage(percentage));
-					counter++;
 				}
 			}
 			if (Options::oxcePediaSortResistances >= 2)
 			{
+				first = true;
 				// Add standard damage (100%)
 				for (int i = 0; i < DAMAGE_TYPES; ++i)
 				{
@@ -191,15 +204,8 @@ namespace OpenXcom
 					std::string damage = getDamageTypeText(dt);
 					if (percentage == 100 && damage != "STR_UNKNOWN")
 					{
-						if (counter > 0 && first)
-						{
-							first = false;
-							counter = 0;
-							_lstInfo->addRow(0);
-							++_row;
-						}
+						checkForNextSection();
 						addModifier(damage, Unicode::formatPercentage(percentage));
-						counter++;
 					}
 				}
 			}
@@ -212,20 +218,14 @@ namespace OpenXcom
 				std::string damage = getDamageTypeText(dt);
 				if (percentage > 100 && damage != "STR_UNKNOWN")
 				{
-					if (counter > 0 && first)
-					{
-						first = false;
-						counter = 0;
-						_lstInfo->addRow(0);
-						++_row;
-					}
+					checkForNextSection();
 					addModifier(damage, Unicode::formatPercentage(percentage));
 				}
 			}
 		}
 
-		_lstInfo->addRow(0);
-		++_row;
+		first = true;
+		checkForNextSection();
 
 		// Add unit stats
 		addStat("STR_TIME_UNITS", armor->getStats()->tu, true);
