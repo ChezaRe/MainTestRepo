@@ -172,6 +172,8 @@ Map::Map(Game *game, int width, int height, int x, int y, int visibleMapHeight) 
 	_obstacleTimer->onTimer((SurfaceHandler)&Map::disableObstacles);
 
 	_showInfoOnCursor = (Options::oxceShowAccuracyOnCrosshair == 1 && Options::battleUFOExtenderAccuracy) || Options::oxceShowAccuracyOnCrosshair == 2;
+	_numUnitMarker = 0;
+	clearUnitMarkers();
 	_txtAccuracy = new Text(44, 18, 0, 0);
 	_txtAccuracy->setSmall();
 	_txtAccuracy->setPalette(_game->getScreen()->getPalette());
@@ -255,6 +257,7 @@ Map::~Map()
 	delete _message;
 	delete _camera;
 	delete _txtAccuracy;
+	delete _numUnitMarker;
 }
 
 /**
@@ -282,6 +285,11 @@ void Map::init()
 		for (int x = 0; x < 9; ++x)
 			_arrow->setPixel(x, y, pixels[x+(y*9)]);
 	_arrow->unlock();
+	// number drawn above the units that the selected unit sees directly
+	delete _numUnitMarker;
+	_numUnitMarker = new NumberText(16, 10, 0, 0);
+	_numUnitMarker->setPalette(this->getPalette());
+	_numUnitMarker->setBordered(true);
 
 	_projectile = 0;
 	if (_save->getDepth() == 0)
@@ -2000,6 +2008,42 @@ void Map::drawTerrain(Surface *surface)
 		}
 	}
 
+	// Draw the indicator number above the units seen directly by the selected unit
+	if (Options::oxceEnemyMarkers && _numUnitMarker && (_save->getSide() == FACTION_PLAYER || _save->getDebugMode()) && this->getCursorType() != CT_NONE)
+	{
+		for (int i = 0; i < UNIT_MARKER_MAX; ++i)
+		{
+			const BattleUnit *markedUnit = _unitMarkerUnit[i];
+			if (!markedUnit || markedUnit->isOut() || !(markedUnit->getVisible() || _save->getDebugMode()))
+			{
+				continue;
+			}
+			if (markedUnit->getPosition().z > _camera->getViewLevel())
+			{
+				continue;
+			}
+			Position markerPosition;
+			_camera->convertMapToScreen(markedUnit->getPosition(), &markerPosition);
+			markerPosition += _camera->getMapOffset();
+			Position markerOffset = calculateWalkingOffset(markedUnit).ScreenOffset;
+			if (markedUnit->isBigUnit())
+			{
+				markerOffset.y += 4;
+			}
+			markerOffset.y += Position::TileZ - (markedUnit->getHeight() + markedUnit->getFloatHeight());
+			if (markedUnit->isKneeled())
+			{
+				markerOffset.y -= 2;
+			}
+			_numUnitMarker->setColor(_unitMarkerColor[i]);
+			_numUnitMarker->setValue(i + 1);
+			_numUnitMarker->draw();
+			_numUnitMarker->blitNShade(surface,
+				markerPosition.x + markerOffset.x + (_spriteWidth / 2) - (i < 9 ? 3 : 5),
+				markerPosition.y + markerOffset.y - 12,
+				0);
+		}
+	}
 	// Draw motion scanner arrows
 	if (_isAltPressed && _save->getSide() == FACTION_PLAYER && this->getCursorType() != CT_NONE)
 	{
@@ -2928,6 +2972,34 @@ void Map::disableObstacles(void)
 	{
 		_obstacleTimer->stop();
 	}
+}
+
+/**
+ * Clears all on-map markers of the visible unit indicators.
+ */
+void Map::clearUnitMarkers()
+{
+	for (int i = 0; i < UNIT_MARKER_MAX; ++i)
+	{
+		_unitMarkerUnit[i] = 0;
+		_unitMarkerColor[i] = 0;
+	}
+}
+
+/**
+ * Sets an on-map marker for one visible unit indicator.
+ * @param index Index of the indicator (0-based); the number drawn is index+1.
+ * @param unit Unit to mark, 0 to clear the slot.
+ * @param color Color of the number.
+ */
+void Map::setUnitMarker(int index, const BattleUnit *unit, Uint8 color)
+{
+	if (index < 0 || index >= UNIT_MARKER_MAX)
+	{
+		return;
+	}
+	_unitMarkerUnit[index] = unit;
+	_unitMarkerColor[index] = color;
 }
 
 }
