@@ -20,6 +20,7 @@
 #include "../Engine/TouchState.h"
 #include <vector>
 #include "SoldierSortUtil.h"
+#include "HighlightLowManaSoldiersMixin.h"
 
 namespace OpenXcom
 {
@@ -37,7 +38,7 @@ struct SortFunctor;
  * Select Squad screen that lets the player
  * pick the soldiers to assign to a craft.
  */
-class CraftSoldiersState : public TouchState
+class CraftSoldiersState : public HighlightLowManaSoldiersMixin<TouchState>
 {
 private:
 	TextButton *_btnOk;

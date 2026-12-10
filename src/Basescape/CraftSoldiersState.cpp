@@ -404,7 +404,7 @@ void CraftSoldiersState::initList(size_t scrl)
 		{
 			color = _lstSoldiers->getColor();
 		}
-		_lstSoldiers->setRowColor(row, color);
+		setListRowColor(*_lstSoldiers, row, color, *soldier);
 		row++;
 	}
 	if (scrl)
@@ -559,7 +559,7 @@ void CraftSoldiersState::lstSoldiersClick(Action *action)
 		{
 			s->setCraftAndMoveEquipment(0, _base, _game->getSavedGame()->getMonthsPassed() == -1);
 			_lstSoldiers->setCellText(row, 2, tr("STR_NONE_UC"));
-			_lstSoldiers->setRowColor(row, _lstSoldiers->getColor());
+			setListRowColor(*_lstSoldiers, row, _lstSoldiers->getColor(), *s);
 		}
 		else if (s->getCraft() && s->getCraft()->getStatus() == "STR_OUT")
 		{
@@ -573,7 +573,7 @@ void CraftSoldiersState::lstSoldiersClick(Action *action)
 			{
 				s->setCraftAndMoveEquipment(c, _base, _game->getSavedGame()->getMonthsPassed() == -1, true);
 				_lstSoldiers->setCellText(row, 2, c->getName(_game->getLanguage()));
-				_lstSoldiers->setRowColor(row, _lstSoldiers->getSecondaryColor());
+				setListRowColor(*_lstSoldiers, row, _lstSoldiers->getSecondaryColor(), *s);
 
 				// update the label to indicate absence of a saved craft deployment
 				_btnPreview->setText(tr("STR_CRAFT_DEPLOYMENT_PREVIEW"));
@@ -648,7 +648,7 @@ void CraftSoldiersState::btnDeassignAllSoldiersClick(Action *action)
 		{
 			soldier->setCraftAndMoveEquipment(0, _base, _game->getSavedGame()->getMonthsPassed() == -1);
 			_lstSoldiers->setCellText(row, 2, tr("STR_NONE_UC"));
-			_lstSoldiers->setRowColor(row, _lstSoldiers->getColor());
+			setListRowColor(*_lstSoldiers, row, _lstSoldiers->getColor(), *soldier);
 		}
 		row++;
 	}
@@ -672,7 +672,7 @@ void CraftSoldiersState::btnDeassignCraftSoldiersClick(Action *action)
 		{
 			soldier->setCraftAndMoveEquipment(0, _base, _game->getSavedGame()->getMonthsPassed() == -1);
 			_lstSoldiers->setCellText(row, 2, tr("STR_NONE_UC"));
-			_lstSoldiers->setRowColor(row, _lstSoldiers->getColor());
+			setListRowColor(*_lstSoldiers, row, _lstSoldiers->getColor(), *soldier);
 		}
 		row++;
 	}
