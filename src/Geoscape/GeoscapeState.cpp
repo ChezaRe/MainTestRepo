@@ -2288,26 +2288,29 @@ void GeoscapeState::time1Hour()
 	{
 		for (auto* xcraft : *xbase->getCrafts())
 		{
-			if (xcraft->getStatus() == "STR_REPAIRS")
-			{
-				xcraft->repair();
-			}
-			else if (xcraft->getStatus() == "STR_REARMING")
+			if (xcraft->getStatus() == "STR_REARMING")
 			{
 				auto* ammo = xcraft->rearm();
 				if (ammo)
 				{
 					std::string msg = tr("STR_NOT_ENOUGH_ITEM_TO_REARM_CRAFT_AT_BASE")
-									   .arg(tr(ammo->getType()))
-									   .arg(xcraft->getName(_game->getLanguage()))
-									   .arg(xbase->getName());
+										  .arg(tr(ammo->getType()))
+										  .arg(xcraft->getName(_game->getLanguage()))
+										  .arg(xbase->getName());
 					popup(new CraftErrorState(this, msg));
 				}
 			}
+			else if (xcraft->getStatus() == "STR_REPAIRS")
+			{
+				xcraft->repair();
+			}
+
 			if (xcraft->getShieldCapacity() > 0 && xcraft->getStatus() != "STR_OUT")
 			{
-				// Recharge craft shields in parallel (no wait for repair/rearm/refuel)
-				xcraft->setShield(xcraft->getShield() + xcraft->getRules()->getShieldRechargeAtBase());
+				// Recharge craft shields in parallel
+				xcraft->setShield(
+					xcraft->getShield() +
+					xcraft->getRules()->getShieldRechargeAtBase());
 			}
 		}
 	}
