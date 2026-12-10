@@ -879,6 +879,7 @@
     <ClInclude Include="Basescape\SoldierRankState.h" />
     <ClInclude Include="Basescape\SoldiersAIState.h" />
     <ClInclude Include="Basescape\SoldierSortUtil.h" />
+    <ClInclude Include="Basescape\HighlightLowManaSoldiersMixin.h" />
     <ClInclude Include="Basescape\SoldiersState.h" />
     <ClInclude Include="Basescape\SoldierTransformationListState.h" />
     <ClInclude Include="Basescape\SoldierTransformationState.h" />
