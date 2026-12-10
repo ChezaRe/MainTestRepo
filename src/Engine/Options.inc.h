@@ -45,6 +45,7 @@ keyBattleCenterEnemy9, keyBattleCenterEnemy10, keyBattleVoxelView, keyBattleZero
 
 // AI options
 OPT bool sneakyAI, ignoreDelay, allowPreprime, autoCombat, aiPerformanceOptimization, avoidMines;
+OPT bool oxceEnemyMarkers;
 OPT int aiCheatMode, brutalAI, brutalCivilians;
 OPT bool autoCombatEachCombat, autoCombatEachTurn, autoCombatControlPerUnit;
 OPT bool autoCombatDefaultSoldier, autoCombatDefaultHWP, autoCombatDefaultMindControl, autoCombatDefaultRemain;
@@ -104,6 +105,8 @@ OPT int oxceManufactureScrollSpeed;
 OPT int oxceManufactureScrollSpeedWithCtrl;
 OPT bool oxcePersonalLayoutIncludingArmor;
 OPT bool oxceManualPromotions;
+// 0 = disabled; 1 = highlight name; 2 = highlight rank
+OPT int oxceHighlightLowManaSoldiersMode;
 
 OPT int oxceWoundedDefendBaseIf;
 OPT bool oxcePlayBriefingMusicDuringEquipment;

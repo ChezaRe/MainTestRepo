@@ -74,6 +74,14 @@ namespace Options
 #include "Options.inc.h"
 #undef OPT
 
+	/// Modes of highlighting soldiers with low mana in soldier lists.
+	enum class HighlightLowManaSoldiersMode
+	{
+		None = 0, // disabled
+		Name = 1, // highlight the name cell
+		Rank = 2  // highlight the rank cell
+	};
+
 	/// Creates the options info.
 	void create();
 	void createOptionsOXC();
