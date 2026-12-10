@@ -474,7 +474,11 @@ void SoldiersState::initList(size_t scrl)
 
 		if (soldier->getCraft() == 0)
 		{
-			_lstSoldiers->setRowColor(row, _lstSoldiers->getSecondaryColor());
+			setListRowColor(*_lstSoldiers, row, _lstSoldiers->getSecondaryColor(), *soldier);
+		}
+		else
+		{
+			setListRowColor(*_lstSoldiers, row, _lstSoldiers->getColor(), *soldier);
 		}
 		if (soldier->getDeath())
 		{

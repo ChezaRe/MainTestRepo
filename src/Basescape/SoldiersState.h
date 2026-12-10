@@ -20,6 +20,7 @@
 #include "../Engine/State.h"
 #include <vector>
 #include "SoldierSortUtil.h"
+#include "HighlightLowManaSoldiersMixin.h"
 
 namespace OpenXcom
 {
@@ -37,7 +38,7 @@ struct SortFunctor;
  * Soldiers screen that lets the player
  * manage all the soldiers in a base.
  */
-class SoldiersState : public State
+class SoldiersState : public HighlightLowManaSoldiersMixin<State>
 {
 private:
 	TextButton *_btnOk;
