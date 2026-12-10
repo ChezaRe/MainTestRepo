@@ -23,6 +23,7 @@
 #include "../Engine/RNG.h"
 #include "../Engine/Language.h"
 #include "../Engine/Options.h"
+#include "../Engine/Palette.h"
 #include "../Engine/ScriptBind.h"
 #include "Craft.h"
 #include "EquipmentLayoutItem.h"
@@ -1141,6 +1142,32 @@ bool Soldier::canDefendBase() const
 int Soldier::getManaMissing() const
 {
 	return _manaMissing;
+}
+
+/**
+ * Returns the color used to highlight the soldier in lists when the current mana
+ * is below 50% of the maximum. The lower the mana, the more intense the color.
+ * @return Palette color, or nothing if the soldier has enough mana.
+ */
+std::optional<Uint8> Soldier::getMissingManaColorForState() const
+{
+	const double maxMana = _currentStats.mana;
+	if (maxMana <= 0)
+		return {};
+
+	// percentage of mana that is left
+	const double manaLeftPercentage = (maxMana - getManaMissing()) / maxMana * 100;
+	if (manaLeftPercentage >= 50)
+		return {};
+
+	constexpr int partitions = 5;
+	constexpr int paletteBlock = 9;
+	for (int i = 0; i < partitions; ++i)
+	{
+		if (manaLeftPercentage < (i + 1) * 10)
+			return static_cast<Uint8>(Palette::blockOffset(paletteBlock) + partitions * 2 - 2 * i);
+	}
+	return {};
 }
 
 /**

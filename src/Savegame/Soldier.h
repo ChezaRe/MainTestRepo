@@ -18,6 +18,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include <string>
+#include <optional>
 #include "../Engine/Yaml.h"
 #include "../Mod/Unit.h"
 #include "../Mod/StatString.h"
@@ -205,6 +206,8 @@ public:
 
 	/// Gets the amount of missing mana.
 	int getManaMissing() const;
+	/// Gets the highlight color for a soldier with low mana (none if mana is fine).
+	std::optional<Uint8> getMissingManaColorForState() const;
 	/// Sets the amount of missing mana.
 	void setManaMissing(int manaMissing);
 	/// Gets the soldier's mana recovery time.
