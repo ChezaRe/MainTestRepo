@@ -1146,17 +1146,23 @@ int Soldier::getManaMissing() const
 
 /**
  * Returns the color used to highlight the soldier in lists when the current mana
- * is below 50% of the maximum. The lower the mana, the more intense the color.
+ * is below 50% of the maximum (with all bonuses). The lower the mana, the more intense the color.
  * @return Palette color, or nothing if the soldier has enough mana.
  */
 std::optional<Uint8> Soldier::getMissingManaColorForState() const
 {
-	const double maxMana = _currentStats.mana;
+	// max mana including all bonuses: armor, soldier bonuses (commendations etc.) and transformations
+	// (transformations change the base stats, so they are already part of the current stats)
+	// the cache is refreshed by prepareStatsWithBonuses(); fall back to base stats if it is empty
+	int maxManaInt = _tmpStatsWithAllBonuses.mana;
+	if (maxManaInt <= 0)
+		maxManaInt = _currentStats.mana;
+	const double maxMana = maxManaInt;
 	if (maxMana <= 0)
 		return {};
 
 	// percentage of mana that is left
-	const double manaLeftPercentage = (maxMana - getManaMissing()) / maxMana * 100;
+	const double manaLeftPercentage = std::max(0.0, maxMana - getManaMissing()) / maxMana * 100;
 	if (manaLeftPercentage >= 50)
 		return {};
 
