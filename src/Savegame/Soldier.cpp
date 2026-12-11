@@ -1610,6 +1610,8 @@ void Soldier::trainPhys(int customTrainingFactor)
 			_currentStats.tu++;
 		if(_currentStats.stamina < caps1.stamina && RNG::generate(0, caps2.stamina) > _currentStats.stamina && RNG::percent(customTrainingFactor))
 			_currentStats.stamina++;
+		if(_currentStats.reactions < caps1.reactions && RNG::generate(0, caps2.reactions) > _currentStats.reactions && RNG::percent(customTrainingFactor))
+			_currentStats.reactions++;
 	}
 }
 
@@ -1627,7 +1629,8 @@ bool Soldier::isFullyTrained() const
 		|| _currentStats.throwing < trainingCaps.throwing
 		|| _currentStats.strength < trainingCaps.strength
 		|| _currentStats.tu < trainingCaps.tu
-		|| _currentStats.stamina < trainingCaps.stamina)
+		|| _currentStats.stamina < trainingCaps.stamina
+		|| _currentStats.reactions < trainingCaps.reactions)
 	{
 		return false;
 	}
