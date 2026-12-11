@@ -44,7 +44,7 @@ private:
 	ToggleTextButton *_btnPlus;
 	Window *_window;
 	Text *_txtTitle, *_txtTraining, *_txtName, *_txtRemaining;
-	Text *_txtTu, *_txtStamina, *_txtHealth, *_txtFiring, *_txtThrowing, *_txtMelee, *_txtStrength;
+	Text *_txtTu, *_txtStamina, *_txtHealth, *_txtReactions, *_txtFiring, *_txtThrowing, *_txtMelee, *_txtStrength;
 	ComboBox *_cbxSortBy;
 	TextList *_lstSoldiers;
 	std::vector<Soldier*> _soldiers;
@@ -58,6 +58,8 @@ private:
 
 	///initializes the display list
 	void initList(size_t scrl);
+	/// Colour the stat columns of a soldier in training (red = cannot improve anymore)
+	void ColourTrainingStats(size_t row);
 public:
 	/// Creates the Psi Training state.
 	AllocateTrainingState(Base *base);
