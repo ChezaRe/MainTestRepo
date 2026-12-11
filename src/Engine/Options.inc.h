@@ -105,6 +105,7 @@ OPT int oxceManufactureScrollSpeed;
 OPT int oxceManufactureScrollSpeedWithCtrl;
 OPT bool oxcePersonalLayoutIncludingArmor;
 OPT bool oxceManualPromotions;
+OPT bool oxceTrainingHighlightMaxed;
 // 0 = disabled; 1 = highlight name; 2 = highlight rank
 OPT int oxceHighlightLowManaSoldiersMode;
 

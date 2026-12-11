@@ -586,6 +586,7 @@ void createAdvancedOptionsOTHER()
 	_info.push_back(OptionInfo(OPTION_OTHER, "baseDetectionProbability", &baseDetectionProbability, false, "STR_DISPLAY_BASE_DETECTION_PROBABILITY", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "oxceShowResearchPercentages", &oxceShowResearchPercentages, true, "STR_SHOW_RESEARCH_PERCENTAGES", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "craftMaintenancePriority", &craftMaintenancePriority, true, "STR_CRAFT_MAINTENANCE_PRIORITY", "STR_BASESCAPE"));
+	_info.push_back(OptionInfo(OPTION_OTHER, "oxceTrainingHighlightMaxed", &oxceTrainingHighlightMaxed, true, "STR_TRAINING_HIGHLIGHT_MAXED", "STR_BASESCAPE"));
 
 	// OTHER options Battlescape
 	_info.push_back(OptionInfo(OPTION_OTHER, "oxceEnemyMarkers", &oxceEnemyMarkers, true, "STR_ENEMY_MARKERS", "STR_BATTLESCAPE"));

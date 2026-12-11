@@ -388,6 +388,12 @@ void AllocateTrainingState::initList(size_t scrl)
  */
 void AllocateTrainingState::ColourTrainingStats(size_t row)
 {
+	if (!Options::oxceTrainingHighlightMaxed)
+	{
+		// highlighting disabled in the options: only the usual "in training" row colour
+		_lstSoldiers->setRowColor(row, _lstSoldiers->getSecondaryColor());
+		return;
+	}
 	const Soldier* soldier = _base->getSoldiers()->at(row);
 	const UnitStats* stats = _btnPlus->getPressed() ? soldier->getStatsWithSoldierBonusesOnly() : soldier->getCurrentStats();
 	const UnitStats trainingCaps = soldier->getRules()->getTrainingStatCaps();
