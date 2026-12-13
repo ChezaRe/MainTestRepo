@@ -178,6 +178,7 @@ PurchaseState::PurchaseState(Base *base, CannotReequipState *parent) : _base(bas
 	_lstItems->onRightArrowRelease((ActionHandler)&PurchaseState::lstItemsRightArrowRelease);
 	_lstItems->onRightArrowClick((ActionHandler)&PurchaseState::lstItemsRightArrowClick);
 	_lstItems->onMousePress((ActionHandler)&PurchaseState::lstItemsMousePress);
+	_lstItems->onKeyboardPress((ActionHandler)&PurchaseState::lstItemsHoldKey, Options::keyItemLocationsHold);
 
 	_cats.push_back("STR_ALL_ITEMS");
 	_cats.push_back("STR_FILTER_HIDDEN");
@@ -1055,6 +1056,31 @@ void PurchaseState::lstItemsMousePress(Action *action)
 			size_t scrollPos = _lstItems->getScroll();
 			updateList();
 			_lstItems->scrollTo(scrollPos);
+		}
+	}
+}
+
+/**
+ * Shows how many of the hovered item each base has, for as long as the key is held.
+ */
+void PurchaseState::lstItemsHoldKey(Action *)
+{
+	if (!_lstItems->isHovered())
+	{
+		return;
+	}
+	size_t row = _lstItems->getSelectedRow();
+	if (row >= _rows.size())
+	{
+		return;
+	}
+	_sel = row;
+	if (getRow().type == TRANSFER_ITEM)
+	{
+		const RuleItem *rule = (RuleItem*)getRow().rule;
+		if (rule != 0)
+		{
+			_game->pushState(new ItemLocationsState(rule, Options::keyItemLocationsHold));
 		}
 	}
 }

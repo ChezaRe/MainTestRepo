@@ -96,6 +96,8 @@ public:
 	void lstEquipmentRightArrowClick(Action *action);
 	/// Handler for pressing-down a mouse-button in the list.
 	void lstEquipmentMousePress(Action *action);
+	/// Shows item locations while the hold-key is pressed.
+	void lstEquipmentHoldKey(Action *action);
 	/// Moves an item to the base.
 	void moveLeft();
 	/// Moves the given number of items to the base.

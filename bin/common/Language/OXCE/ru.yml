@@ -391,6 +391,7 @@ ru:
   STR_TOGGLE_QUICK_SEARCH: "Быстрый поиск Вкл./Выкл."
   STR_TOGGLE_NIGHT_VISION: "Ночное видение Вкл./Выкл."
   STR_HOLD_NIGHT_VISION: "Ночное видение при удержании"
+  STR_ITEM_LOCATIONS_HOLD: "Наличие предмета на базах (удержание)"
   STR_SELECT_MUSIC_TRACK: "Выбор музыкального трека"
   STR_TOGGLE_TOUCH_BUTTONS: "Включить сенс. интерфейс"
   STR_TOGGLE_BRIGHTNESS: "Повысить яркость (виз. эффект)"

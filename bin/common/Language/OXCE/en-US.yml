@@ -458,6 +458,7 @@ en-US:
   STR_TOGGLE_QUICK_SEARCH: "Toggle Quick Search Field"
   STR_TOGGLE_NIGHT_VISION: "Toggle Night Vision"
   STR_HOLD_NIGHT_VISION: "Short Night Vision"
+  STR_ITEM_LOCATIONS_HOLD: "Show Item Locations (Hold)"
   STR_SELECT_MUSIC_TRACK: "Select Music Track"
 #===================
   STR_TOGGLE_TOUCH_BUTTONS: "Toggle Touch Buttons"

@@ -37,7 +37,7 @@ namespace OpenXcom
 /**
  * Initializes all the elements on the UI.
  */
-ItemLocationsState::ItemLocationsState(const RuleItem* selectedItem)
+ItemLocationsState::ItemLocationsState(const RuleItem* selectedItem, SDLKey holdKey) : _holdKey(holdKey)
 {
 	_screen = false;
 
@@ -92,6 +92,18 @@ ItemLocationsState::ItemLocationsState(const RuleItem* selectedItem)
 		}
 		ssInTransfer << "+" << total;
 		_lstLocations->addRow(3, xbase->getName().c_str(), ssInBase.str().c_str(), ssInTransfer.str().c_str());
+	}
+}
+
+/**
+ * Closes the window when the key that opened it (if any) is no longer held.
+ */
+void ItemLocationsState::think()
+{
+	State::think();
+	if (_holdKey != SDLK_UNKNOWN && !SDL_GetKeyState(NULL)[_holdKey])
+	{
+		_game->popState();
 	}
 }
 

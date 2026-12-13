@@ -229,6 +229,7 @@ CraftEquipmentState::CraftEquipmentState(Base *base, size_t craft) :
 	_lstEquipment->onRightArrowRelease((ActionHandler)&CraftEquipmentState::lstEquipmentRightArrowRelease);
 	_lstEquipment->onRightArrowClick((ActionHandler)&CraftEquipmentState::lstEquipmentRightArrowClick);
 	_lstEquipment->onMousePress((ActionHandler)&CraftEquipmentState::lstEquipmentMousePress);
+	_lstEquipment->onKeyboardPress((ActionHandler)&CraftEquipmentState::lstEquipmentHoldKey, Options::keyItemLocationsHold);
 
 	_btnQuickSearch->setText(""); // redraw
 	_btnQuickSearch->onEnter((ActionHandler)&CraftEquipmentState::btnQuickSearchApply);
@@ -679,6 +680,26 @@ void CraftEquipmentState::lstEquipmentMousePress(Action *action)
 		std::string articleId = rule->getUfopediaType();
 		Ufopaedia::openArticle(_game, articleId);
 	}
+}
+
+/**
+ * Shows how many of the hovered item each base has, for as long as the key is held.
+ */
+void CraftEquipmentState::lstEquipmentHoldKey(Action *)
+{
+	if (!_lstEquipment->isHovered())
+	{
+		return;
+	}
+	size_t row = _lstEquipment->getSelectedRow();
+	if (row >= _items.size())
+	{
+		return;
+	}
+	_sel = row;
+	_lstScroll = _lstEquipment->getScroll(); // the list is rebuilt in init()
+	const RuleItem *rule = _game->getMod()->getItem(_items[_sel], true);
+	_game->pushState(new ItemLocationsState(rule, Options::keyItemLocationsHold));
 }
 
 /**

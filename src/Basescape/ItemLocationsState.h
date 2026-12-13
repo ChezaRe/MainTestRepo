@@ -39,11 +39,15 @@ private:
 	Text *_txtBase, *_txtQuantity;
 	TextList *_lstLocations;
 	TextButton *_btnOk;
+	SDLKey _holdKey;
 public:
 	/// Creates the ItemLocationsState state.
-	ItemLocationsState(const RuleItem* selectedItem);
+	/// holdKey: if set, the window closes as soon as this key is released.
+	ItemLocationsState(const RuleItem* selectedItem, SDLKey holdKey = SDLK_UNKNOWN);
 	/// Cleans up the ItemLocationsState state
 	~ItemLocationsState() = default;
+	/// Closes the window when the hold-key is released.
+	void think() override;
 	/// Handler for clicking the OK button.
 	void btnOkClick(Action* action);
 };

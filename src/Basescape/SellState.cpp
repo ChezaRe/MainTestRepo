@@ -188,6 +188,7 @@ void SellState::delayedInit()
 	_lstItems->onRightArrowRelease((ActionHandler)&SellState::lstItemsRightArrowRelease);
 	_lstItems->onRightArrowClick((ActionHandler)&SellState::lstItemsRightArrowClick);
 	_lstItems->onMousePress((ActionHandler)&SellState::lstItemsMousePress);
+	_lstItems->onKeyboardPress((ActionHandler)&SellState::lstItemsHoldKey, Options::keyItemLocationsHold);
 
 	_cats.push_back("STR_ALL_ITEMS");
 	_cats.push_back("STR_FILTER_HIDDEN");
@@ -1123,6 +1124,31 @@ void SellState::lstItemsMousePress(Action *action)
 					_game->pushState(new TechTreeViewerState(0, 0, 0, rule->getRules()));
 				}
 			}
+		}
+	}
+}
+
+/**
+ * Shows how many of the hovered item each base has, for as long as the key is held.
+ */
+void SellState::lstItemsHoldKey(Action *)
+{
+	if (!_lstItems->isHovered())
+	{
+		return;
+	}
+	size_t row = _lstItems->getSelectedRow();
+	if (row >= _rows.size())
+	{
+		return;
+	}
+	_sel = row;
+	if (getRow().type == TRANSFER_ITEM)
+	{
+		const RuleItem *rule = (RuleItem*)getRow().rule;
+		if (rule != 0)
+		{
+			_game->pushState(new ItemLocationsState(rule, Options::keyItemLocationsHold));
 		}
 	}
 }

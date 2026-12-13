@@ -67,6 +67,8 @@ public:
 	virtual void setFocus(bool focus, bool modal = false);
 	/// Gets the focus of this surface.
 	bool isFocused() const;
+	/// Is the mouse cursor over this surface?
+	bool isHovered() const { return _isHovered; }
 	/// Unpresses the surface.
 	virtual void unpress(State *state);
 	/// Hooks an action handler to a mouse click on the surface.
