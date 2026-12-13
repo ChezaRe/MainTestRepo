@@ -60,6 +60,8 @@ public:
 	/// Handler for clicking a row in the UFO info list (opens the UFOpaedia article).
 	void lstInfo2Click(Action *action);
 private:
+	/// Checks if the UFOpaedia article with the given id exists and is unlocked.
+	bool isUfopaediaAvailable(const std::string &articleId) const;
 	/// Opens the UFOpaedia article with the given id, if it exists and is unlocked.
 	void openUfopaedia(const std::string &articleId);
 };
