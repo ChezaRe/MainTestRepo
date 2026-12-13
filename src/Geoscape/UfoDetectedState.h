@@ -18,6 +18,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../Engine/State.h"
+#include <string>
 
 namespace OpenXcom
 {
@@ -38,6 +39,10 @@ private:
 	Ufo *_ufo;
 	GeoscapeState *_state;
 
+	// Ufopaedia links (resolved article ids and whether they are unlocked)
+	std::string _craftTypeArticleId, _raceArticleId, _missionArticleId;
+	bool _craftTypeArticleAvailable = false, _raceArticleAvailable = false, _missionArticleAvailable = false;
+
 	TextButton *_btnIntercept, *_btnCentre, *_btnCancel;
 	Window *_window;
 	Text *_txtUfo, *_txtDetected, *_txtHyperwave;
@@ -55,15 +60,8 @@ public:
 	void btnCancelClick(Action *action);
 	/// Handler for pressing/releasing CTRL.
 	void toggleCancel(Action *action);
-	/// Handler for clicking the UFO name (opens the UFOpaedia article).
-	void txtUfoClick(Action *action);
-	/// Handler for clicking a row in the UFO info list (opens the UFOpaedia article).
+	/// Handler for clicking a row in the info list (opens the Ufopaedia article).
 	void lstInfo2Click(Action *action);
-private:
-	/// Checks if the UFOpaedia article with the given id exists and is unlocked.
-	bool isUfopaediaAvailable(const std::string &articleId) const;
-	/// Opens the UFOpaedia article with the given id, if it exists and is unlocked.
-	void openUfopaedia(const std::string &articleId);
 };
 
 }

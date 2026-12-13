@@ -35,13 +35,38 @@
 #include "../Savegame/AlienMission.h"
 #include "InterceptState.h"
 #include "../Mod/RuleCraft.h"
-#include "../Mod/RuleInterface.h"
-#include "../Mod/ArticleDefinition.h"
 #include "../Ufopaedia/Ufopaedia.h"
-#include <climits>
+#include "../Mod/ArticleDefinition.h"
 
 namespace OpenXcom
 {
+
+/**
+ * Looks up a Ufopaedia article by id, falling back to progressively
+ * stripped versions of the id (removing the last "_SUFFIX" segment each
+ * time) if no exact match exists. This handles cases like alien race
+ * variants (STR_FLOATER_INDUSTRIAL, STR_FLOATER_ELITE, etc.) that all
+ * share a single base article (STR_FLOATER).
+ */
+static ArticleDefinition *findArticleWithFallback(Mod *mod, std::string id, std::string &resolvedId)
+{
+	while (!id.empty())
+	{
+		ArticleDefinition *article = mod->getUfopaediaArticle(id, false);
+		if (article != 0)
+		{
+			resolvedId = id;
+			return article;
+		}
+		size_t pos = id.find_last_of('_');
+		if (pos == std::string::npos)
+		{
+			break;
+		}
+		id = id.substr(0, pos);
+	}
+	return 0;
+}
 
 /**
  * Initializes all the elements in the Ufo Detected window.
@@ -160,25 +185,6 @@ UfoDetectedState::UfoDetectedState(Ufo *ufo, GeoscapeState *state, bool detected
 	_txtUfo->setBig();
 	_txtUfo->setText(_ufo->getName(_game->getLanguage()));
 
-	// UFOpaedia links: colour used to highlight clickable texts
-	// (the brightest shade of the interface's secondary colour; change here if you want another colour)
-	Uint8 linkColor = _txtUfo->getColor();
-	{
-		const RuleInterface *rule = _game->getMod()->getInterface("UFOInfo");
-		const Element *el = rule ? rule->getElement("text") : 0;
-		if (el && el->color2 != INT_MAX)
-		{
-			linkColor = (Uint8)((el->color2 & 0xF0) | 0x01);
-		}
-	}
-	const std::string &ufoArticle = _ufo->getRules()->getType();
-	const std::string &raceArticle = _ufo->getAlienRace();
-	if (isUfopaediaAvailable(ufoArticle))
-	{
-		_txtUfo->setColor(linkColor);
-	}
-	_txtUfo->onMouseClick((ActionHandler)&UfoDetectedState::txtUfoClick, SDL_BUTTON_LEFT);
-
 	_lstInfo->setColumns(2, 77, 140);
 	_lstInfo->setDot(true);
 
@@ -220,45 +226,50 @@ UfoDetectedState::UfoDetectedState(Ufo *ufo, GeoscapeState *state, bool detected
 
 	_lstInfo2->setColumns(2, 77, 140);
 	_lstInfo2->setDot(true);
+	_lstInfo2->setBackground(_window);
+	_lstInfo2->setSelectable(true);
+	_lstInfo2->onMouseClick((ActionHandler)&UfoDetectedState::lstInfo2Click);
 
 	ss.str("");
-	// linked rows get an explicit cell colour below, so no colour flip for them
-	if (!isUfopaediaAvailable(ufoArticle))
-	{
-		ss << Unicode::TOK_COLOR_FLIP;
-	}
-	ss << tr(_ufo->getRules()->getType());
+	ss << Unicode::TOK_COLOR_FLIP << tr(_ufo->getRules()->getType());
 	_lstInfo2->addRow(2, tr("STR_CRAFT_TYPE").c_str(), ss.str().c_str());
+	{
+		// variants share their base craft's article: STR_VESSEL_FIGHTER_HUNT -> STR_VESSEL_FIGHTER
+		ArticleDefinition *craftArticle = findArticleWithFallback(_game->getMod(), _ufo->getRules()->getType(), _craftTypeArticleId);
+		_craftTypeArticleAvailable = craftArticle != 0 && Ufopaedia::isArticleAvailable(_game->getSavedGame(), craftArticle);
+		if (_craftTypeArticleAvailable)
+		{
+			_lstInfo2->setCellColor(0, 0, _lstInfo2->getSecondaryColor());
+		}
+	}
 
 	ss.str("");
-	if (!isUfopaediaAvailable(raceArticle))
-	{
-		ss << Unicode::TOK_COLOR_FLIP;
-	}
-	ss << tr(_ufo->getAlienRace());
+	ss << Unicode::TOK_COLOR_FLIP << tr(_ufo->getAlienRace());
 	_lstInfo2->addRow(2, tr("STR_RACE").c_str(), ss.str().c_str());
+	{
+		ArticleDefinition *raceArticle = findArticleWithFallback(_game->getMod(), _ufo->getAlienRace(), _raceArticleId);
+		_raceArticleAvailable = raceArticle != 0 && Ufopaedia::isArticleAvailable(_game->getSavedGame(), raceArticle);
+		if (_raceArticleAvailable)
+		{
+			_lstInfo2->setCellColor(1, 0, _lstInfo2->getSecondaryColor());
+		}
+	}
 
 	ss.str("");
 	ss << Unicode::TOK_COLOR_FLIP << tr(_ufo->getMissionType());
 	_lstInfo2->addRow(2, tr("STR_MISSION").c_str(), ss.str().c_str());
+	{
+		ArticleDefinition *missionArticle = findArticleWithFallback(_game->getMod(), _ufo->getMissionType(), _missionArticleId);
+		_missionArticleAvailable = missionArticle != 0 && Ufopaedia::isArticleAvailable(_game->getSavedGame(), missionArticle);
+		if (_missionArticleAvailable)
+		{
+			_lstInfo2->setCellColor(2, 0, _lstInfo2->getSecondaryColor());
+		}
+	}
 
 	ss.str("");
 	ss << Unicode::TOK_COLOR_FLIP << tr(_ufo->getMission()->getRegion());
 	_lstInfo2->addRow(2, tr("STR_ZONE").c_str(), ss.str().c_str());
-
-	// UFOpaedia links: craft type (row 0) and alien race (row 1)
-	// selectable is required, otherwise getSelectedRow() never changes
-	_lstInfo2->setSelectable(true);
-	_lstInfo2->setBackground(_window);
-	if (isUfopaediaAvailable(ufoArticle))
-	{
-		_lstInfo2->setCellColor(0, 1, linkColor);
-	}
-	if (isUfopaediaAvailable(raceArticle))
-	{
-		_lstInfo2->setCellColor(1, 1, linkColor);
-	}
-	_lstInfo2->onMouseClick((ActionHandler)&UfoDetectedState::lstInfo2Click, SDL_BUTTON_LEFT);
 }
 
 /**
@@ -306,58 +317,25 @@ void UfoDetectedState::btnCancelClick(Action *)
 }
 
 /**
- * Checks if the UFOpaedia article with the given id exists and is unlocked.
- * @param articleId Article id (e.g. "STR_SMALL_SCOUT").
- * @return True if the article can be opened.
- */
-bool UfoDetectedState::isUfopaediaAvailable(const std::string &articleId) const
-{
-	if (articleId.empty())
-	{
-		return false;
-	}
-	ArticleDefinition *article = _game->getMod()->getUfopaediaArticle(articleId, false);
-	return article && Ufopaedia::isArticleAvailable(_game->getSavedGame(), article);
-}
-
-/**
- * Opens the UFOpaedia article with the given id, if it exists and is available.
- * @param articleId Article id (e.g. "STR_SMALL_SCOUT").
- */
-void UfoDetectedState::openUfopaedia(const std::string &articleId)
-{
-	if (isUfopaediaAvailable(articleId))
-	{
-		Ufopaedia::openArticle(_game, articleId);
-	}
-}
-
-/**
- * Opens the UFOpaedia article of the detected UFO.
- * @param action Pointer to an action.
- */
-void UfoDetectedState::txtUfoClick(Action *)
-{
-	openUfopaedia(_ufo->getRules()->getType());
-}
-
-/**
- * Opens the UFOpaedia article for the clicked row:
- * row 0 = craft type, row 1 = alien race.
+ * Opens the Ufopaedia article for the craft type, alien race/faction, or
+ * mission type, depending on which row was clicked, if that article is
+ * available (researched).
  * @param action Pointer to an action.
  */
 void UfoDetectedState::lstInfo2Click(Action *)
 {
-	switch (_lstInfo2->getSelectedRow())
+	size_t row = _lstInfo2->getSelectedRow();
+	if (row == 0 && _craftTypeArticleAvailable)
 	{
-	case 0:
-		openUfopaedia(_ufo->getRules()->getType());
-		break;
-	case 1:
-		openUfopaedia(_ufo->getAlienRace());
-		break;
-	default:
-		break;
+		Ufopaedia::openArticle(_game, _craftTypeArticleId);
+	}
+	else if (row == 1 && _raceArticleAvailable)
+	{
+		Ufopaedia::openArticle(_game, _raceArticleId);
+	}
+	else if (row == 2 && _missionArticleAvailable)
+	{
+		Ufopaedia::openArticle(_game, _missionArticleId);
 	}
 }
 
