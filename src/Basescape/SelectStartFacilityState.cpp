@@ -21,6 +21,8 @@
 #include "../Engine/LocalizedText.h"
 #include "../Interface/TextButton.h"
 #include "../Interface/TextList.h"
+#include "../Interface/Text.h"
+#include "../Interface/TextEdit.h"
 #include "../Mod/Mod.h"
 #include "../Mod/RuleBaseFacility.h"
 #include "../Savegame/Base.h"
@@ -47,6 +49,11 @@ SelectStartFacilityState::SelectStartFacilityState(Base *base, State *state, Glo
 	_btnOk->setText(tr("STR_RESET"));
 	_btnOk->onMouseClick((ActionHandler)&SelectStartFacilityState::btnOkClick);
 	_btnOk->onKeyboardPress(0, Options::keyCancel);
+
+	// no quick search here, list rows must match _facilities
+	_btnOk->onKeyboardRelease(0, Options::keyToggleQuickSearch);
+	_btnQuickSearch->setVisible(false);
+	_txtTitle->setVisible(true);
 
 	_lstFacilities->onMouseClick((ActionHandler)&SelectStartFacilityState::lstFacilitiesClick);
 }

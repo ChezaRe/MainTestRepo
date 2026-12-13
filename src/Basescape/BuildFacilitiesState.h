@@ -28,6 +28,7 @@ class TextButton;
 class Window;
 class Text;
 class TextList;
+class TextEdit;
 class RuleBaseFacility;
 
 /**
@@ -46,6 +47,7 @@ protected:
 	Window *_window;
 	Text *_txtTitle;
 	TextList *_lstFacilities;
+	TextEdit *_btnQuickSearch;
 public:
 	/// Creates the Build Facilities state.
 	BuildFacilitiesState(Base *base, State *state);
@@ -55,6 +57,10 @@ public:
 	virtual void populateBuildList();
 	/// Updates the base stats.
 	void init() override;
+	/// Handler for toggling the quick search.
+	void btnQuickSearchToggle(Action *action);
+	/// Handler for applying the quick search.
+	void btnQuickSearchApply(Action *action);
 	/// Handler for clicking the OK button.
 	void btnOkClick(Action *action);
 	/// Handler for clicking the Facilities list.

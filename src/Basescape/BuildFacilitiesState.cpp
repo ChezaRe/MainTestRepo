@@ -27,6 +27,8 @@
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
 #include "../Interface/TextList.h"
+#include "../Interface/TextEdit.h"
+#include "../Engine/Unicode.h"
 #include "../Mod/RuleBaseFacility.h"
 #include "../Savegame/SavedGame.h"
 #include "../Savegame/Base.h"
@@ -51,6 +53,7 @@ BuildFacilitiesState::BuildFacilitiesState(Base *base, State *state) : _base(bas
 	_btnOk = new TextButton(112, 16, 200, 176);
 	_lstFacilities = new TextList(104, 104, 200, 64);
 	_txtTitle = new Text(118, 17, 197, 48);
+	_btnQuickSearch = new TextEdit(this, 112, 9, 200, 52);
 
 	// Set palette
 	setInterface("selectFacility");
@@ -59,6 +62,7 @@ BuildFacilitiesState::BuildFacilitiesState(Base *base, State *state) : _base(bas
 	add(_btnOk, "button", "selectFacility");
 	add(_txtTitle, "text", "selectFacility");
 	add(_lstFacilities, "list", "selectFacility");
+	add(_btnQuickSearch, "button", "selectFacility");
 
 	centerAllSurfaces();
 
@@ -82,6 +86,13 @@ BuildFacilitiesState::BuildFacilitiesState(Base *base, State *state) : _base(bas
 	_lstFacilities->onMouseClick((ActionHandler)&BuildFacilitiesState::lstFacilitiesClick);
 	_lstFacilities->onMouseClick((ActionHandler)&BuildFacilitiesState::lstFacilitiesClick, SDL_BUTTON_MIDDLE);
 
+	// the search box takes the place of the title
+	_btnQuickSearch->setText(""); // redraw
+	_btnQuickSearch->onEnter((ActionHandler)&BuildFacilitiesState::btnQuickSearchApply);
+	_btnQuickSearch->setVisible(Options::oxceQuickSearchButton);
+	_txtTitle->setVisible(!Options::oxceQuickSearchButton);
+
+	_btnOk->onKeyboardRelease((ActionHandler)&BuildFacilitiesState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
 }
 
 /**
@@ -105,6 +116,9 @@ void BuildFacilitiesState::populateBuildList()
 	auto forbiddenBaseFunc = _base->getForbiddenBaseFunc({});
 	auto futureBaseFunc = _base->getFutureBaseFunc({});
 
+	std::string searchString = _btnQuickSearch->getText();
+	Unicode::upperCase(searchString);
+
 	for (auto& facilityType : _game->getMod()->getBaseFacilitiesList())
 	{
 		RuleBaseFacility *rule = _game->getMod()->getBaseFacility(facilityType);
@@ -116,6 +130,15 @@ void BuildFacilitiesState::populateBuildList()
 			|| !_game->getSavedGame()->isResearched(rule->getRequirements()))
 		{
 			continue;
+		}
+		if (!searchString.empty())
+		{
+			std::string facilityName = tr(rule->getType());
+			Unicode::upperCase(facilityName);
+			if (facilityName.find(searchString) == std::string::npos)
+			{
+				continue;
+			}
 		}
 		if (_base->isMaxAllowedLimitReached(rule))
 		{
@@ -196,6 +219,37 @@ void BuildFacilitiesState::init()
 	_state->init();
 	State::init();
 
+	populateBuildList();
+}
+
+/**
+ * Shows or hides the quick search.
+ * @param action Pointer to an action.
+ */
+void BuildFacilitiesState::btnQuickSearchToggle(Action *action)
+{
+	if (_btnQuickSearch->getVisible())
+	{
+		_btnQuickSearch->setText("");
+		_btnQuickSearch->setVisible(false);
+		_txtTitle->setVisible(true);
+		btnQuickSearchApply(action);
+	}
+	else
+	{
+		_txtTitle->setVisible(false);
+		_btnQuickSearch->setVisible(true);
+		_btnQuickSearch->setFocus(true);
+	}
+}
+
+/**
+ * Filters the build list.
+ * @param action Pointer to an action.
+ */
+void BuildFacilitiesState::btnQuickSearchApply(Action *)
+{
+	_lstScroll = 0;
 	populateBuildList();
 }
 
