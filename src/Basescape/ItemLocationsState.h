@@ -27,6 +27,7 @@ class Text;
 class TextButton;
 class TextList;
 class RuleItem;
+class RuleSoldier;
 
 /**
  * Window which displays item locations (i.e. which base has how much).
@@ -49,6 +50,24 @@ public:
 	/// Closes the window when the hold-key is released.
 	void think() override;
 	/// Handler for clicking the OK button.
+	void btnOkClick(Action* action);
+};
+
+/**
+ * Window which displays how many units of one kind each base has.
+ * Shows either soldiers of one type, or an item (live unit) and optionally its corpses.
+ */
+class UnitLocationsState : public State
+{
+private:
+	Window *_window;
+	Text *_txtTitle;
+	Text *_txtBase, *_txtQuantity, *_txtCorpses;
+	TextList *_lstLocations;
+	TextButton *_btnOk;
+public:
+	UnitLocationsState(const std::string &title, const RuleSoldier *soldier, const RuleItem *item, const RuleItem *corpse);
+	~UnitLocationsState() = default;
 	void btnOkClick(Action* action);
 };
 }

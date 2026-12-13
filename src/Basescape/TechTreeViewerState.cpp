@@ -50,6 +50,8 @@ namespace OpenXcom
  */
 TechTreeViewerState::TechTreeViewerState(const RuleResearch *r, const RuleManufacture *m, const RuleBaseFacility *f, const RuleCraft *c)
 {
+	_selectedFlag = TTV_NONE;
+
 	if (r != 0)
 	{
 		_selectedTopic = r->getName();

@@ -90,6 +90,9 @@
 #include "../Mod/RuleVideo.h"
 #include <algorithm>
 #include "../Basescape/SoldiersAIState.h"
+#include "../Basescape/TechTreeViewerState.h"
+#include "../Mod/Unit.h"
+#include "../Basescape/ItemLocationsState.h"
 
 namespace OpenXcom
 {
@@ -605,6 +608,8 @@ BattlescapeState::BattlescapeState() :
 
 	// shortcuts without a specific button
 	_btnStats->onKeyboardPress((ActionHandler)&BattlescapeState::btnReloadClick, Options::keyBattleReload);
+	_btnStats->onKeyboardPress((ActionHandler)&BattlescapeState::btnTechTreeViewerClick, Options::keyBattleTechTreeViewer);
+	_btnStats->onKeyboardPress((ActionHandler)&BattlescapeState::btnUnitLocationsClick, Options::keyBattleUnitLocations);
 	_btnStats->onKeyboardPress((ActionHandler)&BattlescapeState::btnSelectMusicTrackClick, Options::keySelectMusicTrack);
 	_btnStats->onKeyboardPress((ActionHandler)&BattlescapeState::btnPersonalLightingClick, Options::keyBattlePersonalLighting);
 	_btnStats->onKeyboardPress((ActionHandler)&BattlescapeState::btnNightVisionClick, Options::keyNightVisionToggle);
@@ -1129,6 +1134,16 @@ void BattlescapeState::mapClick(Action *action)
 					// mind probe
 					popup(new UnitInfoState(bu, this, false, true));
 				}
+				else if (_game->isCtrlPressed())
+				{
+					// Ctrl + middle click
+					btnTechTreeViewerClick(action);
+				}
+				else if (_game->isAltPressed())
+				{
+					// Alt + middle click
+					btnUnitLocationsClick(action);
+				}
 				else
 				{
 					_game->pushState(new AlienInventoryState(bu));
@@ -1443,6 +1458,108 @@ void BattlescapeState::btnUfopaediaClick(Action *)
 	if (allowButtons())
 	{
 		Ufopaedia::open(_game);
+	}
+}
+
+/**
+ * Opens the Tech Tree Viewer for the unit under the cursor.
+ * @param action Pointer to an action.
+ */
+void BattlescapeState::btnTechTreeViewerClick(Action *)
+{
+	if (!allowButtons() || _mouseOverIcons || _map->getCursorType() == CT_NONE)
+		return;
+
+	Position pos;
+	_map->getSelectorPosition(&pos);
+	if (!_save->getTile(pos))
+		return;
+
+	BattleUnit *unit = _save->selectUnit(pos);
+	if (!unit || !(unit->getVisible() || _save->getDebugMode()))
+		return;
+
+	const Mod *mod = _game->getMod();
+	const RuleResearch *research = 0;
+	std::string item;
+
+	if (!unit->getGeoscapeSoldier())
+	{
+		// aliens, civilians, HWPs
+		research = mod->getResearch(unit->getType(), false);
+		if (!research && unit->getUnitRules())
+		{
+			research = mod->getResearch(unit->getUnitRules()->getRace(), false);
+		}
+		if (!research && mod->getItem(unit->getType(), false))
+		{
+			item = unit->getType();
+		}
+	}
+	else if (unit->getArmor()->getStoreItem())
+	{
+		// soldiers: show the armor they are wearing
+		item = unit->getArmor()->getStoreItem()->getType();
+	}
+
+	TechTreeViewerState *viewer = new TechTreeViewerState(research);
+	if (!item.empty())
+	{
+		viewer->setSelectedTopic(item, TTV_ITEMS);
+	}
+	_game->pushState(viewer);
+}
+
+/**
+ * Shows how many units like the one under the cursor each base has.
+ * @param action Pointer to an action.
+ */
+void BattlescapeState::btnUnitLocationsClick(Action *)
+{
+	if (!allowButtons() || _mouseOverIcons || _map->getCursorType() == CT_NONE)
+		return;
+
+	Position pos;
+	_map->getSelectorPosition(&pos);
+	if (!_save->getTile(pos))
+		return;
+
+	BattleUnit *unit = _save->selectUnit(pos);
+	if (!unit || !(unit->getVisible() || _save->getDebugMode()))
+		return;
+
+	std::string title = unit->getType();
+	const RuleSoldier *soldier = 0;
+	const RuleItem *item = 0;
+	const RuleItem *corpse = 0;
+
+	if (unit->getGeoscapeSoldier())
+	{
+		soldier = unit->getGeoscapeSoldier()->getRules();
+		title = soldier->getType();
+	}
+	else if (unit->getUnitRules())
+	{
+		item = unit->getUnitRules()->getLiveAlienGeoscape();
+		if (item && item->isAlien())
+		{
+			corpse = unit->getArmor()->getCorpseGeoscape();
+		}
+		else if (!item)
+		{
+			// e.g. civilians who can be recovered
+			soldier = unit->getUnitRules()->getCivilianRecoverySoldierType();
+			item = unit->getUnitRules()->getCivilianRecoveryItemType();
+			if (!item)
+			{
+				corpse = unit->getArmor()->getCorpseGeoscape();
+			}
+		}
+	}
+
+	if (soldier || item || corpse)
+	{
+		_game->pushState(new UnitLocationsState(title, soldier, item, corpse));
 	}
 }
 

@@ -29,6 +29,9 @@
 #include "../Savegame/Base.h"
 #include "../Savegame/ItemContainer.h"
 #include "../Savegame/SavedGame.h"
+#include "../Savegame/SavedBattleGame.h"
+#include "../Savegame/Soldier.h"
+#include <sstream>
 #include "../Savegame/Transfer.h"
 
 namespace OpenXcom
@@ -112,6 +115,113 @@ void ItemLocationsState::think()
  * @param action Pointer to an action.
  */
 void ItemLocationsState::btnOkClick(Action *)
+{
+	_game->popState();
+}
+
+/**
+ * Builds the unit count window.
+ */
+UnitLocationsState::UnitLocationsState(const std::string &title, const RuleSoldier *soldier, const RuleItem *item, const RuleItem *corpse)
+{
+	_screen = false;
+
+	_window = new Window(this, 222, 144, 49, 32);
+	_txtTitle = new Text(200, 9, 59, 42);
+	_txtBase = new Text(90, 9, 59, 56);
+	_txtQuantity = new Text(52, 9, 151, 56);
+	_txtCorpses = new Text(52, 9, 203, 56);
+	_lstLocations = new TextList(196, 72, 57, 70);
+	_btnOk = new TextButton(100, 16, 110, 150);
+
+	SavedBattleGame *battle = _game->getSavedGame()->getSavedBattle();
+	setInterface("itemLocations", true, battle);
+
+	add(_window, "window", "itemLocations");
+	add(_txtTitle, "text", "itemLocations");
+	add(_txtBase, "text", "itemLocations");
+	add(_txtQuantity, "text", "itemLocations");
+	add(_txtCorpses, "text", "itemLocations");
+	add(_btnOk, "button", "itemLocations");
+	add(_lstLocations, "list", "itemLocations");
+
+	centerAllSurfaces();
+
+	setWindowBackground(_window, "itemLocations");
+
+	_txtTitle->setAlign(ALIGN_CENTER);
+	_txtTitle->setText(tr(title));
+
+	_txtBase->setText(tr("STR_BASE"));
+	_txtQuantity->setText(corpse ? tr("STR_UNIT_LOCATIONS_ALIVE") : tr("STR_QUANTITY_UC"));
+	_txtCorpses->setText(tr("STR_UNIT_LOCATIONS_CORPSES"));
+	_txtCorpses->setVisible(corpse != 0);
+
+	_btnOk->setText(tr("STR_OK"));
+	_btnOk->onMouseClick((ActionHandler)&UnitLocationsState::btnOkClick);
+	_btnOk->onKeyboardPress((ActionHandler)&UnitLocationsState::btnOkClick, Options::keyCancel);
+
+	_lstLocations->setColumns(3, 92, 52, 52);
+	_lstLocations->setBackground(_window);
+	_lstLocations->setMargin(2);
+	_lstLocations->setSelectable(true);
+
+	// "in stores" or "in stores+in transit"
+	auto format = [](int stored, int transit)
+	{
+		std::ostringstream ss;
+		ss << stored;
+		if (transit > 0)
+		{
+			ss << "+" << transit;
+		}
+		return ss.str();
+	};
+
+	for (auto* xbase : *_game->getSavedGame()->getBases())
+	{
+		int count = 0, countTransit = 0, dead = 0, deadTransit = 0;
+		if (soldier)
+		{
+			for (auto* s : *xbase->getSoldiers())
+			{
+				if (s->getRules() == soldier) ++count;
+			}
+		}
+		if (item)
+		{
+			count += xbase->getStorageItems()->getItem(item);
+		}
+		if (corpse)
+		{
+			dead = xbase->getStorageItems()->getItem(corpse);
+		}
+		for (auto* t : *xbase->getTransfers())
+		{
+			if (soldier && t->getType() == TRANSFER_SOLDIER && t->getSoldier()->getRules() == soldier)
+			{
+				++countTransit;
+			}
+			else if (t->getType() == TRANSFER_ITEM && item && t->getItems() == item)
+			{
+				countTransit += t->getQuantity();
+			}
+			else if (t->getType() == TRANSFER_ITEM && corpse && t->getItems() == corpse)
+			{
+				deadTransit += t->getQuantity();
+			}
+		}
+		std::string dst = corpse ? format(dead, deadTransit) : std::string();
+		_lstLocations->addRow(3, xbase->getName().c_str(), format(count, countTransit).c_str(), dst.c_str());
+	}
+
+	if (battle)
+	{
+		applyBattlescapeTheme("itemLocations");
+	}
+}
+
+void UnitLocationsState::btnOkClick(Action *)
 {
 	_game->popState();
 }

@@ -164,6 +164,10 @@ public:
 	void btnShowLayersClickOrig(Action *action);
 	/// Handler for clicking the Ufopaedia button.
 	void btnUfopaediaClick(Action *action);
+	/// Opens the Tech Tree Viewer for the unit under the cursor.
+	void btnTechTreeViewerClick(Action *action);
+	/// Shows how many units like the one under the cursor each base has.
+	void btnUnitLocationsClick(Action *action);
 	/// Handler for clicking the Help button.
 	void btnHelpClick(Action *action);
 	/// Handler for clicking the End Turn button.
