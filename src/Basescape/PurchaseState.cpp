@@ -1030,7 +1030,8 @@ void PurchaseState::lstItemsMousePress(Action *action)
 		else if (getRow().type == TRANSFER_CRAFT)
 		{
 			RuleCraft *rule = (RuleCraft*)getRow().rule;
-			if (rule != 0)
+			// Ctrl+ПКМ не должен скрывать корабль
+			if (rule != 0 && !_game->isCtrlPressed(true))
 			{
 				itemName = rule->getType();
 			}
