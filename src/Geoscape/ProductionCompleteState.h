@@ -46,9 +46,9 @@ private:
 	std::map<std::string, int> _randomProductionInfo;
 	std::vector<std::string> _index;
 
-	TextButton *_btnOk, *_btnGotoBase, *_btnSummary;
+	TextButton *_btnOk, *_btnGotoBase, *_btnSummary, *_btnKeepWorking;
 	Window *_window;
-	Text *_txtMessage, *_txtItem, *_txtQuantity;
+	Text *_txtMessage, *_txtItem, *_txtQuantity, *_txtNext;
 	TextList *_lstSummary;
 	productionProgress_e _endType;
 public:
@@ -56,10 +56,14 @@ public:
 	ProductionCompleteState(Base *base, const std::string &item, GeoscapeState *state, productionProgress_e endType = PROGRESS_COMPLETE, Production *production = nullptr);
 	/// Cleans up the Production Complete state.
 	~ProductionCompleteState();
+	/// Names the job Keep Working will give the free engineers to.
+	void init() override;
 	/// Handler for clicking the OK button.
 	void btnOkClick(Action *action);
 	/// Handler for clicking the Go To Base button.
 	void btnGotoBaseClick(Action *action);
+	/// Handler for clicking the Keep Working button.
+	void btnKeepWorkingClick(Action *action);
 	/// Handler for clicking the Summary button.
 	void btnSummaryClick(Action *action);
 	/// Handler for clicking the Summary list.

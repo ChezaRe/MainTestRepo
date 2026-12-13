@@ -101,6 +101,7 @@ OPT bool oxceBaseInfoScaleEnabled;
 OPT int oxceResearchScrollSpeed;
 OPT int oxceResearchScrollSpeedWithCtrl;
 OPT bool oxceManufactureFilterSuppliesOK;
+OPT bool oxceKeepWorkingMost;
 OPT int oxceManufactureScrollSpeed;
 OPT int oxceManufactureScrollSpeedWithCtrl;
 OPT bool oxcePersonalLayoutIncludingArmor;
