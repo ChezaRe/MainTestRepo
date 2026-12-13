@@ -55,6 +55,13 @@ public:
 	void btnCancelClick(Action *action);
 	/// Handler for pressing/releasing CTRL.
 	void toggleCancel(Action *action);
+	/// Handler for clicking the UFO name (opens the UFOpaedia article).
+	void txtUfoClick(Action *action);
+	/// Handler for clicking a row in the UFO info list (opens the UFOpaedia article).
+	void lstInfo2Click(Action *action);
+private:
+	/// Opens the UFOpaedia article with the given id, if it exists and is unlocked.
+	void openUfopaedia(const std::string &articleId);
 };
 
 }

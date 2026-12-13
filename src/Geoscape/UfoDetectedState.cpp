@@ -35,6 +35,10 @@
 #include "../Savegame/AlienMission.h"
 #include "InterceptState.h"
 #include "../Mod/RuleCraft.h"
+#include "../Mod/RuleInterface.h"
+#include "../Mod/ArticleDefinition.h"
+#include "../Ufopaedia/Ufopaedia.h"
+#include <climits>
 
 namespace OpenXcom
 {
@@ -156,6 +160,17 @@ UfoDetectedState::UfoDetectedState(Ufo *ufo, GeoscapeState *state, bool detected
 	_txtUfo->setBig();
 	_txtUfo->setText(_ufo->getName(_game->getLanguage()));
 
+	// UFOpaedia link: highlight the UFO name with the secondary colour and make it clickable
+	{
+		const RuleInterface *rule = _game->getMod()->getInterface("UFOInfo");
+		const Element *el = rule ? rule->getElement("text") : 0;
+		if (el && el->color2 != INT_MAX)
+		{
+			_txtUfo->setColor(el->color2);
+		}
+	}
+	_txtUfo->onMouseClick((ActionHandler)&UfoDetectedState::txtUfoClick, SDL_BUTTON_LEFT);
+
 	_lstInfo->setColumns(2, 77, 140);
 	_lstInfo->setDot(true);
 
@@ -213,6 +228,9 @@ UfoDetectedState::UfoDetectedState(Ufo *ufo, GeoscapeState *state, bool detected
 	ss.str("");
 	ss << Unicode::TOK_COLOR_FLIP << tr(_ufo->getMission()->getRegion());
 	_lstInfo2->addRow(2, tr("STR_ZONE").c_str(), ss.str().c_str());
+
+	// UFOpaedia links: craft type and alien race rows
+	_lstInfo2->onMouseClick((ActionHandler)&UfoDetectedState::lstInfo2Click, SDL_BUTTON_LEFT);
 }
 
 /**
@@ -257,6 +275,52 @@ void UfoDetectedState::btnCancelClick(Action *)
 		_game->getSavedGame()->addUfoToIgnoreList(_ufo->getId());
 	}
 	_game->popState();
+}
+
+/**
+ * Opens the UFOpaedia article with the given id, if it exists and is available.
+ * @param articleId Article id (e.g. "STR_SMALL_SCOUT").
+ */
+void UfoDetectedState::openUfopaedia(const std::string &articleId)
+{
+	if (articleId.empty())
+	{
+		return;
+	}
+	ArticleDefinition *article = _game->getMod()->getUfopaediaArticle(articleId, false);
+	if (article && Ufopaedia::isArticleAvailable(_game->getSavedGame(), article))
+	{
+		Ufopaedia::openArticle(_game, articleId);
+	}
+}
+
+/**
+ * Opens the UFOpaedia article of the detected UFO.
+ * @param action Pointer to an action.
+ */
+void UfoDetectedState::txtUfoClick(Action *)
+{
+	openUfopaedia(_ufo->getRules()->getType());
+}
+
+/**
+ * Opens the UFOpaedia article for the clicked row:
+ * row 0 = craft type, row 1 = alien race.
+ * @param action Pointer to an action.
+ */
+void UfoDetectedState::lstInfo2Click(Action *)
+{
+	switch (_lstInfo2->getSelectedRow())
+	{
+	case 0:
+		openUfopaedia(_ufo->getRules()->getType());
+		break;
+	case 1:
+		openUfopaedia(_ufo->getAlienRace());
+		break;
+	default:
+		break;
+	}
 }
 
 /**

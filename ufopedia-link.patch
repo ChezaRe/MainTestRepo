@@ -1,0 +1,114 @@
+diff --git a/src/Geoscape/UfoDetectedState.cpp b/src/Geoscape/UfoDetectedState.cpp
+index 5668b6e..721dcb3 100644
+--- a/src/Geoscape/UfoDetectedState.cpp
++++ b/src/Geoscape/UfoDetectedState.cpp
+@@ -35,6 +35,10 @@
+ #include "../Savegame/AlienMission.h"
+ #include "InterceptState.h"
+ #include "../Mod/RuleCraft.h"
++#include "../Mod/RuleInterface.h"
++#include "../Mod/ArticleDefinition.h"
++#include "../Ufopaedia/Ufopaedia.h"
++#include <climits>
+ 
+ namespace OpenXcom
+ {
+@@ -156,6 +160,17 @@ UfoDetectedState::UfoDetectedState(Ufo *ufo, GeoscapeState *state, bool detected
+ 	_txtUfo->setBig();
+ 	_txtUfo->setText(_ufo->getName(_game->getLanguage()));
+ 
++	// UFOpaedia link: highlight the UFO name with the secondary colour and make it clickable
++	{
++		const RuleInterface *rule = _game->getMod()->getInterface("UFOInfo");
++		const Element *el = rule ? rule->getElement("text") : 0;
++		if (el && el->color2 != INT_MAX)
++		{
++			_txtUfo->setColor(el->color2);
++		}
++	}
++	_txtUfo->onMouseClick((ActionHandler)&UfoDetectedState::txtUfoClick, SDL_BUTTON_LEFT);
++
+ 	_lstInfo->setColumns(2, 77, 140);
+ 	_lstInfo->setDot(true);
+ 
+@@ -213,6 +228,9 @@ UfoDetectedState::UfoDetectedState(Ufo *ufo, GeoscapeState *state, bool detected
+ 	ss.str("");
+ 	ss << Unicode::TOK_COLOR_FLIP << tr(_ufo->getMission()->getRegion());
+ 	_lstInfo2->addRow(2, tr("STR_ZONE").c_str(), ss.str().c_str());
++
++	// UFOpaedia links: craft type and alien race rows
++	_lstInfo2->onMouseClick((ActionHandler)&UfoDetectedState::lstInfo2Click, SDL_BUTTON_LEFT);
+ }
+ 
+ /**
+@@ -259,6 +277,52 @@ void UfoDetectedState::btnCancelClick(Action *)
+ 	_game->popState();
+ }
+ 
++/**
++ * Opens the UFOpaedia article with the given id, if it exists and is available.
++ * @param articleId Article id (e.g. "STR_SMALL_SCOUT").
++ */
++void UfoDetectedState::openUfopaedia(const std::string &articleId)
++{
++	if (articleId.empty())
++	{
++		return;
++	}
++	ArticleDefinition *article = _game->getMod()->getUfopaediaArticle(articleId, false);
++	if (article && Ufopaedia::isArticleAvailable(_game->getSavedGame(), article))
++	{
++		Ufopaedia::openArticle(_game, articleId);
++	}
++}
++
++/**
++ * Opens the UFOpaedia article of the detected UFO.
++ * @param action Pointer to an action.
++ */
++void UfoDetectedState::txtUfoClick(Action *)
++{
++	openUfopaedia(_ufo->getRules()->getType());
++}
++
++/**
++ * Opens the UFOpaedia article for the clicked row:
++ * row 0 = craft type, row 1 = alien race.
++ * @param action Pointer to an action.
++ */
++void UfoDetectedState::lstInfo2Click(Action *)
++{
++	switch (_lstInfo2->getSelectedRow())
++	{
++	case 0:
++		openUfopaedia(_ufo->getRules()->getType());
++		break;
++	case 1:
++		openUfopaedia(_ufo->getAlienRace());
++		break;
++	default:
++		break;
++	}
++}
++
+ /**
+  * Toggles Cancel button.
+  * @param action Pointer to an action.
+diff --git a/src/Geoscape/UfoDetectedState.h b/src/Geoscape/UfoDetectedState.h
+index c9ee411..ca7234d 100644
+--- a/src/Geoscape/UfoDetectedState.h
++++ b/src/Geoscape/UfoDetectedState.h
+@@ -55,6 +55,13 @@ public:
+ 	void btnCancelClick(Action *action);
+ 	/// Handler for pressing/releasing CTRL.
+ 	void toggleCancel(Action *action);
++	/// Handler for clicking the UFO name (opens the UFOpaedia article).
++	void txtUfoClick(Action *action);
++	/// Handler for clicking a row in the UFO info list (opens the UFOpaedia article).
++	void lstInfo2Click(Action *action);
++private:
++	/// Opens the UFOpaedia article with the given id, if it exists and is unlocked.
++	void openUfopaedia(const std::string &articleId);
+ };
+ 
+ }
