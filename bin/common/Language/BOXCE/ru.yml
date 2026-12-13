@@ -76,6 +76,8 @@ ru:
   STR_AUTOCOMBAT_PER_UNIT_DESC: "Автобой включается/выключается для каждой боевой единицы независимо."
   
   # BaseScape
+  STR_SHOW_RESEARCH_PERCENTAGES: "Прогресс исследования в процентах"
+  STR_SHOW_RESEARCH_PERCENTAGES_DESC: "Показывать прогресс исследований в процентах."
   STR_BATTLECHANCETOHIT: "Расчёт вероятности попадания"
   STR_BATTLECHANCETOHIT_DESC: "Отображать вероятность попадания вместо точности стрельбы{NEWLINE}и применять ее к порогу ответного огня."
   STR_DISPLAY_BASE_DEFENSE_PROBABILITY: "Отображать эффективность ПВО"
@@ -105,6 +107,8 @@ ru:
   STR_BATTLEREALISTICSHOTDISPERSION_DESC: "{ALT}0>{ALT} Реалистичный - низкий разброс;{NEWLINE}{ALT}1>{ALT} Стандартный - выше реалистичного, но ниже оригинального."
   
   # BattleScape
+  STR_ENEMY_MARKERS: "Номера над врагами"
+  STR_ENEMY_MARKERS_DESC: "Показывать номера индикаторов над видимыми врагами."
   STR_BATTLEALTGRENADES: "Альтернативная меткость броска"
   STR_BATTLEALTGRENADES_DESC: "Снижает точность бросков. Дополнительный штраф за каждую клетку, начиная с расстояния, равное кв. корню из точности броска, умноженному на 3."
   STR_BATTLETERRAINSQUISHYNESS: "Разрушаемость окружения"
