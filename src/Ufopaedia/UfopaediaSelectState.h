@@ -39,7 +39,7 @@ namespace OpenXcom
 	class UfopaediaSelectState : public State
 	{
 	public:
-		UfopaediaSelectState(const std::string &section, int heightOffset, int windowOffset);
+		UfopaediaSelectState(const std::string &section, int heightOffset, int windowOffset, const std::string &initialSearch = "");
 		virtual ~UfopaediaSelectState();
 		void init() override;
 	protected:

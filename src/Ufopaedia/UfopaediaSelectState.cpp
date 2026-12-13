@@ -36,7 +36,7 @@
 
 namespace OpenXcom
 {
-	UfopaediaSelectState::UfopaediaSelectState(const std::string &section, int heightOffset, int windowOffset) : _section(section), _lstScroll(0)
+	UfopaediaSelectState::UfopaediaSelectState(const std::string &section, int heightOffset, int windowOffset, const std::string &initialSearch) : _section(section), _lstScroll(0)
 	{
 		_isCommendationsSection = (_section == UFOPAEDIA_COMMENDATIONS);
 		_screen = false;
@@ -97,9 +97,9 @@ namespace OpenXcom
 		_cbxFilter->setOptions(filterOptions, true);
 		_cbxFilter->onChange((ActionHandler)&UfopaediaSelectState::cbxFilterChange);
 
-		_btnQuickSearch->setText(""); // redraw
+		_btnQuickSearch->setText(initialSearch); // redraw
 		_btnQuickSearch->onEnter((ActionHandler)&UfopaediaSelectState::btnQuickSearchApply);
-		_btnQuickSearch->setVisible(Options::oxceQuickSearchButton);
+		_btnQuickSearch->setVisible(Options::oxceQuickSearchButton || !initialSearch.empty());
 
 		_btnOk->onKeyboardRelease((ActionHandler)&UfopaediaSelectState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
 	}
@@ -219,7 +219,20 @@ namespace OpenXcom
 
 		_lstSelection->clearList();
 		_article_list.clear();
-		Ufopaedia::list(_game->getSavedGame(), _game->getMod(), _section, _article_list);
+		if (_section.empty())
+		{
+			// global search: collect articles from all sections
+			for (const auto &cat : _game->getMod()->getUfopaediaCategoryList())
+			{
+				ArticleDefinitionList tmp;
+				Ufopaedia::list(_game->getSavedGame(), _game->getMod(), cat, tmp);
+				_article_list.insert(_article_list.end(), tmp.begin(), tmp.end());
+			}
+		}
+		else
+		{
+			Ufopaedia::list(_game->getSavedGame(), _game->getMod(), _section, _article_list);
+		}
 		_filtered_article_list.clear();
 		size_t selectedFilter = _cbxFilter->getSelected();
 

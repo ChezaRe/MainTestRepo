@@ -24,6 +24,7 @@
 #include "../Engine/Options.h"
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
+#include "../Interface/TextEdit.h"
 #include "../Interface/TextButton.h"
 #include "../Interface/ArrowButton.h"
 #include "../Mod/Mod.h"
@@ -66,6 +67,9 @@ namespace OpenXcom
 
 		add(_window, "window", "ufopaedia");
 		add(_txtTitle, "text", "ufopaedia");
+
+		_edtSearch = new TextEdit(this, 60, 9, 50, 28 - _windowOffset);
+		add(_edtSearch, "button2", "ufopaedia");
 
 		// set buttons
 		int y = 50 - buttonOffset;
@@ -113,6 +117,11 @@ namespace OpenXcom
 		_btnOk->onMouseClick((ActionHandler)&UfopaediaStartState::btnOkClick);
 		_btnOk->onKeyboardPress((ActionHandler)&UfopaediaStartState::btnOkClick, Options::keyCancel);
 		_btnOk->onKeyboardPress((ActionHandler)&UfopaediaStartState::btnOkClick, Options::keyGeoUfopedia);
+
+		_edtSearch->setText("");
+		_edtSearch->setVisible(false);
+		_edtSearch->onEnter((ActionHandler)&UfopaediaStartState::btnQuickSearchApply);
+		_btnOk->onKeyboardRelease((ActionHandler)&UfopaediaStartState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
 
 		_btnScrollUp->setVisible(_cats.size() > _maxButtons);
 		_btnScrollUp->onMousePress((ActionHandler)&UfopaediaStartState::btnScrollUpPress);
@@ -236,6 +245,39 @@ namespace OpenXcom
 		for (size_t i = 0; i < _btnSections.size(); ++i)
 		{
 			_btnSections[i]->setText(tr(_cats[_offset + i]));
+		}
+	}
+
+	/**
+	 * Shows/hides the global search box.
+	 * @param action Pointer to an action.
+	 */
+	void UfopaediaStartState::btnQuickSearchToggle(Action *)
+	{
+		if (_edtSearch->getVisible())
+		{
+			_edtSearch->setText("");
+			_edtSearch->setVisible(false);
+		}
+		else
+		{
+			_edtSearch->setVisible(true);
+			_edtSearch->setFocus(true);
+		}
+	}
+
+	/**
+	 * Opens the list of articles from all sections matching the search text.
+	 * @param action Pointer to an action.
+	 */
+	void UfopaediaStartState::btnQuickSearchApply(Action *)
+	{
+		std::string text = _edtSearch->getText();
+		_edtSearch->setText("");
+		_edtSearch->setVisible(false);
+		if (!text.empty())
+		{
+			_game->pushState(new UfopaediaSelectState("", _heightOffset, _windowOffset, text));
 		}
 	}
 }
