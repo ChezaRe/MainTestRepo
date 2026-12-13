@@ -2120,6 +2120,16 @@ void InventoryState::onMoveGroundInventoryToBase(Action *)
 void InventoryState::handle(Action *action)
 {
 	State::handle(action);
+	// mouse wheel over the ground area scrolls through the ground items
+	if (action->getDetails()->type == SDL_MOUSEBUTTONDOWN &&
+		(action->getDetails()->button.button == SDL_BUTTON_WHEELUP || action->getDetails()->button.button == SDL_BUTTON_WHEELDOWN))
+	{
+		int groundTop = _inv->getY() + _game->getMod()->getInventoryGround()->getY();
+		if (action->getAbsoluteYMouse() >= groundTop)
+		{
+			_inv->arrangeGround(action->getDetails()->button.button == SDL_BUTTON_WHEELUP ? -1 : 1);
+		}
+	}
 
 	if (action->getDetails()->type == SDL_KEYDOWN && !_btnQuickSearch->isFocused() && !_txtName->isFocused())
 	{
