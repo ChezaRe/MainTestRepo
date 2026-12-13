@@ -19,6 +19,7 @@
 #include "CraftEquipmentState.h"
 #include "CraftEquipmentLoadState.h"
 #include "CraftEquipmentSaveState.h"
+#include "ItemLocationsState.h"
 #include <climits>
 #include <sstream>
 #include <algorithm>
@@ -653,6 +654,22 @@ void CraftEquipmentState::lstEquipmentMousePress(Action *action)
 			action->getAbsoluteXMouse() <= _lstEquipment->getArrowsRightEdge())
 		{
 			moveLeftByValue(Options::changeValueByMouseWheel);
+		}
+	}
+	else if (_game->isRightClick(action, true))
+	{
+		// ПКМ по стрелкам обрабатывают обработчики стрелок ("переместить всё")
+		if (action->getAbsoluteXMouse() >= _lstEquipment->getArrowsLeftEdge() &&
+			action->getAbsoluteXMouse() <= _lstEquipment->getArrowsRightEdge())
+		{
+			return;
+		}
+		if (_game->isCtrlPressed(true) && _sel < _items.size())
+		{
+			// показать количество предмета на всех базах
+			_lstScroll = _lstEquipment->getScroll();
+			const RuleItem *rule = _game->getMod()->getItem(_items[_sel], true);
+			_game->pushState(new ItemLocationsState(rule));
 		}
 	}
 	else if (_game->isMiddleClick(action, true))
