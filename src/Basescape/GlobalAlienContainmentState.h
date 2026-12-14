@@ -55,6 +55,10 @@ public:
 	void btnOkClick(Action *action);
 	/// Handler for clicking the prisoners list.
 	void onSelectBase(Action *action);
+	/// Handler for right-clicking the prisoners list.
+	void onPrisonerRightClick(Action *action);
+	/// Handler for holding the "item locations" key over the list.
+	void onPrisonerHoldKey(Action *action);
 	void onOpenTechTreeViewer(Action *action);
 };
 

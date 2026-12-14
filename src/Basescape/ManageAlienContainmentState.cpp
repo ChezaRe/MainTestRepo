@@ -43,6 +43,9 @@
 #include "../Mod/RuleInterface.h"
 #include "TechTreeViewerState.h"
 #include "TransferBaseState.h"
+#include "ManufactureDependenciesTreeState.h"
+#include "ItemLocationsState.h"
+#include <map>
 
 namespace OpenXcom
 {
@@ -54,7 +57,7 @@ namespace OpenXcom
  * @param origin Game section that originated this state.
  */
 ManageAlienContainmentState::ManageAlienContainmentState(Base *base, int prisonType, OptionsOrigin origin) :
-	_base(base), _prisonType(prisonType), _origin(origin), _sel(0), _aliensSold(0), _total(0), _doNotReset(false), _threeButtons(false)
+	_base(base), _prisonType(prisonType), _origin(origin), _sel(0), _aliensSold(0), _total(0), _doNotReset(false), _threeButtons(false), _keepSelection(false)
 {
 	_threeButtons = Options::canSellLiveAliens && Options::retainCorpses;
 
@@ -170,6 +173,7 @@ ManageAlienContainmentState::ManageAlienContainmentState(Base *base, int prisonT
 	_lstAliens->onRightArrowRelease((ActionHandler)&ManageAlienContainmentState::lstItemsRightArrowRelease);
 	_lstAliens->onRightArrowClick((ActionHandler)&ManageAlienContainmentState::lstItemsRightArrowClick);
 	_lstAliens->onMousePress((ActionHandler)&ManageAlienContainmentState::lstItemsMousePress);
+	_lstAliens->onKeyboardPress((ActionHandler)&ManageAlienContainmentState::lstItemsHoldKey, Options::keyItemLocationsHold);
 
 	_timerInc = new Timer(250);
 	_timerInc->onTimer((StateHandler)&ManageAlienContainmentState::increase);
@@ -200,9 +204,96 @@ void ManageAlienContainmentState::init()
 		return;
 	}
 
-	resetListAndTotals();
+	if (_keepSelection)
+	{
+		// coming back from the dependency window (or from the production screens opened by it)
+		_keepSelection = false;
+		reloadKeepingSelection();
+	}
+	else
+	{
+		resetListAndTotals();
+	}
 
 	touchComponentsRefresh();
+}
+
+/**
+ * Rebuilds the list, keeping the selected quantities and the scroll position.
+ * Production started from the dependency window may have consumed some of the prisoners,
+ * so the selection is limited to what is still in the base.
+ */
+void ManageAlienContainmentState::reloadKeepingSelection()
+{
+	std::map<std::string, int> selected;
+	for (size_t i = 0; i < _qtys.size(); ++i)
+	{
+		if (_qtys[i] > 0)
+		{
+			selected[_aliens[i]] = _qtys[i];
+		}
+	}
+	size_t scrollPos = _lstAliens->getScroll();
+
+	resetListAndTotals();
+
+	for (size_t i = 0; i < _aliens.size(); ++i)
+	{
+		auto it = selected.find(_aliens[i]);
+		if (it != selected.end())
+		{
+			_sel = i;
+			increaseByValue(it->second);
+		}
+	}
+	_sel = 0;
+	_lstAliens->scrollTo(scrollPos);
+}
+
+/**
+ * Gets the live unit item for a list entry.
+ * Rows of prisoners which exist only as an interrogation project are named after the research topic.
+ * @param mod Pointer to the mod.
+ * @param name Item type or research name.
+ * @return Item rules, or nullptr.
+ */
+const RuleItem *ManageAlienContainmentState::getPrisonerItem(const Mod *mod, const std::string &name)
+{
+	const RuleItem *item = mod->getItem(name, false);
+	if (!item)
+	{
+		const RuleResearch *research = mod->getResearch(name, false);
+		if (research)
+		{
+			item = research->getNeededItem();
+		}
+	}
+	return item;
+}
+
+/**
+ * Shows the unit count in all bases while the key is held.
+ * @param action Pointer to an action.
+ */
+void ManageAlienContainmentState::lstItemsHoldKey(Action *)
+{
+	if (!_lstAliens->isHovered())
+	{
+		return;
+	}
+	size_t row = _lstAliens->getSelectedRow();
+	if (row >= _aliens.size())
+	{
+		return;
+	}
+	const RuleItem *item = getPrisonerItem(_game->getMod(), _aliens[row]);
+	if (item)
+	{
+		_timerInc->stop();
+		_timerDec->stop();
+		_doNotReset = true;
+		_game->pushState(new ItemLocationsState(item, Options::keyItemLocationsHold));
+	}
 }
 
 /**
@@ -511,6 +602,10 @@ void ManageAlienContainmentState::lstItemsLeftArrowClick(Action *action)
 void ManageAlienContainmentState::lstItemsMousePress(Action *action)
 {
 	_sel = _lstAliens->getSelectedRow();
+	if (_sel >= _aliens.size())
+	{
+		return;
+	}
 	if (action->getDetails()->button.button == SDL_BUTTON_WHEELUP)
 	{
 		_timerInc->stop();
@@ -529,6 +624,31 @@ void ManageAlienContainmentState::lstItemsMousePress(Action *action)
 			action->getAbsoluteXMouse() <= _lstAliens->getArrowsRightEdge())
 		{
 			decreaseByValue(Options::changeValueByMouseWheel);
+		}
+	}
+	else if (_game->isRightClick(action, true))
+	{
+		// right click on the arrows means "all / none", handled by the arrow handlers
+		if (action->getAbsoluteXMouse() >= _lstAliens->getArrowsLeftEdge() &&
+			action->getAbsoluteXMouse() <= _lstAliens->getArrowsRightEdge())
+		{
+			return;
+		}
+		const RuleItem *item = getPrisonerItem(_game->getMod(), _aliens[_sel]);
+		if (item)
+		{
+			_timerInc->stop();
+			_timerDec->stop();
+			if (_game->isCtrlPressed(true))
+			{
+				_doNotReset = true;
+				_game->pushState(new ItemLocationsState(item));
+			}
+			else
+			{
+				_keepSelection = true;
+				_game->pushState(new ManufactureDependenciesTreeState(item->getType(), _base));
+			}
 		}
 	}
 	else if (_game->isMiddleClick(action, true))

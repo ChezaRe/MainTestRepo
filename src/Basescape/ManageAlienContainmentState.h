@@ -31,6 +31,8 @@ class Text;
 class TextList;
 class Timer;
 class Base;
+class Mod;
+class RuleItem;
 
 /**
  * ManageAlienContainment screen that lets the player manage
@@ -53,6 +55,8 @@ private:
 	int _aliensSold;
 	int64_t _total;
 	bool _doNotReset, _threeButtons;
+	/// keep the selected quantities and scroll position on the next init (dependency window was opened)
+	bool _keepSelection;
 
 	/// Gets selected quantity.
 	int getQuantity();
@@ -67,6 +71,10 @@ public:
 	void init() override;
 	/// Resets the list and the totals, updates button visibility.
 	void resetListAndTotals();
+	/// Rebuilds the list, keeping the selected quantities and the scroll position.
+	void reloadKeepingSelection();
+	/// Gets the live unit item for a list entry (item type, or research topic holding the unit).
+	static const RuleItem *getPrisonerItem(const Mod *mod, const std::string &name);
 	/// Runs the timers.
 	void think() override;
 	/// Handler for clicking the OK button.
@@ -95,6 +103,8 @@ public:
 	void lstItemsRightArrowClick(Action *action);
 	/// Handler for pressing-down a mouse-button in the list.
 	void lstItemsMousePress(Action *action);
+	/// Handler for holding the "item locations" key over the list.
+	void lstItemsHoldKey(Action *action);
 	/// Increases the quantity of an alien by one.
 	void increase();
 	/// Increases the quantity of an alien by the given value.

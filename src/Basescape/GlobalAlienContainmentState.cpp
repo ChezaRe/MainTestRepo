@@ -18,6 +18,8 @@
  */
 #include "GlobalAlienContainmentState.h"
 #include "ManageAlienContainmentState.h"
+#include "ManufactureDependenciesTreeState.h"
+#include "ItemLocationsState.h"
 #include "TechTreeViewerState.h"
 #include <sstream>
 #include <set>
@@ -99,6 +101,8 @@ GlobalAlienContainmentState::GlobalAlienContainmentState(bool openedFromBasescap
 	_lstPrisoners->setAlign(ALIGN_CENTER, 2);
 	_lstPrisoners->onMouseClick((ActionHandler)&GlobalAlienContainmentState::onSelectBase, SDL_BUTTON_LEFT);
 	_lstPrisoners->onMouseClick((ActionHandler)&GlobalAlienContainmentState::onOpenTechTreeViewer, SDL_BUTTON_MIDDLE);
+	_lstPrisoners->onMouseClick((ActionHandler)&GlobalAlienContainmentState::onPrisonerRightClick, SDL_BUTTON_RIGHT);
+	_lstPrisoners->onKeyboardPress((ActionHandler)&GlobalAlienContainmentState::onPrisonerHoldKey, Options::keyItemLocationsHold);
 }
 
 /**
@@ -115,7 +119,9 @@ GlobalAlienContainmentState::~GlobalAlienContainmentState()
 void GlobalAlienContainmentState::init()
 {
 	State::init();
+	size_t scrollPos = _lstPrisoners->getScroll();
 	fillPrisonerList();
+	_lstPrisoners->scrollTo(scrollPos);
 }
 
 /**
@@ -276,6 +282,54 @@ void GlobalAlienContainmentState::onSelectBase(Action*)
 
 		// open new window
 		_game->pushState(new ManageAlienContainmentState(base, prisonType, OPT_GEOSCAPE));
+	}
+}
+
+/**
+ * Right click: opens the dependency window for the base of the clicked row.
+ * Ctrl + right click: shows the unit count in all bases.
+ * @param action Pointer to an action.
+ */
+void GlobalAlienContainmentState::onPrisonerRightClick(Action*)
+{
+	size_t row = _lstPrisoners->getSelectedRow();
+	if (row >= _topics.size())
+	{
+		return;
+	}
+	const std::string &name = std::get<0>(_topics[row]);
+	Base* base = std::get<1>(_topics[row]);
+	const RuleItem* item = ManageAlienContainmentState::getPrisonerItem(_game->getMod(), name);
+	if (!base || !item)
+	{
+		return; // base header or empty prison
+	}
+
+	if (_game->isCtrlPressed(true))
+	{
+		_game->pushState(new ItemLocationsState(item));
+	}
+	else
+	{
+		_game->pushState(new ManufactureDependenciesTreeState(item->getType(), base));
+	}
+}
+
+/**
+ * Shows the unit count in all bases while the key is held.
+ * @param action Pointer to an action.
+ */
+void GlobalAlienContainmentState::onPrisonerHoldKey(Action*)
+{
+	size_t row = _lstPrisoners->getSelectedRow();
+	if (!_lstPrisoners->isHovered() || row >= _topics.size())
+	{
+		return;
+	}
+	const RuleItem* item = ManageAlienContainmentState::getPrisonerItem(_game->getMod(), std::get<0>(_topics[row]));
+	if (item)
+	{
+		_game->pushState(new ItemLocationsState(item, Options::keyItemLocationsHold));
 	}
 }
 
