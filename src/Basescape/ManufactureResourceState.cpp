@@ -84,7 +84,7 @@ ManufactureResourceState::ManufactureResourceState(Base *base, const RuleItem *s
 	_txtBase->setText(tr("STR_BASE"));
 	_txtQuantity->setText(tr("STR_QUANTITY_UC"));
 
-	_btnBuy->setText(tr("STR_PURCHASE_HIRE_PERSONNEL"));
+	_btnBuy->setText(tr("STR_PURCHASE_RECRUIT"));
 	_btnBuy->setVisible(buyable);
 	_btnBuy->onMouseClick((ActionHandler)&ManufactureResourceState::btnBuyClick);
 
