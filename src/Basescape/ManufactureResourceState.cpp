@@ -36,11 +36,12 @@
 #include "../Savegame/SavedGame.h"
 #include "../Savegame/Transfer.h"
 #include <sstream>
+#include <map>
 
 namespace OpenXcom
 {
 
-ManufactureResourceState::ManufactureResourceState(Base *base, const RuleItem *selectedItem) : _base(base), _item(selectedItem)
+ManufactureResourceState::ManufactureResourceState(Base *base, const RuleItem *selectedItem, int missingQty) : _base(base), _item(selectedItem), _missingQty(missingQty)
 {
 	_screen = false;
 
@@ -188,7 +189,16 @@ void ManufactureResourceState::lstLocationsClick(Action *action)
 
 void ManufactureResourceState::btnBuyClick(Action *)
 {
-	_game->pushState(new PurchaseState(_base, nullptr, _item));
+	if (_missingQty > 0)
+	{
+		std::map<const RuleItem*, int> missingMap;
+		missingMap[_item] = _missingQty;
+		_game->pushState(new PurchaseState(_base, nullptr, nullptr, missingMap));
+	}
+	else
+	{
+		_game->pushState(new PurchaseState(_base, nullptr, _item));
+	}
 }
 
 void ManufactureResourceState::btnOkClick(Action *)

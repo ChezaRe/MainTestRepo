@@ -19,6 +19,7 @@
  */
 #include "../Engine/State.h"
 #include <vector>
+#include <utility>
 
 namespace OpenXcom
 {
@@ -43,7 +44,7 @@ private:
 	TextButton *_btnCancel, *_btnStart;
 	Text *_txtTitle, *_txtManHour, *_txtCost, *_txtWorkSpace, *_txtRequiredItemsTitle, *_txtItemNameColumn, *_txtUnitRequiredColumn, *_txtUnitAvailableColumn;
 	TextList *_lstRequiredItems;
-	std::vector<const RuleItem*> _rowItems;
+	std::vector<std::pair<const RuleItem*, int>> _rowItems;
 	void updateRequiredItems();
 public:
 	/// Creates the State.

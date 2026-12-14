@@ -76,7 +76,7 @@ inline constexpr auto allOf(Functions... funcs)
  * @param game Pointer to the core game.
  * @param base Pointer to the base to get info from.
  */
-PurchaseState::PurchaseState(Base *base, CannotReequipState *parent, const RuleItem *preselectItem) : _base(base), _parent(parent), _preselectItem(preselectItem), _sel(0), _total(0), _pQty(0), _iQty(0.0), _ammoColor(0)
+PurchaseState::PurchaseState(Base *base, CannotReequipState *parent, const RuleItem *preselectItem, const std::map<const RuleItem*, int> &missingItems) : _base(base), _parent(parent), _preselectItem(preselectItem), _sel(0), _total(0), _pQty(0), _iQty(0.0), _ammoColor(0)
 {
 	_autoBuyDone = false;
 	if (_parent)
@@ -91,6 +91,13 @@ PurchaseState::PurchaseState(Base *base, CannotReequipState *parent, const RuleI
 					_missingItemsMap[rule] = i.qty;
 				}
 			}
+		}
+	}
+	for (const auto& pair : missingItems)
+	{
+		if (pair.first && pair.second > 0)
+		{
+			_missingItemsMap[const_cast<RuleItem*>(pair.first)] = pair.second;
 		}
 	}
 
@@ -349,12 +356,12 @@ PurchaseState::PurchaseState(Base *base, CannotReequipState *parent, const RuleI
 	_cbxCategory->onChange((ActionHandler)&PurchaseState::cbxCategoryChange);
 
 	_btnQuickSearch->setText(""); // redraw
-	if (_preselectItem)
+	if (_preselectItem && _missingItemsMap.empty())
 	{
 		_btnQuickSearch->setText(tr(_preselectItem->getType()));
 	}
 	_btnQuickSearch->onEnter((ActionHandler)&PurchaseState::btnQuickSearchApply);
-	_btnQuickSearch->setVisible(Options::oxceQuickSearchButton || _preselectItem != nullptr);
+	_btnQuickSearch->setVisible(Options::oxceQuickSearchButton || (_preselectItem != nullptr && _missingItemsMap.empty()));
 
 	_btnOk->onKeyboardRelease((ActionHandler)&PurchaseState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
 

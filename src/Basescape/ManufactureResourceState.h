@@ -39,6 +39,7 @@ class ManufactureResourceState : public State
 private:
 	Base *_base;
 	const RuleItem *_item;
+	int _missingQty;
 	Window *_window;
 	Text *_txtTitle;
 	Text *_txtBase, *_txtQuantity;
@@ -49,7 +50,7 @@ private:
 	bool canBuyItem() const;
 	void updateList();
 public:
-	ManufactureResourceState(Base *base, const RuleItem *selectedItem);
+	ManufactureResourceState(Base *base, const RuleItem *selectedItem, int missingQty = 0);
 	~ManufactureResourceState() = default;
 	void init() override;
 	void lstLocationsClick(Action *action);

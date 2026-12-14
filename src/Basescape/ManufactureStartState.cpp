@@ -18,6 +18,7 @@
  */
 #include "ManufactureStartState.h"
 #include <sstream>
+#include <algorithm>
 #include "../Interface/Window.h"
 #include "../Interface/TextButton.h"
 #include "../Interface/Text.h"
@@ -160,7 +161,7 @@ void ManufactureStartState::updateRequiredItems()
 		s2 << count;
 		productionPossible &= (count >= iter.second);
 		_lstRequiredItems->addRow(3, tr(iter.first->getType()).c_str(), s1.str().c_str(), s2.str().c_str());
-		_rowItems.push_back(nullptr);
+		_rowItems.push_back({ nullptr, 0 });
 		_lstRequiredItems->setCellColor(row, 1, _lstRequiredItems->getSecondaryColor());
 		_lstRequiredItems->setCellColor(row, 2, _lstRequiredItems->getSecondaryColor());
 		row++;
@@ -173,9 +174,10 @@ void ManufactureStartState::updateRequiredItems()
 		s1 << iter.second;
 		s2 << count;
 		bool enough = (count >= iter.second);
+		int missingQty = std::max(0, iter.second - count);
 		productionPossible &= enough;
 		_lstRequiredItems->addRow(3, tr(iter.first->getType()).c_str(), s1.str().c_str(), s2.str().c_str());
-		_rowItems.push_back(iter.first);
+		_rowItems.push_back({ iter.first, missingQty });
 		_lstRequiredItems->setRowColor(row, enough ? enoughColor : missingColor);
 		row++;
 	}
@@ -187,20 +189,20 @@ void ManufactureStartState::updateRequiredItems()
 		}
 
 		_lstRequiredItems->addRow(1, tr("STR_PERSON_JOINING").c_str());
-		_rowItems.push_back(nullptr);
+		_rowItems.push_back({ nullptr, 0 });
 		_lstRequiredItems->setCellColor(row, 0, _lstRequiredItems->getSecondaryColor());
 		row++;
 
 		std::ostringstream s1;
 		s1 << Unicode::TOK_COLOR_FLIP << 1;
 		_lstRequiredItems->addRow(2, tr(_item->getSpawnedPersonName() != "" ? _item->getSpawnedPersonName() : _item->getSpawnedPersonType()).c_str(), s1.str().c_str());
-		_rowItems.push_back(nullptr);
+		_rowItems.push_back({ nullptr, 0 });
 		row++;
 	}
 	if (!_item->getRandomProducedItems().empty())
 	{
 		_lstRequiredItems->addRow(1, tr("STR_RANDOM_PRODUCTION_DISCLAIMER").c_str());
-		_rowItems.push_back(nullptr);
+		_rowItems.push_back({ nullptr, 0 });
 		_lstRequiredItems->setCellColor(row, 0, _lstRequiredItems->getSecondaryColor());
 		row++;
 	}
@@ -220,7 +222,7 @@ void ManufactureStartState::updateRequiredItems()
 	if (!hasVanillaOutput && !_item->getProducedItems().empty())
 	{
 		_lstRequiredItems->addRow(1, tr("STR_UNITS_PRODUCED").c_str());
-		_rowItems.push_back(nullptr);
+		_rowItems.push_back({ nullptr, 0 });
 		_lstRequiredItems->setCellColor(row, 0, _lstRequiredItems->getSecondaryColor());
 		row++;
 
@@ -229,7 +231,7 @@ void ManufactureStartState::updateRequiredItems()
 			std::ostringstream s1;
 			s1 << Unicode::TOK_COLOR_FLIP << iter.second;
 			_lstRequiredItems->addRow(2, tr(iter.first->getType()).c_str(), s1.str().c_str());
-			_rowItems.push_back(nullptr);
+			_rowItems.push_back({ nullptr, 0 });
 			row++;
 		}
 	}
@@ -249,9 +251,9 @@ void ManufactureStartState::lstRequiredItemsClick(Action *action)
 		return;
 	}
 	size_t sel = _lstRequiredItems->getSelectedRow();
-	if (sel < _rowItems.size() && _rowItems[sel] != nullptr)
+	if (sel < _rowItems.size() && _rowItems[sel].first != nullptr)
 	{
-		_game->pushState(new ManufactureResourceState(_base, _rowItems[sel]));
+		_game->pushState(new ManufactureResourceState(_base, _rowItems[sel].first, _rowItems[sel].second));
 	}
 }
 

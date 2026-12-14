@@ -21,6 +21,7 @@
 #include "../Savegame/Transfer.h"
 #include <vector>
 #include <string>
+#include <map>
 
 namespace OpenXcom
 {
@@ -80,7 +81,7 @@ private:
 	TransferRow &getRow() { return _items[_rows[_sel]]; }
 public:
 	/// Creates the Purchase state.
-	PurchaseState(Base *base, CannotReequipState *parent = nullptr, const RuleItem *preselectItem = nullptr);
+	PurchaseState(Base *base, CannotReequipState *parent = nullptr, const RuleItem *preselectItem = nullptr, const std::map<const RuleItem*, int> &missingItems = {});
 	/// Cleans up the Purchase state.
 	~PurchaseState();
 	/// Resets state.
