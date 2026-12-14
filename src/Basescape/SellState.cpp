@@ -359,6 +359,15 @@ void SellState::delayedInit()
 	// OK button is not always visible, so bind it here
 	_cbxCategory->onKeyboardRelease((ActionHandler)&SellState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
 
+	for (auto& row : _items)
+	{
+		if (row.type == TRANSFER_ITEM)
+		{
+			const RuleItem *rule = (const RuleItem*)row.rule;
+			_storageSnapshot[rule] = _base->getStorageItems()->getItem(rule);
+		}
+	}
+
 	updateList();
 }
 
@@ -380,6 +389,8 @@ void SellState::init()
 
 	State::init();
 
+	syncWithStorage();
+
 	if (_reset)
 	{
 		_game->popState();
@@ -387,6 +398,69 @@ void SellState::init()
 	}
 
 	touchComponentsRefresh();
+}
+
+/**
+ * Production started from the dependency window consumes items and money from the base.
+ * Without this the screen would still offer to sell items that no longer exist.
+ */
+void SellState::syncWithStorage()
+{
+	bool changed = false;
+	for (auto& row : _items)
+	{
+		if (row.type != TRANSFER_ITEM)
+		{
+			continue;
+		}
+		const RuleItem *rule = (const RuleItem*)row.rule;
+		int now = _base->getStorageItems()->getItem(rule);
+		auto it = _storageSnapshot.find(rule);
+		if (it == _storageSnapshot.end())
+		{
+			_storageSnapshot[rule] = now;
+			continue;
+		}
+		int lost = it->second - now;
+		it->second = now;
+		if (lost <= 0)
+		{
+			continue;
+		}
+		row.qtySrc = std::max(0, row.qtySrc - lost);
+		int excess = std::max(0, row.amount - row.qtySrc);
+		if (excess > 0)
+		{
+			row.amount -= excess;
+			_total -= (int64_t)row.cost * excess;
+			_spaceChange += excess * rule->getSize();
+		}
+		row.totalSize = row.qtySrc * rule->getSize();
+		row.totalCost = (int64_t)row.qtySrc * row.cost;
+		changed = true;
+	}
+	_txtFunds->setText(tr("STR_FUNDS").arg(Unicode::formatFunding(_game->getSavedGame()->getFunds())));
+	if (!changed)
+	{
+		return;
+	}
+	size_t scrollPos = _lstItems->getScroll();
+	updateList();
+	_lstItems->scrollTo(scrollPos);
+
+	_txtFunds->setText(tr("STR_FUNDS").arg(Unicode::formatFunding(_game->getSavedGame()->getFunds())));
+	_txtSales->setText(tr("STR_VALUE_OF_SALES").arg(Unicode::formatFunding(_total)));
+	std::ostringstream ss;
+	ss << _base->getUsedStores();
+	if (std::abs(_spaceChange) > 0.05)
+	{
+		ss << "(";
+		if (_spaceChange > 0.05)
+			ss << "+";
+		ss << std::fixed << std::setprecision(1) << _spaceChange << ")";
+	}
+	ss << ":" << _base->getAvailableStores();
+	_txtSpaceUsed->setText(tr("STR_SPACE_USED").arg(ss.str()));
 }
 
 /**
@@ -1080,7 +1154,7 @@ void SellState::lstItemsMousePress(Action *action)
 				}
 				else
 				{
-					_game->pushState(new ManufactureDependenciesTreeState(rule->getType()));
+					_game->pushState(new ManufactureDependenciesTreeState(rule->getType(), _base));
 				}
 			}
 		}

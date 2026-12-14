@@ -31,6 +31,10 @@
 #include "../Interface/Text.h"
 #include "../Interface/TextList.h"
 #include "../Savegame/SavedGame.h"
+#include "../Savegame/Base.h"
+#include "ManufactureStartState.h"
+#include "ManufactureInfoState.h"
+#include "../Savegame/Production.h"
 #include <unordered_map>
 #include <unordered_set>
 
@@ -40,7 +44,7 @@ namespace OpenXcom
 /**
  * Initializes all the elements on the UI.
  */
-ManufactureDependenciesTreeState::ManufactureDependenciesTreeState(const std::string &selectedItem) : _selectedItem(selectedItem), _showAll(false)
+ManufactureDependenciesTreeState::ManufactureDependenciesTreeState(const std::string &selectedItem, Base *base) : _selectedItem(selectedItem), _showAll(false), _base(base)
 {
 	_screen = false;
 
@@ -78,6 +82,8 @@ ManufactureDependenciesTreeState::ManufactureDependenciesTreeState(const std::st
 	_lstTopics->setBackground(_window);
 	_lstTopics->setMargin(0);
 	_lstTopics->setAlign(ALIGN_CENTER);
+	_lstTopics->setSelectable(true);
+	_lstTopics->onMouseClick((ActionHandler)&ManufactureDependenciesTreeState::lstTopicsClick);
 
 	if (Options::oxceDisableProductionDependencyTree)
 	{
@@ -130,11 +136,79 @@ void ManufactureDependenciesTreeState::btnShowAllClick(Action *)
 }
 
 /**
+ * Remembers the row as clickable, if the recipe can be started in the base we came from.
+ * @param row Row index in the list (the row that is being added right now).
+ * @param name Recipe name.
+ */
+void ManufactureDependenciesTreeState::markRecipeRow(int row, const std::string &name)
+{
+	if (!_base)
+	{
+		return;
+	}
+	RuleManufacture *rule = _game->getMod()->getManufacture(name);
+	if (!rule)
+	{
+		return;
+	}
+	// already in production at this base -> clicking opens its settings
+	for (auto* production : _base->getProductions())
+	{
+		if (production->getRules() == rule)
+		{
+			_clickableProductions[row] = production;
+			return;
+		}
+	}
+	// TODO: check the exact signature in your SavedGame.h (same call as in NewManufactureListState).
+	std::vector<RuleManufacture*> available;
+	_game->getSavedGame()->getAvailableProductions(available, _game->getMod(), _base);
+	for (auto* r : available)
+	{
+		if (r == rule)
+		{
+			_clickableRecipes[row] = rule;
+			return;
+		}
+	}
+}
+
+/**
+ * Opens the production screen for the clicked recipe.
+ * The sell screen stays below on the state stack, so after the production screen
+ * is closed (start or cancel) the player is back on the very same position.
+ * @param action Pointer to an action.
+ */
+void ManufactureDependenciesTreeState::lstTopicsClick(Action *)
+{
+	auto prodIt = _clickableProductions.find(_lstTopics->getSelectedRow());
+	if (prodIt != _clickableProductions.end())
+	{
+		Production *production = prodIt->second;
+		Base *prodBase = _base;
+		_game->popState(); // close this window, the sell screen stays below
+		_game->pushState(new ManufactureInfoState(prodBase, production));
+		return;
+	}
+	auto it = _clickableRecipes.find(_lstTopics->getSelectedRow());
+	if (it == _clickableRecipes.end())
+	{
+		return;
+	}
+	RuleManufacture *rule = it->second;
+	Base *base = _base;
+	_game->popState(); // close this window
+	_game->pushState(new ManufactureStartState(base, rule));
+}
+
+/**
 * Shows the tree.
 */
 void ManufactureDependenciesTreeState::initList()
 {
 	_lstTopics->clearList();
+	_clickableRecipes.clear();
+	_clickableProductions.clear();
 
 	// dependency map (item -> vector of items that needs this item)
 	std::unordered_map< std::string, std::vector<std::string> > deps;
@@ -234,6 +308,7 @@ void ManufactureDependenciesTreeState::initList()
 		if (_showAll || _game->getSavedGame()->isResearched(_game->getMod()->getManufacture(name)->getRequirements()))
 		{
 			_lstTopics->addRow(1, tr(name).c_str());
+			markRecipeRow(row, name);
 		}
 		else
 		{
@@ -271,6 +346,7 @@ void ManufactureDependenciesTreeState::initList()
 		if (_showAll || _game->getSavedGame()->isResearched(_game->getMod()->getManufacture(name)->getRequirements()))
 		{
 			_lstTopics->addRow(1, tr(name).c_str());
+			markRecipeRow(row, name);
 		}
 		else
 		{
@@ -308,6 +384,7 @@ void ManufactureDependenciesTreeState::initList()
 		if (_showAll || _game->getSavedGame()->isResearched(_game->getMod()->getManufacture(name)->getRequirements()))
 		{
 			_lstTopics->addRow(1, tr(name).c_str());
+			markRecipeRow(row, name);
 		}
 		else
 		{
@@ -345,6 +422,7 @@ void ManufactureDependenciesTreeState::initList()
 		if (_showAll || _game->getSavedGame()->isResearched(_game->getMod()->getManufacture(name)->getRequirements()))
 		{
 			_lstTopics->addRow(1, tr(name).c_str());
+			markRecipeRow(row, name);
 		}
 		else
 		{

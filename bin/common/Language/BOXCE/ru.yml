@@ -76,6 +76,8 @@ ru:
   STR_AUTOCOMBAT_PER_UNIT_DESC: "Автобой включается/выключается для каждой боевой единицы независимо."
   
   # BaseScape
+  STR_PRODUCTION_NEW_ON_TOP: "Новые проекты производства сверху"
+  STR_PRODUCTION_NEW_ON_TOP_DESC: "Новые проекты добавляются в начало, а не в конец списка производства."
   STR_SHOW_RESEARCH_PERCENTAGES: "Прогресс исследования в процентах"
   STR_SHOW_RESEARCH_PERCENTAGES_DESC: "Показывать прогресс исследований в процентах."
   STR_BATTLECHANCETOHIT: "Расчёт вероятности попадания"

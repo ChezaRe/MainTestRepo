@@ -350,6 +350,7 @@ en-US:
   STR_VSYNC_FOR_OPENGL_DESC: "Turn off for maximum enemy hidden movement speed and (optionally) soldier movement speed. DO NOT set FPS limit to 0. Only applies to OpenGL rendering."
 #==== General ===============
   STR_UPDATE_CHECK: "Automatic update check"
+  STR_PRODUCTION_NEW_ON_TOP: "New productions at top of list"
   STR_UPDATE_CHECK_DESC: "If enabled, OpenXcom will automatically check for updates and give you an option to update itself by a single button click."
   STR_AUTOSAVE_SLOTS: "Autosave slots"
   STR_AUTOSAVE_SLOTS_DESC: "Number of slots for Battlescape autosaves."

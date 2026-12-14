@@ -21,6 +21,7 @@
 #include "../Savegame/Transfer.h"
 #include "../Menu/OptionsBaseState.h"
 #include <vector>
+#include <map>
 #include <string>
 
 namespace OpenXcom
@@ -66,6 +67,8 @@ private:
 	bool _sellAllButOne;
 	bool _delayedInitDone;
 	TransferSortDirection _previousSort, _currentSort;
+	/// storage amounts as last seen (to detect changes made by screens opened on top of this one)
+	std::map<const RuleItem*, int> _storageSnapshot;
 
 	/// Gets the category of the current selection.
 	std::string getCategory(int sel) const;
@@ -87,6 +90,8 @@ public:
 	void think() override;
 	/// Updates the item list.
 	void updateList();
+	/// Reacts to storage/funds changes made while another screen was open (e.g. started production).
+	void syncWithStorage();
 	/// Handler for clicking the OK button.
 	void btnOkClick(Action *action);
 	/// Handler for clicking the Cancel button.

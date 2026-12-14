@@ -1511,7 +1511,7 @@ const std::vector<ResearchProject *> & Base::getResearch() const
  */
 void Base::addProduction (Production * p)
 {
-	_productions.push_back(p);
+	if (Options::oxceProductionNewOnTop) _productions.insert(_productions.begin(), p); else _productions.push_back(p);
 }
 
 /**

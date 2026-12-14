@@ -174,6 +174,7 @@ OPT bool oxceDisableAlienInventory;
 OPT bool oxceDisableHitLog;
 OPT bool oxceDisableInventoryTuCost;
 OPT bool oxceDisableProductionDependencyTree;
+OPT bool oxceProductionNewOnTop;
 OPT bool oxceDisableStatsForNerds;
 OPT bool oxceDisableTechTreeViewer;
 

@@ -18,6 +18,8 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../Engine/State.h"
+#include <map>
+#include <string>
 
 namespace OpenXcom
 {
@@ -26,6 +28,9 @@ class Window;
 class Text;
 class TextButton;
 class TextList;
+class Base;
+class RuleManufacture;
+class Production;
 
 /**
  * Window which displays manufacture dependencies tree.
@@ -39,10 +44,17 @@ private:
 	TextButton *_btnOk, *_btnShowAll;
 	std::string _selectedItem;
 	bool _showAll;
+	Base *_base;
+	/// list row -> recipe that can be started in _base (only clickable rows)
+	std::map<int, RuleManufacture*> _clickableRecipes;
+	/// list row -> production of that recipe that already runs in _base (opens its settings)
+	std::map<int, Production*> _clickableProductions;
 	void initList();
+	/// Marks the given list row as clickable if the recipe can be started in _base.
+	void markRecipeRow(int row, const std::string &name);
 public:
 	/// Creates the ManufactureDependenciesTree state.
-	ManufactureDependenciesTreeState(const std::string &selectedItem);
+	ManufactureDependenciesTreeState(const std::string &selectedItem, Base *base = nullptr);
 	/// Cleans up the ManufactureDependenciesTree state
 	~ManufactureDependenciesTreeState();
 	/// Initializes the state.
@@ -51,5 +63,7 @@ public:
 	void btnOkClick(Action *action);
 	/// Handler for clicking the [Show All] button.
 	void btnShowAllClick(Action *action);
+	/// Handler for clicking a recipe in the list.
+	void lstTopicsClick(Action *action);
 };
 }
