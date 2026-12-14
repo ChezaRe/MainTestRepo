@@ -4521,7 +4521,7 @@ int TileEngine::blockage(Tile *tile, const TilePart part, ItemDamageType type, i
  *		  4 not enough TUs
  *		  5 would contravene fire reserve
  */
-int TileEngine::unitOpensDoor(BattleUnit *unit, bool rClick, int dir)
+int TileEngine::unitOpensDoor(BattleUnit *unit, bool rClick, int dir, BattleActionMove bam)
 {
 	int door = -1;
 	int TUCost = 0;
@@ -4657,7 +4657,42 @@ int TileEngine::unitOpensDoor(BattleUnit *unit, bool rClick, int dir)
 			}
 			else if (door == 1 || door == 4)
 			{
-				TUCost = tile->getTUCost(part, unit->getMovementType());
+				int baseDoorCost = tile->getTUCost(part, unit->getMovementType());
+				if (baseDoorCost > 0 && baseDoorCost < Pathfinding::INVALID_MOVE_COST && bam != BAM_NORMAL)
+				{
+					const auto costDiv = 100 * 100 * 100;
+					const Armor *armor = unit->getArmor();
+					ArmorMoveCost cost = { baseDoorCost, baseDoorCost };
+					cost *= unit->getMoveCostBase();
+					if (unit->getMovementType() == MT_FLY && bam != BAM_SNEAK)
+					{
+						cost *= unit->getMoveCostBaseFly();
+					}
+					else
+					{
+						cost *= unit->getMoveCostBaseNormal();
+					}
+					if (bam == BAM_RUN)
+					{
+						cost *= (unit->getMovementType() == MT_FLY) ? armor->getMoveCostFlyRun() : armor->getMoveCostRun();
+					}
+					else if (bam == BAM_STRAFE)
+					{
+						cost *= (unit->getMovementType() == MT_FLY) ? armor->getMoveCostFlyStrafe() : armor->getMoveCostStrafe();
+					}
+					else if (bam == BAM_SNEAK)
+					{
+						cost *= armor->getMoveCostSneak();
+					}
+					const int timeCost = Mod::EXTENDED_MOVEMENT_COST_ROUNDING == 0 ? (cost.TimePercent) / costDiv :
+					                     Mod::EXTENDED_MOVEMENT_COST_ROUNDING == 1 ? (cost.TimePercent + (costDiv / 2)) / costDiv :
+					                                                                 (cost.TimePercent - 1 + (costDiv / 2)) / costDiv;
+					TUCost = Clamp(timeCost, 1, Pathfinding::INVALID_MOVE_COST - 1);
+				}
+				else
+				{
+					TUCost = baseDoorCost;
+				}
 			}
 		}
 	}

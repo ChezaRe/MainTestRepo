@@ -195,7 +195,7 @@ public:
 	/// Checks if a destroyed tile starts an explosion.
 	Tile *checkForTerrainExplosions();
 	/// Unit opens door?
-	int unitOpensDoor(BattleUnit *unit, bool rClick = false, int dir = -1);
+	int unitOpensDoor(BattleUnit *unit, bool rClick = false, int dir = -1, BattleActionMove bam = BAM_NORMAL);
 	/// Closes ufo doors.
 	int closeUfoDoors();
 	/// Calculates a line trajectory in tile space.
