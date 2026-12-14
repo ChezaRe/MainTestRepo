@@ -45,6 +45,7 @@ class PurchaseState : public TouchState
 private:
 	Base *_base;
 	CannotReequipState *_parent;
+	const RuleItem *_preselectItem;
 	bool _autoBuyDone;
 	std::map<RuleItem*, int> _missingItemsMap;
 
@@ -79,7 +80,7 @@ private:
 	TransferRow &getRow() { return _items[_rows[_sel]]; }
 public:
 	/// Creates the Purchase state.
-	PurchaseState(Base *base, CannotReequipState *parent = nullptr);
+	PurchaseState(Base *base, CannotReequipState *parent = nullptr, const RuleItem *preselectItem = nullptr);
 	/// Cleans up the Purchase state.
 	~PurchaseState();
 	/// Resets state.

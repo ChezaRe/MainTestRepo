@@ -33,6 +33,7 @@
 #include "../Savegame/Base.h"
 #include "../Savegame/ItemContainer.h"
 #include "ManufactureInfoState.h"
+#include "ManufactureResourceState.h"
 #include "../Savegame/SavedGame.h"
 #include "../Mod/RuleInterface.h"
 
@@ -100,11 +101,6 @@ ManufactureStartState::ManufactureStartState(Base *base, RuleManufacture *item) 
 	_btnCancel->onMouseClick((ActionHandler)&ManufactureStartState::btnCancelClick);
 	_btnCancel->onKeyboardPress((ActionHandler)&ManufactureStartState::btnCancelClick, Options::keyCancel);
 
-	bool productionPossible = _item->haveEnoughMoneyForOneMoreUnit(_game->getSavedGame()->getFunds());
-	// check available workspace later
-	//int availableWorkSpace = _base->getFreeWorkshops();
-	//productionPossible &= (availableWorkSpace > 0);
-
 	_txtRequiredItemsTitle->setText(tr("STR_SPECIAL_MATERIALS_REQUIRED"));
 	_txtRequiredItemsTitle->setAlign(ALIGN_CENTER);
 
@@ -119,57 +115,92 @@ ManufactureStartState::ManufactureStartState(Base *base, RuleManufacture *item) 
 
 	_lstRequiredItems->setColumns(3, 140, 75, 55);
 	_lstRequiredItems->setBackground(_window);
+	_lstRequiredItems->setSelectable(true);
+	_lstRequiredItems->onMouseClick((ActionHandler)&ManufactureStartState::lstRequiredItemsClick);
 
+	_btnStart->setText(tr("STR_START_PRODUCTION"));
+	_btnStart->onMouseClick((ActionHandler)&ManufactureStartState::btnStartClick);
+	_btnStart->onKeyboardPress((ActionHandler)&ManufactureStartState::btnStartClick, Options::keyOk);
+
+	updateRequiredItems();
+
+	if (_item)
+	{
+		// mark new as normal
+		if (_game->getSavedGame()->getManufactureRuleStatus(_item->getName()) == RuleManufacture::MANU_STATUS_NEW)
+		{
+			_game->getSavedGame()->setManufactureRuleStatus(_item->getName(), RuleManufacture::MANU_STATUS_NORMAL);
+		}
+	}
+}
+
+void ManufactureStartState::init()
+{
+	State::init();
+	updateRequiredItems();
+}
+
+void ManufactureStartState::updateRequiredItems()
+{
+	_lstRequiredItems->clearList();
+	_rowItems.clear();
+
+	Uint8 enoughColor = _game->getMod()->getInterface("allocateManufacture")->getElement("list")->color;
+	Uint8 missingColor = _game->getMod()->getInterface("allocateManufacture")->getElement("list")->color2;
+
+	bool productionPossible = _item->haveEnoughMoneyForOneMoreUnit(_game->getSavedGame()->getFunds());
 	bool hasRequirements = _item->getRequiredCrafts().size() > 0 || _item->getRequiredItems().size() > 0;
 	int row = 0;
 	for (auto& iter : _item->getRequiredCrafts())
 	{
-		auto count = base->getCraftCountForProduction(iter.first);
+		auto count = _base->getCraftCountForProduction(iter.first);
 
 		std::ostringstream s1, s2;
 		s1 << iter.second;
 		s2 << count;
 		productionPossible &= (count >= iter.second);
 		_lstRequiredItems->addRow(3, tr(iter.first->getType()).c_str(), s1.str().c_str(), s2.str().c_str());
+		_rowItems.push_back(nullptr);
 		_lstRequiredItems->setCellColor(row, 1, _lstRequiredItems->getSecondaryColor());
 		_lstRequiredItems->setCellColor(row, 2, _lstRequiredItems->getSecondaryColor());
 		row++;
 	}
 	for (auto& iter : _item->getRequiredItems())
 	{
-		auto count = base->getStorageItems()->getItem(iter.first);
+		auto count = _base->getStorageItems()->getItem(iter.first);
 
 		std::ostringstream s1, s2;
 		s1 << iter.second;
 		s2 << count;
-		productionPossible &= (count >= iter.second);
+		bool enough = (count >= iter.second);
+		productionPossible &= enough;
 		_lstRequiredItems->addRow(3, tr(iter.first->getType()).c_str(), s1.str().c_str(), s2.str().c_str());
-		_lstRequiredItems->setCellColor(row, 1, _lstRequiredItems->getSecondaryColor());
-		_lstRequiredItems->setCellColor(row, 2, _lstRequiredItems->getSecondaryColor());
+		_rowItems.push_back(iter.first);
+		_lstRequiredItems->setRowColor(row, enough ? enoughColor : missingColor);
 		row++;
 	}
 	if (_item->getSpawnedPersonType() != "")
 	{
-		if (base->getAvailableQuarters() <= base->getUsedQuarters())
+		if (_base->getAvailableQuarters() <= _base->getUsedQuarters())
 		{
 			productionPossible = false;
 		}
 
-		// separator line
 		_lstRequiredItems->addRow(1, tr("STR_PERSON_JOINING").c_str());
+		_rowItems.push_back(nullptr);
 		_lstRequiredItems->setCellColor(row, 0, _lstRequiredItems->getSecondaryColor());
 		row++;
 
-		// person joining
 		std::ostringstream s1;
 		s1 << Unicode::TOK_COLOR_FLIP << 1;
 		_lstRequiredItems->addRow(2, tr(_item->getSpawnedPersonName() != "" ? _item->getSpawnedPersonName() : _item->getSpawnedPersonType()).c_str(), s1.str().c_str());
+		_rowItems.push_back(nullptr);
 		row++;
 	}
 	if (!_item->getRandomProducedItems().empty())
 	{
-		// separator line
 		_lstRequiredItems->addRow(1, tr("STR_RANDOM_PRODUCTION_DISCLAIMER").c_str());
+		_rowItems.push_back(nullptr);
 		_lstRequiredItems->setCellColor(row, 0, _lstRequiredItems->getSecondaryColor());
 		row++;
 	}
@@ -188,17 +219,17 @@ ManufactureStartState::ManufactureStartState(Base *base, RuleManufacture *item) 
 	}
 	if (!hasVanillaOutput && !_item->getProducedItems().empty())
 	{
-		// separator line
 		_lstRequiredItems->addRow(1, tr("STR_UNITS_PRODUCED").c_str());
+		_rowItems.push_back(nullptr);
 		_lstRequiredItems->setCellColor(row, 0, _lstRequiredItems->getSecondaryColor());
 		row++;
 
-		// produced items
 		for (auto& iter : _item->getProducedItems())
 		{
 			std::ostringstream s1;
 			s1 << Unicode::TOK_COLOR_FLIP << iter.second;
 			_lstRequiredItems->addRow(2, tr(iter.first->getType()).c_str(), s1.str().c_str());
+			_rowItems.push_back(nullptr);
 			row++;
 		}
 	}
@@ -208,19 +239,19 @@ ManufactureStartState::ManufactureStartState(Base *base, RuleManufacture *item) 
 	_txtUnitRequiredColumn->setVisible(hasRequirements);
 	_txtUnitAvailableColumn->setVisible(hasRequirements);
 	_lstRequiredItems->setVisible(row);
-
-	_btnStart->setText(tr("STR_START_PRODUCTION"));
-	_btnStart->onMouseClick((ActionHandler)&ManufactureStartState::btnStartClick);
-	_btnStart->onKeyboardPress((ActionHandler)&ManufactureStartState::btnStartClick, Options::keyOk);
 	_btnStart->setVisible(productionPossible);
+}
 
-	if (_item)
+void ManufactureStartState::lstRequiredItemsClick(Action *action)
+{
+	if (!_game->isLeftClick(action, true))
 	{
-		// mark new as normal
-		if (_game->getSavedGame()->getManufactureRuleStatus(_item->getName()) == RuleManufacture::MANU_STATUS_NEW)
-		{
-			_game->getSavedGame()->setManufactureRuleStatus(_item->getName(), RuleManufacture::MANU_STATUS_NORMAL);
-		}
+		return;
+	}
+	size_t sel = _lstRequiredItems->getSelectedRow();
+	if (sel < _rowItems.size() && _rowItems[sel] != nullptr)
+	{
+		_game->pushState(new ManufactureResourceState(_base, _rowItems[sel]));
 	}
 }
 

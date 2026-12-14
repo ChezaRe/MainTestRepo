@@ -18,6 +18,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../Engine/State.h"
+#include <vector>
 
 namespace OpenXcom
 {
@@ -28,6 +29,7 @@ class Window;
 class TextButton;
 class Text;
 class TextList;
+class RuleItem;
 
 /**
  * Screen which displays needed elements to start productions (items/required workshop state/cost to build a unit, ...).
@@ -41,9 +43,13 @@ private:
 	TextButton *_btnCancel, *_btnStart;
 	Text *_txtTitle, *_txtManHour, *_txtCost, *_txtWorkSpace, *_txtRequiredItemsTitle, *_txtItemNameColumn, *_txtUnitRequiredColumn, *_txtUnitAvailableColumn;
 	TextList *_lstRequiredItems;
+	std::vector<const RuleItem*> _rowItems;
+	void updateRequiredItems();
 public:
 	/// Creates the State.
 	ManufactureStartState(Base *base, RuleManufacture *item);
+	void init() override;
+	void lstRequiredItemsClick(Action *action);
 	/// Handler for the Cancel button.
 	void btnCancelClick(Action *action);
 	/// Handler for the start button.

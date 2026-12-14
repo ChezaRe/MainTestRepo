@@ -60,10 +60,10 @@ namespace OpenXcom
  * @param baseFrom Pointer to the source base.
  * @param baseTo Pointer to the destination base.
  */
-TransferItemsState::TransferItemsState(Base *baseFrom, Base *baseTo, DebriefingState *debriefingState) :
+TransferItemsState::TransferItemsState(Base *baseFrom, Base *baseTo, DebriefingState *debriefingState, const RuleItem *preselectItem) :
 	_baseFrom(baseFrom), _baseTo(baseTo), _debriefingState(debriefingState),
 	_sel(0), _total(0), _pQty(0), _aQty(0), _iQty(0.0), _distance(0.0), _ammoColor(0),
-	_previousSort(TransferSortDirection::BY_LIST_ORDER), _currentSort(TransferSortDirection::BY_LIST_ORDER), _errorShown(false)
+	_previousSort(TransferSortDirection::BY_LIST_ORDER), _currentSort(TransferSortDirection::BY_LIST_ORDER), _errorShown(false), _preselectItem(preselectItem)
 {
 	// Create objects
 	_window = new Window(this, 320, 200, 0, 0);
@@ -275,8 +275,12 @@ TransferItemsState::TransferItemsState(Base *baseFrom, Base *baseTo, DebriefingS
 	_cbxCategory->onKeyboardPress((ActionHandler)&TransferItemsState::btnTransferAllClick, Options::keyTransferAll);
 
 	_btnQuickSearch->setText(""); // redraw
+	if (_preselectItem)
+	{
+		_btnQuickSearch->setText(tr(_preselectItem->getType()));
+	}
 	_btnQuickSearch->onEnter((ActionHandler)&TransferItemsState::btnQuickSearchApply);
-	_btnQuickSearch->setVisible(Options::oxceQuickSearchButton);
+	_btnQuickSearch->setVisible(Options::oxceQuickSearchButton || _preselectItem != nullptr);
 
 	_btnOk->onKeyboardRelease((ActionHandler)&TransferItemsState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
 
@@ -682,7 +686,10 @@ void TransferItemsState::completeTransfer()
 void TransferItemsState::btnCancelClick(Action *)
 {
 	_game->popState();
-	_game->popState();
+	if (!_preselectItem)
+	{
+		_game->popState();
+	}
 }
 
 /**

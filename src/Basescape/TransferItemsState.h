@@ -64,6 +64,7 @@ private:
 	Timer *_timerInc, *_timerDec;
 	TransferSortDirection _previousSort, _currentSort;
 	bool _errorShown;
+	const RuleItem *_preselectItem;
 
 	/// Gets the category of the current selection.
 	std::string getCategory(int sel) const;
@@ -75,7 +76,7 @@ private:
 	double getDistance() const;
 public:
 	/// Creates the Transfer Items state.
-	TransferItemsState(Base *baseFrom, Base *baseTo, DebriefingState *debriefingState);
+	TransferItemsState(Base *baseFrom, Base *baseTo, DebriefingState *debriefingState, const RuleItem *preselectItem = nullptr);
 	/// Cleans up the Transfer Items state.
 	~TransferItemsState();
 	/// Resets state.
