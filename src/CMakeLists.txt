@@ -29,6 +29,7 @@ set ( basescape_src
   Basescape/ManufactureDependenciesTreeState.cpp
   Basescape/ManufactureInfoState.cpp
   Basescape/ManufactureResourceState.cpp
+  Basescape/FacilityResourceState.cpp
   Basescape/ManufactureStartState.cpp
   Basescape/ManufactureState.cpp
   Basescape/MiniBaseView.cpp

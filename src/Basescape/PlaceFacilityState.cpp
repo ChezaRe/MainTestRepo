@@ -25,6 +25,7 @@
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
 #include "BaseView.h"
+#include "FacilityResourceState.h"
 #include "../Savegame/Base.h"
 #include "../Savegame/BaseFacility.h"
 #include "../Savegame/ItemContainer.h"
@@ -294,8 +295,6 @@ void PlaceFacilityState::viewClick(Action *)
 		else
 		{
 			bool areItemsMissing = false;
-			std::ostringstream ss;
-			ss << tr("STR_NOT_ENOUGH_ITEMS").arg(tr("STR_ITEM_REQUIRED")).arg(tr("STR_QUANTITY"));
 			for (const auto& [itemName, itemCosts]: _rule->getBuildCostItems())
 			{
 				const auto& [buildCost, refundCost] = itemCosts;
@@ -303,13 +302,12 @@ void PlaceFacilityState::viewClick(Action *)
 				if (needed > 0)
 				{
 					areItemsMissing = true;
-					ss << '\n' << tr(itemName) << ": " << needed;
+					break;
 				}
 			}
 			if (areItemsMissing)
 			{
-				_game->popState();
-				_game->pushState(new ErrorMessageState(ss.str(), _palette, _game->getMod()->getInterface("placeFacility")->getElement("errorMessage")->color, "BACK01.SCR", _game->getMod()->getInterface("placeFacility")->getElement("errorPalette")->color));
+				_game->pushState(new FacilityResourceState(_base, _rule, refundItemsTemp));
 				return;
 			}
 			
