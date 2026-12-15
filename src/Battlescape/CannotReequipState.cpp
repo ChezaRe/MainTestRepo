@@ -28,6 +28,7 @@
 #include "../Engine/Options.h"
 #include "../Savegame/Base.h"
 #include "../Basescape/ManufactureState.h"
+#include "../Basescape/NewManufactureListState.h"
 #include "../Basescape/PurchaseState.h"
 
 namespace OpenXcom
@@ -140,6 +141,7 @@ void CannotReequipState::btnOkClick(Action *)
 void CannotReequipState::btnManufactureClick(Action *)
 {
 	_game->pushState(new ManufactureState(_base));
+	_game->pushState(new NewManufactureListState(_base, this));
 }
 
 /**

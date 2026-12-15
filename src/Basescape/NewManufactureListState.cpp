@@ -38,6 +38,7 @@
 #include "../Savegame/Base.h"
 #include "../Savegame/ItemContainer.h"
 #include "ManufactureStartState.h"
+#include "../Battlescape/CannotReequipState.h"
 #include "TechTreeViewerState.h"
 #include "../Ufopaedia/Ufopaedia.h"
 
@@ -49,7 +50,7 @@ namespace OpenXcom
  * @param game Pointer to the core game.
  * @param base Pointer to the base to get info from.
  */
-NewManufactureListState::NewManufactureListState(Base *base) : _base(base), _showRequirements(false), _refreshCategories(true), _doInit(true), _lstScroll(0)
+NewManufactureListState::NewManufactureListState(Base *base, CannotReequipState *parent) : _base(base), _parent(parent), _showRequirements(false), _refreshCategories(true), _doInit(true), _lstScroll(0)
 {
 	_screen = false;
 
@@ -125,12 +126,16 @@ NewManufactureListState::NewManufactureListState(Base *base) : _base(base), _sho
 	filterOptions.push_back("STR_FILTER_FACILITY_REQUIRED");
 	filterOptions.push_back("STR_FILTER_HIDDEN");
 	_cbxFilter->setOptions(filterOptions, true);
-	if (Options::oxceManufactureFilterSuppliesOK)
+	if (Options::oxceManufactureFilterSuppliesOK && !_parent)
 	{
 		_cbxFilter->setSelected(MANU_FILTER_DEFAULT_SUPPLIES_OK);
 	}
 	_cbxFilter->onChange((ActionHandler)&NewManufactureListState::cbxFilterChange);
 
+	if (_parent)
+	{
+		_catStrings.push_back("STR_FILTER_MISSING");
+	}
 	_catStrings.push_back("STR_ALL_ITEMS");
 	_cbxCategory->setOptions(_catStrings, true);
 
@@ -400,7 +405,37 @@ void NewManufactureListState::fillProductionList(bool refreshCategories)
 	bool hasUnseen = false;
 	for (const auto* manuf : _possibleProductions)
 	{
-		if ((manuf->getCategory() == _catStrings[_cbxCategory->getSelected()]) || (_catStrings[_cbxCategory->getSelected()] == "STR_ALL_ITEMS"))
+		bool categoryMatch = false;
+		const std::string& selectedCategory = _catStrings[_cbxCategory->getSelected()];
+		if (selectedCategory == "STR_ALL_ITEMS" || manuf->getCategory() == selectedCategory)
+		{
+			categoryMatch = true;
+		}
+		else if (selectedCategory == "STR_FILTER_MISSING" && _parent)
+		{
+			for (const auto& missing : _parent->getMissingItems())
+			{
+				if (missing.qty > 0)
+				{
+					if (manuf->getName() == missing.item)
+					{
+						categoryMatch = true;
+						break;
+					}
+					for (const auto& prod : manuf->getProducedItems())
+					{
+						if (prod.first && prod.first->getType() == missing.item)
+						{
+							categoryMatch = true;
+							break;
+						}
+					}
+				}
+				if (categoryMatch) break;
+			}
+		}
+
+		if (categoryMatch)
 		{
 			// filter
 			bool isHidden = _game->getSavedGame()->getManufactureRuleStatus(manuf->getName()) == RuleManufacture::MANU_STATUS_HIDDEN;
@@ -504,6 +539,10 @@ void NewManufactureListState::fillProductionList(bool refreshCategories)
 	if (refreshCategories)
 	{
 		_catStrings.clear();
+		if (_parent)
+		{
+			_catStrings.push_back("STR_FILTER_MISSING");
+		}
 		_catStrings.push_back("STR_ALL_ITEMS");
 
 		for (size_t r = 0; r < _lstManufacture->getTexts(); ++r)
