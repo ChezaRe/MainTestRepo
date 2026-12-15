@@ -113,6 +113,7 @@ GeoscapeEventState::GeoscapeEventState(const RuleEvent& eventRule) : _eventRule(
 	_lstTransfers->setSelectable(true);
 	_lstTransfers->setBackground(_window);
 	_lstTransfers->setMargin(2);
+	_lstTransfers->onMouseClick((ActionHandler)&GeoscapeEventState::lstTransfersClick, SDL_BUTTON_RIGHT);
 
 	eventLogic();
 
@@ -396,6 +397,8 @@ void GeoscapeEventState::eventLogic()
 		else if (Options::oxceGeoscapeEventsInstantDelivery)
 		{
 			hq->getStorageItems()->addItem(mod->getItem(ti.first, true), ti.second);
+			_itemsDelivered[ti.first] = ti.second;
+			_index.push_back(ti.first);
 
 			std::ostringstream ss;
 			ss << ti.second;
@@ -596,6 +599,62 @@ void GeoscapeEventState::btnItemsArrivingClick(Action *)
 
 		_txtMessage->setVisible(true);
 	}
+}
+
+/**
+ * Sells the selected item(s) delivered by the event on right-click.
+ * @param action Pointer to an action.
+ */
+void GeoscapeEventState::lstTransfersClick(Action *)
+{
+	if (_eventRule.getInvert() || !Options::oxceGeoscapeEventsInstantDelivery)
+	{
+		return;
+	}
+
+	unsigned int sel = _lstTransfers->getSelectedRow();
+	if (sel >= _index.size())
+	{
+		return;
+	}
+
+	auto scrollPos = _lstTransfers->getScroll();
+	std::string itemName = _index[sel];
+	int itemCount = _itemsDelivered[itemName];
+
+	Base *hq = _game->getSavedGame()->getBases()->front();
+	auto *itemRule = _game->getMod()->getItem(itemName, false);
+	if (itemRule && hq)
+	{
+		int stored = hq->getStorageItems()->getItem(itemRule);
+		if (stored < itemCount)
+		{
+			itemCount = stored;
+			_itemsDelivered[itemName] -= itemCount;
+		}
+		else
+		{
+			_itemsDelivered.erase(itemName);
+			_index.erase(_index.begin() + sel);
+		}
+
+		if (itemCount > 0)
+		{
+			int64_t adjustedSellValue = itemRule->getSellCostAdjusted(hq, _game->getSavedGame());
+			adjustedSellValue *= itemCount;
+			_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + adjustedSellValue);
+			hq->getStorageItems()->removeItem(itemRule, itemCount);
+		}
+	}
+
+	_lstTransfers->clearList();
+	for (const auto &name : _index)
+	{
+		std::ostringstream ss;
+		ss << _itemsDelivered[name];
+		_lstTransfers->addRow(2, tr(name).c_str(), ss.str().c_str());
+	}
+	_lstTransfers->scrollTo(scrollPos);
 }
 
 }

@@ -18,6 +18,8 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include <map>
+#include <string>
+#include <vector>
 #include "../Engine/State.h"
 
 namespace OpenXcom
@@ -44,6 +46,8 @@ private:
 	TextList *_lstTransfers;
 
 	std::map<std::string, int> _itemsRemoved;
+	std::map<std::string, int> _itemsDelivered;
+	std::vector<std::string> _index;
 	std::string _researchName;
 	std::string _bonusResearchName;
 	const RuleEvent &_eventRule;
@@ -61,6 +65,8 @@ public:
 	void btnOkClick(Action *action);
 	/// Handler for clicking the ItemsArriving button.
 	void btnItemsArrivingClick(Action *action);
+	/// Handler for right-clicking the Transfers list.
+	void lstTransfersClick(Action *action);
 };
 
 }
