@@ -10,6 +10,7 @@ ru:
   STR_FACILITY_OTHER_FORBIDDEN_BY_THIS: "СТРОИТЕЛЬСТВО НЕВОЗМОЖНО!{SMALLLINE}Выбранная постройка заблокирует существующее сооружение."
   STR_NOT_ENOUGH_ITEMS: "НЕДОСТАТОЧНО РЕСУРСОВ!{SMALLLINE}Нам нужно больше материалов для строительства сооружения{NEWLINE}Отсутствуют> {0}: {1}"
   STR_ID: "ИДЕНТИФИКАТОР"
+  STR_BONUSES: "ПЕРСОНАЛЬНЫЕ БОНУСЫ"
   STR_FIRST_LETTER: "ПЕРВАЯ БУКВА"
   STR_SOLDIER_TYPE: "ТИП БОЙЦА"
   STR_IDLE_DAYS: "ДНЕЙ НЕАКТ."

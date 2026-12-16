@@ -19,6 +19,8 @@
 
 #include "ExtendedInventoryLinksState.h"
 #include "InventoryState.h"
+#include "../Basescape/SoldierBonusState.h"
+#include "../Basescape/SoldierDiaryPerformanceState.h"
 #include "../Engine/Game.h"
 #include "../Engine/Action.h"
 #include "../Engine/Options.h"
@@ -28,6 +30,10 @@
 #include "../Interface/TextButton.h"
 #include "../Menu/NotesState.h"
 #include "../Savegame/SavedBattleGame.h"
+#include "../Savegame/SavedGame.h"
+#include "../Savegame/Base.h"
+#include "../Savegame/BattleUnit.h"
+#include "../Savegame/Soldier.h"
 
 namespace OpenXcom
 {
@@ -40,33 +46,37 @@ ExtendedInventoryLinksState::ExtendedInventoryLinksState(InventoryState* parent,
 	_screen = false;
 
 	// Create objects
-	_window = new Window(this, 256, inBase ? 180 : 180-14, 32, inBase ? 10 : 10+14, POPUP_BOTH);
-	_txtTitle = new Text(220, 17, 50, inBase ? 33 : 33+23);
+	_window = new Window(this, 256, inBase ? 196 : 196-14, 32, inBase ? 2 : 2+14, POPUP_BOTH);
+	_txtTitle = new Text(220, 17, 50, inBase ? 18 : 18+23);
 	if (Options::oxceFatFingerLinks)
 	{
-		_btnArmor = new TextButton(116, 25, 44, 50);
-		_btnAvatar = new TextButton(116, 25, 161, 50);
-		_btnEquipmentSave = new TextButton(116, 25, 44, 76);
-		_btnEquipmentLoad = new TextButton(116, 25, 161, 76);
-		_btnPersonalSave = new TextButton(116, 25, 44, 102);
-		_btnPersonalLoad = new TextButton(116, 25, 161, 102);
-		_btnNotes = new TextButton(116, 25, 44, 128);
-		_btnUfopedia = new TextButton(116, 25, 161, 128);
-		_btnAutoEquip = new TextButton(116, 25, 44, 154);
-		_btnOk = new TextButton(116, 25, 161, 154);
+		_btnArmor = new TextButton(116, 24, 44, 36);
+		_btnAvatar = new TextButton(116, 24, 161, 36);
+		_btnEquipmentSave = new TextButton(116, 24, 44, 62);
+		_btnEquipmentLoad = new TextButton(116, 24, 161, 62);
+		_btnPersonalSave = new TextButton(116, 24, 44, 88);
+		_btnPersonalLoad = new TextButton(116, 24, 161, 88);
+		_btnNotes = new TextButton(116, 24, 44, 114);
+		_btnUfopedia = new TextButton(116, 24, 161, 114);
+		_btnSoldierBonuses = new TextButton(116, 24, 44, 140);
+		_btnSoldierAwards = new TextButton(116, 24, 161, 140);
+		_btnAutoEquip = new TextButton(116, 24, 44, 166);
+		_btnOk = new TextButton(116, 24, 161, 166);
 	}
 	else
 	{
-		_btnArmor = new TextButton(220, 12, 50, 50);
-		_btnAvatar = new TextButton(220, 12, 50, 63);
-		_btnEquipmentSave = new TextButton(220, 12, 50, 76);
-		_btnEquipmentLoad = new TextButton(220, 12, 50, 89);
-		_btnPersonalSave = new TextButton(220, 12, 50, 102);
-		_btnPersonalLoad = new TextButton(220, 12, 50, 115);
-		_btnNotes = new TextButton(220, 12, 50, 128);
-		_btnUfopedia = new TextButton(220, 12, 50, 141);
-		_btnAutoEquip = new TextButton(220, 12, 50, 154);
-		_btnOk = new TextButton(220, 12, 50, 167);
+		_btnArmor = new TextButton(220, 12, 50, 36);
+		_btnAvatar = new TextButton(220, 12, 50, 49);
+		_btnEquipmentSave = new TextButton(220, 12, 50, 62);
+		_btnEquipmentLoad = new TextButton(220, 12, 50, 75);
+		_btnPersonalSave = new TextButton(220, 12, 50, 88);
+		_btnPersonalLoad = new TextButton(220, 12, 50, 101);
+		_btnNotes = new TextButton(220, 12, 50, 114);
+		_btnUfopedia = new TextButton(220, 12, 50, 127);
+		_btnAutoEquip = new TextButton(220, 12, 50, 140);
+		_btnSoldierBonuses = new TextButton(220, 12, 50, 153);
+		_btnSoldierAwards = new TextButton(220, 12, 50, 166);
+		_btnOk = new TextButton(220, 12, 50, 179);
 	}
 
 	// Set palette
@@ -85,6 +95,8 @@ ExtendedInventoryLinksState::ExtendedInventoryLinksState(InventoryState* parent,
 	add(_btnNotes, "button", "oxceLinks");
 	add(_btnUfopedia, "button", "oxceLinks");
 	add(_btnAutoEquip, "button", "oxceLinks");
+	add(_btnSoldierBonuses, "button", "oxceLinks");
+	add(_btnSoldierAwards, "button", "oxceLinks");
 
 	centerAllSurfaces();
 
@@ -132,6 +144,21 @@ ExtendedInventoryLinksState::ExtendedInventoryLinksState(InventoryState* parent,
 	_btnAutoEquip->setText(tr("STR_AUTO_EQUIP"));
 	_btnAutoEquip->onMouseClick((ActionHandler)&ExtendedInventoryLinksState::btnAutoEquipClick);
 	_btnAutoEquip->setVisible(beforeMission);
+
+	bool hasGeoscapeSoldier = false;
+	BattleUnit *selectedUnit = _save->getSelectedUnit();
+	if (selectedUnit && selectedUnit->getGeoscapeSoldier())
+	{
+		hasGeoscapeSoldier = true;
+	}
+
+	_btnSoldierBonuses->setText(tr("STR_BONUSES"));
+	_btnSoldierBonuses->onMouseClick((ActionHandler)&ExtendedInventoryLinksState::btnSoldierBonusesClick);
+	_btnSoldierBonuses->setVisible(hasGeoscapeSoldier);
+
+	_btnSoldierAwards->setText(tr("STR_AWARDS"));
+	_btnSoldierAwards->onMouseClick((ActionHandler)&ExtendedInventoryLinksState::btnSoldierAwardsClick);
+	_btnSoldierAwards->setVisible(hasGeoscapeSoldier && !_game->getMod()->getCommendationsList().empty());
 
 	applyBattlescapeTheme("oxceLinks");
 }
@@ -188,6 +215,50 @@ void ExtendedInventoryLinksState::btnAutoEquipClick(Action *)
 {
 	_game->popState();
 	_parent->onAutoequip(nullptr);
+}
+
+void ExtendedInventoryLinksState::btnSoldierBonusesClick(Action *)
+{
+	_game->popState();
+	BattleUnit *unit = _save->getSelectedUnit();
+	if (!unit || !unit->getGeoscapeSoldier())
+		return;
+
+	Soldier *targetSoldier = unit->getGeoscapeSoldier();
+	for (Base *base : *_game->getSavedGame()->getBases())
+	{
+		auto *soldiers = base->getSoldiers();
+		for (size_t i = 0; i < soldiers->size(); ++i)
+		{
+			if ((*soldiers)[i] == targetSoldier)
+			{
+				_game->pushState(new SoldierBonusState(base, i));
+				return;
+			}
+		}
+	}
+}
+
+void ExtendedInventoryLinksState::btnSoldierAwardsClick(Action *)
+{
+	_game->popState();
+	BattleUnit *unit = _save->getSelectedUnit();
+	if (!unit || !unit->getGeoscapeSoldier())
+		return;
+
+	Soldier *targetSoldier = unit->getGeoscapeSoldier();
+	for (Base *base : *_game->getSavedGame()->getBases())
+	{
+		auto *soldiers = base->getSoldiers();
+		for (size_t i = 0; i < soldiers->size(); ++i)
+		{
+			if ((*soldiers)[i] == targetSoldier)
+			{
+				_game->pushState(new SoldierDiaryPerformanceState(base, i, nullptr, DIARY_COMMENDATIONS));
+				return;
+			}
+		}
+	}
 }
 
 /**

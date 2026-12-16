@@ -1,5 +1,6 @@
 en-US:
 #=================== Basescape ===================
+  STR_BONUSES: "PERSONAL BONUSES"
 #BasescapeState.cpp
   STR_CANNOT_DISMANTLE_FACILITY_UPGRADING: "CANNOT DISMANTLE FACILITY!{SMALLLINE}Facility cannot be removed during upgrading."
 #BaseView.cpp

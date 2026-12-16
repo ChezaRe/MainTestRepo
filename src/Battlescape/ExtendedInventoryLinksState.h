@@ -35,7 +35,7 @@ class ExtendedInventoryLinksState : public State
 {
 private:
 	TextButton *_btnOk;
-	TextButton *_btnArmor, *_btnAvatar, *_btnEquipmentSave, *_btnEquipmentLoad, *_btnPersonalSave, *_btnPersonalLoad, *_btnNotes, *_btnUfopedia, *_btnAutoEquip;
+	TextButton *_btnArmor, *_btnAvatar, *_btnEquipmentSave, *_btnEquipmentLoad, *_btnPersonalSave, *_btnPersonalLoad, *_btnNotes, *_btnUfopedia, *_btnAutoEquip, *_btnSoldierBonuses, *_btnSoldierAwards;
 	Window *_window;
 	Text *_txtTitle;
 	InventoryState *_parent;
@@ -55,6 +55,8 @@ public:
 	void btnNotesClick(Action* action);
 	void btnUfopediaClick(Action* action);
 	void btnAutoEquipClick(Action* action);
+	void btnSoldierBonusesClick(Action* action);
+	void btnSoldierAwardsClick(Action* action);
 	void btnOkClick(Action* action);
 };
 

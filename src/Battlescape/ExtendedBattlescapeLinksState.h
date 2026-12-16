@@ -36,6 +36,7 @@ class ExtendedBattlescapeLinksState : public State
 private:
 	TextButton *_btnOk;
 	TextButton *_btnTouch, *_btnNightVision, *_btnPersonalLights, *_btnBrightness, *_btnTurnDiary, *_btnBriefing, *_btnNotes, *_btnMusic;
+	TextButton *_btnSoldierBonuses, *_btnSoldierDiary;
 	TextButton *_btnKillAll;
 	Window *_window;
 	Text *_txtTitle;
@@ -55,6 +56,8 @@ public:
 	void btnBriefingClick(Action* action);
 	void btnNotesClick(Action* action);
 	void btnMusicClick(Action* action);
+	void btnSoldierBonusesClick(Action* action);
+	void btnSoldierDiaryClick(Action* action);
 	void btnKillAllClick(Action* action);
 	void btnOkClick(Action* action);
 };

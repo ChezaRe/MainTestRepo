@@ -25,6 +25,8 @@
 #include "Map.h"
 #include "NoExperienceState.h"
 #include "TurnDiaryState.h"
+#include "../Basescape/SoldierBonusState.h"
+#include "../Basescape/SoldierDiaryPerformanceState.h"
 #include "../Engine/Game.h"
 #include "../Engine/Action.h"
 #include "../Engine/Options.h"
@@ -36,6 +38,10 @@
 #include "../Mod/Mod.h"
 #include "../Savegame/HitLog.h"
 #include "../Savegame/SavedBattleGame.h"
+#include "../Savegame/SavedGame.h"
+#include "../Savegame/Base.h"
+#include "../Savegame/BattleUnit.h"
+#include "../Savegame/Soldier.h"
 
 namespace OpenXcom
 {
@@ -48,33 +54,37 @@ ExtendedBattlescapeLinksState::ExtendedBattlescapeLinksState(BattlescapeState* p
 	_screen = false;
 
 	// Create objects
-	_window = new Window(this, 256, 180, 32, 10, POPUP_BOTH);
-	_txtTitle = new Text(220, 17, 50, 33);
+	_window = new Window(this, 256, 196, 32, 2, POPUP_BOTH);
+	_txtTitle = new Text(220, 17, 50, 18);
 	if (Options::oxceFatFingerLinks)
 	{
-		_btnTouch = new TextButton(116, 25, 44, 50);
-		_btnNightVision = new TextButton(116, 25, 161, 50);
-		_btnPersonalLights = new TextButton(116, 25, 44, 76);
-		_btnBrightness = new TextButton(116, 25, 161, 76);
-		_btnTurnDiary = new TextButton(116, 25, 44, 102);
-		_btnBriefing = new TextButton(116, 25, 161, 102);
-		_btnNotes = new TextButton(116, 25, 44, 128);
-		_btnMusic = new TextButton(116, 25, 161, 128);
-		_btnKillAll = new TextButton(116, 25, 44, 154);
-		_btnOk = new TextButton(116, 25, 161, 154);
+		_btnTouch = new TextButton(116, 24, 44, 36);
+		_btnNightVision = new TextButton(116, 24, 161, 36);
+		_btnPersonalLights = new TextButton(116, 24, 44, 62);
+		_btnBrightness = new TextButton(116, 24, 161, 62);
+		_btnTurnDiary = new TextButton(116, 24, 44, 88);
+		_btnBriefing = new TextButton(116, 24, 161, 88);
+		_btnNotes = new TextButton(116, 24, 44, 114);
+		_btnMusic = new TextButton(116, 24, 161, 114);
+		_btnSoldierBonuses = new TextButton(116, 24, 44, 140);
+		_btnSoldierDiary = new TextButton(116, 24, 161, 140);
+		_btnKillAll = new TextButton(116, 24, 44, 166);
+		_btnOk = new TextButton(116, 24, 161, 166);
 	}
 	else
 	{
-		_btnTouch = new TextButton(220, 12, 50, 50);
-		_btnNightVision = new TextButton(220, 12, 50, 63);
-		_btnPersonalLights = new TextButton(220, 12, 50, 76);
-		_btnBrightness = new TextButton(220, 12, 50, 89);
-		_btnTurnDiary = new TextButton(220, 12, 50, 102);
-		_btnBriefing = new TextButton(220, 12, 50, 115);
-		_btnNotes = new TextButton(220, 12, 50, 128);
-		_btnMusic = new TextButton(220, 12, 50, 141);
-		_btnKillAll = new TextButton(220, 12, 50, 154);
-		_btnOk = new TextButton(220, 12, 50, 167);
+		_btnTouch = new TextButton(220, 12, 50, 36);
+		_btnNightVision = new TextButton(220, 12, 50, 49);
+		_btnPersonalLights = new TextButton(220, 12, 50, 62);
+		_btnBrightness = new TextButton(220, 12, 50, 75);
+		_btnTurnDiary = new TextButton(220, 12, 50, 88);
+		_btnBriefing = new TextButton(220, 12, 50, 101);
+		_btnNotes = new TextButton(220, 12, 50, 114);
+		_btnMusic = new TextButton(220, 12, 50, 127);
+		_btnSoldierBonuses = new TextButton(220, 12, 50, 140);
+		_btnSoldierDiary = new TextButton(220, 12, 50, 153);
+		_btnKillAll = new TextButton(220, 12, 50, 166);
+		_btnOk = new TextButton(220, 12, 50, 179);
 	}
 
 	// Set palette
@@ -92,6 +102,8 @@ ExtendedBattlescapeLinksState::ExtendedBattlescapeLinksState(BattlescapeState* p
 	add(_btnBriefing, "button", "oxceLinks");
 	add(_btnNotes, "button", "oxceLinks");
 	add(_btnMusic, "button", "oxceLinks");
+	add(_btnSoldierBonuses, "button", "oxceLinks");
+	add(_btnSoldierDiary, "button", "oxceLinks");
 	add(_btnKillAll, "button", "oxceLinks");
 
 	centerAllSurfaces();
@@ -130,6 +142,21 @@ ExtendedBattlescapeLinksState::ExtendedBattlescapeLinksState(BattlescapeState* p
 
 	_btnMusic->setText(tr("STR_SELECT_MUSIC_TRACK"));
 	_btnMusic->onMouseClick((ActionHandler)&ExtendedBattlescapeLinksState::btnMusicClick);
+
+	bool hasGeoscapeSoldier = false;
+	BattleUnit *selectedUnit = _save->getSelectedUnit();
+	if (selectedUnit && selectedUnit->getGeoscapeSoldier())
+	{
+		hasGeoscapeSoldier = true;
+	}
+
+	_btnSoldierBonuses->setText(tr("STR_BONUSES"));
+	_btnSoldierBonuses->onMouseClick((ActionHandler)&ExtendedBattlescapeLinksState::btnSoldierBonusesClick);
+	_btnSoldierBonuses->setVisible(hasGeoscapeSoldier);
+
+	_btnSoldierDiary->setText(tr("STR_AWARDS"));
+	_btnSoldierDiary->onMouseClick((ActionHandler)&ExtendedBattlescapeLinksState::btnSoldierDiaryClick);
+	_btnSoldierDiary->setVisible(hasGeoscapeSoldier && !_game->getMod()->getCommendationsList().empty());
 
 	if (Options::debug)
 	{
@@ -202,6 +229,50 @@ void ExtendedBattlescapeLinksState::btnMusicClick(Action *)
 {
 	_game->popState();
 	_parent->btnSelectMusicTrackClick(nullptr);
+}
+
+void ExtendedBattlescapeLinksState::btnSoldierBonusesClick(Action *)
+{
+	_game->popState();
+	BattleUnit *unit = _save->getSelectedUnit();
+	if (!unit || !unit->getGeoscapeSoldier())
+		return;
+
+	Soldier *targetSoldier = unit->getGeoscapeSoldier();
+	for (Base *base : *_game->getSavedGame()->getBases())
+	{
+		auto *soldiers = base->getSoldiers();
+		for (size_t i = 0; i < soldiers->size(); ++i)
+		{
+			if ((*soldiers)[i] == targetSoldier)
+			{
+				_game->pushState(new SoldierBonusState(base, i));
+				return;
+			}
+		}
+	}
+}
+
+void ExtendedBattlescapeLinksState::btnSoldierDiaryClick(Action *)
+{
+	_game->popState();
+	BattleUnit *unit = _save->getSelectedUnit();
+	if (!unit || !unit->getGeoscapeSoldier())
+		return;
+
+	Soldier *targetSoldier = unit->getGeoscapeSoldier();
+	for (Base *base : *_game->getSavedGame()->getBases())
+	{
+		auto *soldiers = base->getSoldiers();
+		for (size_t i = 0; i < soldiers->size(); ++i)
+		{
+			if ((*soldiers)[i] == targetSoldier)
+			{
+				_game->pushState(new SoldierDiaryPerformanceState(base, i, nullptr, DIARY_COMMENDATIONS));
+				return;
+			}
+		}
+	}
 }
 
 void ExtendedBattlescapeLinksState::btnKillAllClick(Action *)
