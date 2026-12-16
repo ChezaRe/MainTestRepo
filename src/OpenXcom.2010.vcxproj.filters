@@ -1239,6 +1239,9 @@
     <ClCompile Include="Basescape\SoldierVoiceState.cpp">
       <Filter>Basescape</Filter>
     </ClCompile>
+    <ClCompile Include="Basescape\GlobalTransfersState.cpp">
+      <Filter>Basescape</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="resource.h" />
@@ -2733,6 +2736,9 @@
       <Filter>Mod</Filter>
     </ClInclude>
     <ClInclude Include="Basescape\SoldierVoiceState.h">
+      <Filter>Basescape</Filter>
+    </ClInclude>
+    <ClInclude Include="Basescape\GlobalTransfersState.h">
       <Filter>Basescape</Filter>
     </ClInclude>
   </ItemGroup>

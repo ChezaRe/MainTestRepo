@@ -82,6 +82,9 @@ en-GB:
   STR_RESEARCH_OVERVIEW: "RESEARCH OVERVIEW"
 #GlobalAlienContainmentState.cpp
   STR_PRISONER_OVERVIEW: "PRISONER OVERVIEW"
+  STR_TRANSFERS_OVERVIEW: "TRANSFERS OVERVIEW"
+  STR_TRANSFERS_IN_TRANSIT: "In transit>{ALT}{0}"
+  STR_DESTINATION_BASES: "Bases awaiting>{ALT}{0}"
   STR_PRISONER: "PRISONER"
   STR_PRISONER_AMOUNT: "AMOUNT"
   STR_PRISONER_INTERROGATED: "INTERROGATED"
@@ -393,6 +396,8 @@ en-GB:
   STR_RESEARCH_SCROLL_SPEED_CTRL_DESC: "Scientists can be (un)assigned directly in the Current Research UI using the mouse scroll button."
   STR_MANUFACTURE_FILTER_SUPPLIES_OK: "Alternate filter in Manufacturing"
   STR_MANUFACTURE_FILTER_SUPPLIES_OK_DESC: "If enabled, the UI shows only production items for which there are enough supplies."
+  STR_MANUFACTURE_SEARCH_BYPRODUCTS: "Search by production byproducts"
+  STR_MANUFACTURE_SEARCH_BYPRODUCTS_DESC: "If enabled, quick search in the manufacturing list also matches recipes where the searched item is a produced or random byproduct (e.g. from disassembly)."
   STR_MANUFACTURE_SCROLL_SPEED: "Manufacture scroll speed"
   STR_MANUFACTURE_SCROLL_SPEED_DESC: "Engineers can be (un)assigned directly in the Current Production UI using the mouse scroll button."
   STR_MANUFACTURE_SCROLL_SPEED_CTRL: "Manufacture scroll speed (with Ctrl)"

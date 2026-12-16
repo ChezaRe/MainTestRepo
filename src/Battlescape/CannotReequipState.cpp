@@ -30,6 +30,8 @@
 #include "../Basescape/ManufactureState.h"
 #include "../Basescape/NewManufactureListState.h"
 #include "../Basescape/PurchaseState.h"
+#include "../Basescape/ManufactureResourceState.h"
+#include "../Mod/RuleItem.h"
 
 namespace OpenXcom
 {
@@ -96,6 +98,7 @@ CannotReequipState::CannotReequipState(std::vector<ReequipStat> &missingItems, B
 	_lstItems->setSelectable(true);
 	_lstItems->setBackground(_window);
 	_lstItems->setMargin(2);
+	_lstItems->onMouseClick((ActionHandler)&CannotReequipState::lstItemsClick);
 }
 
 /**
@@ -113,14 +116,17 @@ void CannotReequipState::init()
 	State::init();
 
 	_lstItems->clearList();
+	_rowIndices.clear();
 
-	for (const auto& reequipStat : _missingItems)
+	for (size_t i = 0; i < _missingItems.size(); ++i)
 	{
+		const auto& reequipStat = _missingItems[i];
 		if (reequipStat.qty > 0)
 		{
 			std::ostringstream ss;
 			ss << reequipStat.qty;
 			_lstItems->addRow(3, tr(reequipStat.item).c_str(), ss.str().c_str(), reequipStat.craft.c_str());
+			_rowIndices.push_back(i);
 		}
 	}
 }
@@ -174,6 +180,29 @@ void CannotReequipState::decreaseMissingItemCount(const RuleItem* rule, int amou
 		{
 			reequipStat.qty = std::max(0, reequipStat.qty - amount);
 			break;
+		}
+	}
+}
+
+
+/**
+ * Opens the resource overview / base transfer screen for the clicked missing item.
+ * @param action Pointer to an action.
+ */
+void CannotReequipState::lstItemsClick(Action *action)
+{
+	if (!_game->isLeftClick(action, true))
+	{
+		return;
+	}
+	size_t sel = _lstItems->getSelectedRow();
+	if (sel < _rowIndices.size())
+	{
+		const auto& reequipStat = _missingItems[_rowIndices[sel]];
+		const RuleItem *itemRule = _game->getMod()->getItem(reequipStat.item, false);
+		if (itemRule != nullptr && reequipStat.qty > 0)
+		{
+			_game->pushState(new ManufactureResourceState(_base, itemRule, reequipStat.qty));
 		}
 	}
 }

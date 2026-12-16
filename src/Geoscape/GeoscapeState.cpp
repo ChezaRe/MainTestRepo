@@ -68,6 +68,7 @@
 #include "../Basescape/GlobalManufactureState.h"
 #include "../Basescape/GlobalResearchState.h"
 #include "../Basescape/GlobalAlienContainmentState.h"
+#include "../Basescape/GlobalTransfersState.h"
 #include "../Menu/CutsceneState.h"
 #include "../Menu/ErrorMessageState.h"
 #include "GraphsState.h"
@@ -284,6 +285,7 @@ GeoscapeState::GeoscapeState() : _pause(false), _zoomInEffectDone(false), _zoomO
 	_btnIntercept->onKeyboardPress((ActionHandler)&GeoscapeState::btnGlobalProductionClick, Options::keyGeoGlobalProduction);
 	_btnIntercept->onKeyboardPress((ActionHandler)&GeoscapeState::btnGlobalResearchClick, Options::keyGeoGlobalResearch);
 	_btnIntercept->onKeyboardPress((ActionHandler)&GeoscapeState::btnGlobalAlienContainmentClick, Options::keyGeoGlobalAlienContainment);
+	_btnIntercept->onKeyboardPress((ActionHandler)&GeoscapeState::btnGlobalTransfersClick, Options::keyGeoGlobalTransfers);
 	_btnIntercept->onKeyboardPress((ActionHandler)&GeoscapeState::btnDogfightExperienceClick, Options::keyGeoDailyPilotExperience);
 	_btnIntercept->setGeoscapeButton(true);
 
@@ -3195,6 +3197,15 @@ void GeoscapeState::btnGlobalResearchClick(Action *)
 void GeoscapeState::btnGlobalAlienContainmentClick(Action *)
 {
 	_game->pushState(new GlobalAlienContainmentState(false));
+}
+
+/**
+ * Opens the Global Transfers overview.
+ * @param action Pointer to an action.
+ */
+void GeoscapeState::btnGlobalTransfersClick(Action *)
+{
+	_game->pushState(new GlobalTransfersState(false));
 }
 
 /**

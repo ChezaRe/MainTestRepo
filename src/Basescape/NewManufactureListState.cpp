@@ -468,11 +468,55 @@ void NewManufactureListState::fillProductionList(bool refreshCategories)
 			}
 
 			// quick search
+			bool matchedByByproduct = false;
 			if (!searchString.empty())
 			{
+				bool searchMatch = false;
 				std::string projectName = tr(manuf->getName());
 				Unicode::upperCase(projectName);
-				if (projectName.find(searchString) == std::string::npos)
+				if (projectName.find(searchString) != std::string::npos)
+				{
+					searchMatch = true;
+				}
+				if (!searchMatch && Options::oxceManufactureSearchByproducts)
+				{
+					for (const auto& prod : manuf->getProducedItems())
+					{
+						if (prod.first)
+						{
+							std::string prodName = tr(prod.first->getName());
+							Unicode::upperCase(prodName);
+							if (prodName.find(searchString) != std::string::npos)
+							{
+								searchMatch = true;
+								matchedByByproduct = true;
+								break;
+							}
+						}
+					}
+					if (!searchMatch)
+					{
+						for (const auto& randGroup : manuf->getRandomProducedItems())
+						{
+							for (const auto& prod : randGroup.second)
+							{
+								if (prod.first)
+								{
+									std::string prodName = tr(prod.first->getName());
+									Unicode::upperCase(prodName);
+									if (prodName.find(searchString) != std::string::npos)
+									{
+										searchMatch = true;
+										matchedByByproduct = true;
+										break;
+									}
+								}
+							}
+							if (searchMatch) break;
+						}
+					}
+				}
+				if (!searchMatch)
 				{
 					continue;
 				}
@@ -514,7 +558,8 @@ void NewManufactureListState::fillProductionList(bool refreshCategories)
 				}
 			}
 
-			_lstManufacture->addRow(3, tr(manuf->getName()).c_str(), tr(manuf->getCategory()).c_str(), ss.str().c_str());
+			std::string displayName = (matchedByByproduct ? "[+] " : "") + std::string(tr(manuf->getName()).c_str());
+			_lstManufacture->addRow(3, displayName.c_str(), tr(manuf->getCategory()).c_str(), ss.str().c_str());
 			_displayedStrings.push_back(manuf->getName().c_str());
 
 			// colors

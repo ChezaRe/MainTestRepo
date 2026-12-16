@@ -38,6 +38,7 @@ class CannotReequipState : public State
 {
 private:
 	std::vector<ReequipStat> _missingItems;
+	std::vector<size_t> _rowIndices;
 	Base *_base;
 
 	TextButton *_btnOk, *_btnManufacture, *_btnPurchase;
@@ -57,6 +58,8 @@ public:
 	void btnManufactureClick(Action *action);
 	/// Handler for clicking the Purchase/Hire button.
 	void btnPurchaseClick(Action *action);
+	/// Handler for clicking an item row.
+	void lstItemsClick(Action *action);
 	/// Gets the list of missing items.
 	const std::vector<ReequipStat>& getMissingItems() const;
 	// Decreases the number of missing items by the bought amount.
