@@ -174,7 +174,7 @@ Map::Map(Game *game, int width, int height, int x, int y, int visibleMapHeight) 
 	_showInfoOnCursor = (Options::oxceShowAccuracyOnCrosshair == 1 && Options::battleUFOExtenderAccuracy) || Options::oxceShowAccuracyOnCrosshair == 2;
 	_numUnitMarker = 0;
 	clearUnitMarkers();
-	_txtAccuracy = new Text(44, 18, 0, 0);
+	_txtAccuracy = new Text(96, 27, 0, 0);
 	_txtAccuracy->setSmall();
 	_txtAccuracy->setPalette(_game->getScreen()->getPalette());
 	_txtAccuracy->setHighContrast(true);
@@ -1720,6 +1720,25 @@ void Map::drawTerrain(Surface *surface)
 									{
 										ss << accuracyInteger << "%";
 									}
+								}
+
+								if (_isAltPressed && !ss.str().empty() && action->actor)
+								{
+									int tuCost = action->Time;
+									Position targetPos(itX, itY, itZ);
+									if (action->actor->getPosition() != targetPos)
+									{
+										int dirToTarget = _save->getTileEngine()->getDirectionTo(action->actor->getPosition(), targetPos);
+										int diff = std::abs(dirToTarget - action->actor->getDirection());
+										if (diff > 4) diff = 8 - diff;
+										int turnCost = action->actor->getTurnCost();
+										if (diff > 0 && turnCost > 0)
+										{
+											tuCost += diff * turnCost;
+										}
+									}
+									int tuRemain = action->actor->getTimeUnits() - tuCost;
+									ss << "\n" << tuCost << " (" << tuRemain << ")";
 								}
 
 								//TODO: merge this code with `InventoryState::calculateCurrentDamageTooltip` as 90% is same or should be same
