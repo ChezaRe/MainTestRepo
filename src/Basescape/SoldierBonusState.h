@@ -29,6 +29,7 @@ class TextButton;
 class ToggleTextButton;
 class Window;
 class Text;
+class TextEdit;
 class TextList;
 
 /**
@@ -43,6 +44,7 @@ private:
 
 	TextButton *_btnCancel;
 	ToggleTextButton *_btnSummary;
+	TextEdit *_btnQuickSearch;
 	Window *_window;
 	Text *_txtTitle, *_txtType;
 	TextList *_lstBonuses;
@@ -58,6 +60,11 @@ public:
 	void btnCancelClick(Action *action);
 	/// Handler for clicking the Bonuses list.
 	void lstBonusesClick(Action *action);
+	/// Handlers for Quick Search.
+	void btnQuickSearchToggle(Action *action);
+	void btnQuickSearchApply(Action *action);
+	/// Fills the list of soldier bonuses.
+	void fillBonusesList();
 };
 
 }

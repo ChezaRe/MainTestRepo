@@ -18,6 +18,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../Engine/State.h"
+#include <vector>
 
 namespace OpenXcom
 {
@@ -25,6 +26,7 @@ namespace OpenXcom
 class TextButton;
 class Window;
 class Text;
+class TextEdit;
 class GeoscapeState;
 
 /**
@@ -36,6 +38,8 @@ private:
 	TextButton *_btnOk;
 	TextButton *_btnFunding, *_btnTechTree, *_btnGlobalResearch, *_btnGlobalProduction, *_btnUfoTracker, *_btnPilotExp, *_btnNotes, *_btnMusic;
 	TextButton *_btnTest;
+	TextEdit *_btnQuickSearch;
+	std::vector<TextButton*> _linkButtons;
 	Window *_window;
 	Text *_txtTitle;
 	GeoscapeState *_parent;
@@ -55,6 +59,9 @@ public:
 	void btnMusicClick(Action* action);
 	void btnTestClick(Action* action);
 	void btnOkClick(Action* action);
+	void btnQuickSearchToggle(Action* action);
+	void btnQuickSearchApply(Action* action);
+	void filterLinkButtons();
 };
 
 }

@@ -27,6 +27,7 @@ namespace OpenXcom
 class TextButton;
 class Window;
 class Text;
+class TextEdit;
 class TextList;
 class Base;
 class SoldierDiaryOverviewState;
@@ -49,6 +50,7 @@ private:
 	std::vector<Soldier*> *_list;
 
 	TextButton *_btnOk, *_btnPrev, *_btnNext, *_btnKills, *_btnMissions, *_btnCommendations;
+	TextEdit *_btnQuickSearch;
 	Window *_window;
 	Text *_txtTitle, *_txtMedalName, *_txtMedalLevel, *_txtMedalInfo;
 	TextList *_lstPerformance, *_lstKillTotals, *_lstMissionTotals, *_lstCommendations;
@@ -89,6 +91,9 @@ public:
 	void lstInfoMouseOut(Action *action);
 	/// Handler for clicking on a medal.
 	void lstInfoMouseClick(Action *action);
+	/// Handlers for Quick Search.
+	void btnQuickSearchToggle(Action *action);
+	void btnQuickSearchApply(Action *action);
 	/// Runs state functionality every cycle.
 	void think() override;
 };

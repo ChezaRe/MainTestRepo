@@ -18,6 +18,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../Engine/State.h"
+#include <vector>
 
 namespace OpenXcom
 {
@@ -25,6 +26,7 @@ namespace OpenXcom
 class TextButton;
 class Window;
 class Text;
+class TextEdit;
 class BattlescapeState;
 class SavedBattleGame;
 
@@ -38,6 +40,8 @@ private:
 	TextButton *_btnTouch, *_btnNightVision, *_btnPersonalLights, *_btnBrightness, *_btnTurnDiary, *_btnBriefing, *_btnNotes, *_btnMusic;
 	TextButton *_btnSoldierBonuses, *_btnSoldierDiary;
 	TextButton *_btnKillAll;
+	TextEdit *_btnQuickSearch;
+	std::vector<TextButton*> _linkButtons;
 	Window *_window;
 	Text *_txtTitle;
 	BattlescapeState *_parent;
@@ -60,6 +64,9 @@ public:
 	void btnSoldierDiaryClick(Action* action);
 	void btnKillAllClick(Action* action);
 	void btnOkClick(Action* action);
+	void btnQuickSearchToggle(Action* action);
+	void btnQuickSearchApply(Action* action);
+	void filterLinkButtons();
 };
 
 }

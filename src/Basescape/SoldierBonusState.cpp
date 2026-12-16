@@ -22,8 +22,11 @@
 #include "../Engine/LocalizedText.h"
 #include "../Engine/Options.h"
 #include "../Engine/HelperMeta.h"
+#include <sstream>
+#include "../Engine/Unicode.h"
 #include "../Interface/Text.h"
 #include "../Interface/TextButton.h"
+#include "../Interface/TextEdit.h"
 #include "../Interface/TextList.h"
 #include "../Interface/ToggleTextButton.h"
 #include "../Interface/Window.h"
@@ -53,6 +56,7 @@ SoldierBonusState::SoldierBonusState(Base *base, size_t soldier) : _base(base), 
 	_btnCancel = new TextButton(84, 16, 164, 156);
 	_txtTitle = new Text(182, 16, 69, 28);
 	_txtType = new Text(90, 9, 80, 52);
+	_btnQuickSearch = new TextEdit(this, 64, 9, 175, 52);
 	_lstBonuses = new TextList(158, 80, 73, 68);
 	_lstSummary = new TextList(158, 80, 73, 68);
 
@@ -64,6 +68,7 @@ SoldierBonusState::SoldierBonusState(Base *base, size_t soldier) : _base(base), 
 	add(_btnCancel, "button", "soldierBonus");
 	add(_txtTitle, "text", "soldierBonus");
 	add(_txtType, "text", "soldierBonus");
+	add(_btnQuickSearch, "button", "soldierBonus");
 	add(_lstBonuses, "list", "soldierBonus");
 	add(_lstSummary, "list", "soldierBonus");
 
@@ -78,6 +83,11 @@ SoldierBonusState::SoldierBonusState(Base *base, size_t soldier) : _base(base), 
 	_btnCancel->setText(tr("STR_CANCEL_UC"));
 	_btnCancel->onMouseClick((ActionHandler)&SoldierBonusState::btnCancelClick);
 	_btnCancel->onKeyboardPress((ActionHandler)&SoldierBonusState::btnCancelClick, Options::keyCancel);
+	_btnCancel->onKeyboardRelease((ActionHandler)&SoldierBonusState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
+
+	_btnQuickSearch->setText("");
+	_btnQuickSearch->onEnter((ActionHandler)&SoldierBonusState::btnQuickSearchApply);
+	_btnQuickSearch->setVisible(Options::oxceQuickSearchButton);
 
 	Soldier *s = _base ? _base->getSoldiers()->at(_soldier) : _game->getSavedGame()->getDeadSoldiers()->at(_soldier);
 	_txtTitle->setAlign(ALIGN_CENTER);
@@ -90,13 +100,7 @@ SoldierBonusState::SoldierBonusState(Base *base, size_t soldier) : _base(base), 
 	_lstBonuses->setBackground(_window);
 	_lstBonuses->setMargin(8);
 
-	_bonuses.clear();
-	_lstBonuses->clearList();
-	for (auto bonusRule : *s->getBonuses(nullptr))
-	{
-		_bonuses.push_back(bonusRule->getName());
-		_lstBonuses->addRow(1, tr(bonusRule->getName()).c_str());
-	}
+	fillBonusesList();
 
 	_lstBonuses->onMouseClick((ActionHandler)& SoldierBonusState::lstBonusesClick);
 
@@ -273,8 +277,92 @@ void SoldierBonusState::btnCancelClick(Action *)
  * Shows corresponding Stats for Nerds article.
  * @param action Pointer to an action.
  */
+void SoldierBonusState::btnQuickSearchToggle(Action *action)
+{
+	if (_btnQuickSearch->getVisible())
+	{
+		_btnQuickSearch->setText("");
+		_btnQuickSearch->setVisible(false);
+		btnQuickSearchApply(action);
+	}
+	else
+	{
+		_btnQuickSearch->setVisible(true);
+		_btnQuickSearch->setFocus(true);
+	}
+}
+
+void SoldierBonusState::btnQuickSearchApply(Action *)
+{
+	fillBonusesList();
+}
+
+void SoldierBonusState::fillBonusesList()
+{
+	std::string searchString = _btnQuickSearch->getText();
+	Unicode::upperCase(searchString);
+
+	Soldier *s = _base ? _base->getSoldiers()->at(_soldier) : _game->getSavedGame()->getDeadSoldiers()->at(_soldier);
+	_bonuses.clear();
+	_lstBonuses->clearList();
+	for (auto bonusRule : *s->getBonuses(nullptr))
+	{
+		bool match = searchString.empty();
+		if (!match)
+		{
+			std::ostringstream blob;
+			blob << tr(bonusRule->getName()) << " " << bonusRule->getName();
+			const UnitStats *st = bonusRule->getStats();
+			if (st->tu != 0) blob << " " << tr("STR_TIME_UNITS") << " " << tr("STR_TIME_UNITS_ABBREVIATION");
+			if (st->stamina != 0) blob << " " << tr("STR_STAMINA") << " " << tr("STR_STAMINA_ABBREVIATION");
+			if (st->health != 0) blob << " " << tr("STR_HEALTH") << " " << tr("STR_HEALTH_ABBREVIATION");
+			if (st->bravery != 0) blob << " " << tr("STR_BRAVERY") << " " << tr("STR_BRAVERY_ABBREVIATION");
+			if (st->reactions != 0) blob << " " << tr("STR_REACTIONS") << " " << tr("STR_REACTIONS_ABBREVIATION");
+			if (st->firing != 0) blob << " " << tr("STR_FIRING_ACCURACY") << " " << tr("STR_FIRING_ACCURACY_ABBREVIATION");
+			if (st->throwing != 0) blob << " " << tr("STR_THROWING_ACCURACY") << " " << tr("STR_THROWING_ACCURACY_ABBREVIATION");
+			if (st->melee != 0) blob << " " << tr("STR_MELEE_ACCURACY") << " " << tr("STR_MELEE_ACCURACY_ABBREVIATION");
+			if (st->strength != 0) blob << " " << tr("STR_STRENGTH") << " " << tr("STR_STRENGTH_ABBREVIATION");
+			if (st->mana != 0) blob << " " << tr("STR_MANA_POOL") << " " << tr("STR_MANA_ABBREVIATION");
+			if (st->psiStrength != 0) blob << " " << tr("STR_PSIONIC_STRENGTH") << " " << tr("STR_PSIONIC_STRENGTH_ABBREVIATION");
+			if (st->psiSkill != 0) blob << " " << tr("STR_PSIONIC_SKILL") << " " << tr("STR_PSIONIC_SKILL_ABBREVIATION");
+
+			if (bonusRule->getFrontArmor() != 0) blob << " " << tr("STR_FRONT_ARMOR_UC");
+			if (bonusRule->getLeftSideArmor() != 0) blob << " " << tr("STR_LEFT_ARMOR_UC");
+			if (bonusRule->getRightSideArmor() != 0) blob << " " << tr("STR_RIGHT_ARMOR_UC");
+			if (bonusRule->getRearArmor() != 0) blob << " " << tr("STR_REAR_ARMOR_UC");
+			if (bonusRule->getUnderArmor() != 0) blob << " " << tr("STR_UNDER_ARMOR_UC");
+
+			if (bonusRule->getVisibilityAtDark() != 0) blob << " " << tr("visibilityAtDark");
+			if (bonusRule->getVisibilityAtDay() != 0) blob << " " << tr("visibilityAtDay");
+			if (bonusRule->getPsiVision() != 0) blob << " " << tr("psiVision");
+			if (bonusRule->getVisibilityThroughSmoke() != 0) blob << " " << tr("heatVision");
+			if (bonusRule->getVisibilityThroughFire() != 0) blob << " " << tr("visibilityThroughFire");
+
+			if (bonusRule->getTimeRecoveryRaw()->isModded()) blob << " " << tr("time") << " " << tr("STR_TIME_UNITS");
+			if (bonusRule->getEnergyRecoveryRaw()->isModded()) blob << " " << tr("energy") << " " << tr("STR_STAMINA");
+			if (bonusRule->getMoraleRecoveryRaw()->isModded()) blob << " " << tr("morale") << " " << tr("STR_MORALE");
+			if (bonusRule->getHealthRecoveryRaw()->isModded()) blob << " " << tr("health") << " " << tr("STR_HEALTH");
+			if (bonusRule->getStunRegenerationRaw()->isModded()) blob << " " << tr("stun");
+			if (bonusRule->getManaRecoveryRaw()->isModded()) blob << " " << tr("mana") << " " << tr("STR_MANA_POOL");
+
+			std::string upperBlob = blob.str();
+			Unicode::upperCase(upperBlob);
+			if (upperBlob.find(searchString) != std::string::npos)
+			{
+				match = true;
+			}
+		}
+		if (match)
+		{
+			_bonuses.push_back(bonusRule->getName());
+			_lstBonuses->addRow(1, tr(bonusRule->getName()).c_str());
+		}
+	}
+}
+
 void SoldierBonusState::lstBonusesClick(Action *)
 {
+	if (_lstBonuses->getSelectedRow() >= _bonuses.size()) return;
 	std::string articleId = _bonuses[_lstBonuses->getSelectedRow()];
 	_game->pushState(new StatsForNerdsState(UFOPAEDIA_TYPE_UNKNOWN, articleId, false, false, false));
 }

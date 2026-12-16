@@ -28,6 +28,7 @@
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
 #include "../Interface/TextButton.h"
+#include "../Interface/TextEdit.h"
 #include "../Menu/NotesState.h"
 #include "../Menu/TestState.h"
 
@@ -44,6 +45,7 @@ ExtendedGeoscapeLinksState::ExtendedGeoscapeLinksState(GeoscapeState* parent) : 
 	// Create objects
 	_window = new Window(this, 256, 180, 32, 10, POPUP_BOTH);
 	_txtTitle = new Text(220, 17, 50, 33);
+	_btnQuickSearch = new TextEdit(this, 64, 9, 206, 37);
 	if (Options::oxceFatFingerLinks)
 	{
 		_btnFunding = new TextButton(116, 25, 44, 50);
@@ -76,6 +78,7 @@ ExtendedGeoscapeLinksState::ExtendedGeoscapeLinksState(GeoscapeState* parent) : 
 
 	add(_window, "window", "oxceLinks");
 	add(_txtTitle, "text", "oxceLinks");
+	add(_btnQuickSearch, "button", "oxceLinks");
 	add(_btnOk, "button", "oxceLinks");
 
 	add(_btnFunding, "button", "oxceLinks");
@@ -97,9 +100,14 @@ ExtendedGeoscapeLinksState::ExtendedGeoscapeLinksState(GeoscapeState* parent) : 
 	_txtTitle->setAlign(ALIGN_CENTER);
 	_txtTitle->setText(tr("STR_EXTENDED_LINKS"));
 
+	_btnQuickSearch->setText("");
+	_btnQuickSearch->onEnter((ActionHandler)&ExtendedGeoscapeLinksState::btnQuickSearchApply);
+	_btnQuickSearch->setVisible(Options::oxceQuickSearchButton);
+
 	_btnOk->setText(tr("STR_OK"));
 	_btnOk->onMouseClick((ActionHandler)&ExtendedGeoscapeLinksState::btnOkClick);
 	_btnOk->onKeyboardPress((ActionHandler)&ExtendedGeoscapeLinksState::btnOkClick, Options::keyCancel);
+	_btnOk->onKeyboardRelease((ActionHandler)&ExtendedGeoscapeLinksState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
 
 	_btnFunding->setText(tr("STR_FUNDING_UC"));
 	_btnFunding->onMouseClick((ActionHandler)&ExtendedGeoscapeLinksState::btnFundingClick);
@@ -144,6 +152,9 @@ ExtendedGeoscapeLinksState::ExtendedGeoscapeLinksState(GeoscapeState* parent) : 
 		_btnTest->setText(tr("STR_TEST_SCREEN"));
 	}
 	_btnTest->onMouseClick((ActionHandler)&ExtendedGeoscapeLinksState::btnTestClick);
+
+	_linkButtons = { _btnFunding, _btnTechTree, _btnGlobalResearch, _btnGlobalProduction, _btnUfoTracker, _btnPilotExp, _btnNotes, _btnMusic, _btnTest };
+	filterLinkButtons();
 }
 
 void ExtendedGeoscapeLinksState::btnFundingClick(Action *)
@@ -211,6 +222,59 @@ void ExtendedGeoscapeLinksState::btnTestClick(Action *)
  * Returns to the previous screen.
  * @param action Pointer to an action.
  */
+void ExtendedGeoscapeLinksState::btnQuickSearchToggle(Action *action)
+{
+	if (_btnQuickSearch->getVisible())
+	{
+		_btnQuickSearch->setText("");
+		_btnQuickSearch->setVisible(false);
+		btnQuickSearchApply(action);
+	}
+	else
+	{
+		_btnQuickSearch->setVisible(true);
+		_btnQuickSearch->setFocus(true);
+	}
+}
+
+void ExtendedGeoscapeLinksState::btnQuickSearchApply(Action *)
+{
+	filterLinkButtons();
+}
+
+void ExtendedGeoscapeLinksState::filterLinkButtons()
+{
+	std::string searchString = _btnQuickSearch->getText();
+	Unicode::upperCase(searchString);
+
+	int startY = _window->getY() + 40;
+	int slot = 0;
+	for (size_t i = 0; i < _linkButtons.size(); ++i)
+	{
+		TextButton *btn = _linkButtons[i];
+		std::string label = btn->getText();
+		Unicode::upperCase(label);
+		bool match = !label.empty() && (searchString.empty() || (label.find(searchString) != std::string::npos));
+		btn->setVisible(match);
+		if (match)
+		{
+			if (Options::oxceFatFingerLinks)
+			{
+				int col = slot % 2;
+				int row = slot / 2;
+				btn->setX(_window->getX() + (col == 0 ? 12 : 129));
+				btn->setY(startY + row * 26);
+			}
+			else
+			{
+				btn->setX(_window->getX() + 18);
+				btn->setY(startY + slot * 13);
+			}
+			slot++;
+		}
+	}
+}
+
 void ExtendedGeoscapeLinksState::btnOkClick(Action *)
 {
 	_game->popState();

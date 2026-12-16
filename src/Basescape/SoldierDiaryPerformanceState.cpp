@@ -24,14 +24,17 @@
 #include "../Engine/LocalizedText.h"
 #include "../Engine/Options.h"
 #include "../Engine/SurfaceSet.h"
+#include "../Engine/Unicode.h"
 #include "../Interface/TextButton.h"
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
+#include "../Interface/TextEdit.h"
 #include "../Interface/TextList.h"
 #include "../Savegame/Base.h"
 #include "../Savegame/Soldier.h"
 #include "../Savegame/SoldierDiary.h"
 #include "../Mod/RuleCommendations.h"
+#include "../Mod/RuleSoldierBonus.h"
 #include "../Engine/Action.h"
 #include "../Ufopaedia/Ufopaedia.h"
 
@@ -73,6 +76,7 @@ SoldierDiaryPerformanceState::SoldierDiaryPerformanceState(Base *base, size_t so
 	_txtMedalName = new Text(120, 18, 16, 36);
 	_txtMedalLevel = new Text(120, 18, 186, 36);
 	_txtMedalInfo = new Text(280, 32, 20, 135);
+	_btnQuickSearch = new TextEdit(this, 64, 9, 216, 26);
 	_lstCommendations = new TextList(240, 80, 48, 52);
 	for (int i = 0; i != 10; ++i)
 	{
@@ -97,6 +101,7 @@ SoldierDiaryPerformanceState::SoldierDiaryPerformanceState(Base *base, size_t so
 	add(_txtMedalName, "text2", "soldierDiaryPerformance");
 	add(_txtMedalLevel, "text2", "soldierDiaryPerformance");
 	add(_txtMedalInfo, "text2", "soldierDiaryPerformance");
+	add(_btnQuickSearch, "button", "soldierDiaryPerformance");
 	add(_lstCommendations, "list", "soldierDiaryPerformance");
 	for (int i = 0; i != 10; ++i)
 	{
@@ -112,6 +117,11 @@ SoldierDiaryPerformanceState::SoldierDiaryPerformanceState(Base *base, size_t so
 	_btnOk->setText(tr("STR_OK"));
 	_btnOk->onMouseClick((ActionHandler)&SoldierDiaryPerformanceState::btnOkClick);
 	_btnOk->onKeyboardPress((ActionHandler)&SoldierDiaryPerformanceState::btnOkClick, Options::keyCancel);
+	_btnOk->onKeyboardRelease((ActionHandler)&SoldierDiaryPerformanceState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
+
+	_btnQuickSearch->setText("");
+	_btnQuickSearch->onEnter((ActionHandler)&SoldierDiaryPerformanceState::btnQuickSearchApply);
+	_btnQuickSearch->setVisible(Options::oxceQuickSearchButton);
 
 	_btnKills->setText(tr("STR_COMBAT"));
 	_btnKills->onMouseClick((ActionHandler)&SoldierDiaryPerformanceState::btnKillsToggle);
@@ -232,6 +242,10 @@ void SoldierDiaryPerformanceState::init()
 	_txtMedalLevel->setVisible(_display == DIARY_COMMENDATIONS);
 	_txtMedalInfo->setVisible(_display == DIARY_COMMENDATIONS);
 	_lstCommendations->setVisible(_display == DIARY_COMMENDATIONS);
+	if (_display != DIARY_COMMENDATIONS)
+	{
+		_btnQuickSearch->setVisible(false);
+	}
 	_btnCommendations->setVisible(!_game->getMod()->getCommendationsList().empty());
 
 	if (_list->empty())
@@ -325,17 +339,74 @@ void SoldierDiaryPerformanceState::init()
 	}
 	else if (_display == DIARY_COMMENDATIONS && !_game->getMod()->getCommendationsList().empty())
 	{
+		std::string searchString = _btnQuickSearch->getText();
+		Unicode::upperCase(searchString);
+
 		// pre-calc translations
 		for (auto* sc : *_soldier->getDiary()->getSoldierCommendations())
 		{
-			if (sc->getNoun() != "noNoun")
+			std::string tmp = (sc->getNoun() != "noNoun")
+				? tr(sc->getType()).arg(tr(sc->getNoun()))
+				: tr(sc->getType());
+
+			bool match = searchString.empty();
+			if (!match)
 			{
-				std::string tmp = tr(sc->getType()).arg(tr(sc->getNoun()));
-				_sortedCommendations.push_back(std::make_pair(tmp, sc));
+				RuleCommendations* commendation = sc->getRule();
+				std::string desc = (sc->getNoun() != "noNoun")
+					? tr(commendation->getDescription()).arg(tr(sc->getNoun()))
+					: tr(commendation->getDescription());
+
+				std::ostringstream blob;
+				blob << tmp << " " << sc->getType() << " " << desc << " " << tr(sc->getDecorationDescription());
+
+				const RuleSoldierBonus *bonusRule = commendation->getSoldierBonus(sc->getDecorationLevelInt());
+				if (bonusRule)
+				{
+					blob << " " << tr(bonusRule->getName()) << " " << bonusRule->getName();
+					const UnitStats *st = bonusRule->getStats();
+					if (st->tu != 0) blob << " " << tr("STR_TIME_UNITS") << " " << tr("STR_TIME_UNITS_ABBREVIATION");
+					if (st->stamina != 0) blob << " " << tr("STR_STAMINA") << " " << tr("STR_STAMINA_ABBREVIATION");
+					if (st->health != 0) blob << " " << tr("STR_HEALTH") << " " << tr("STR_HEALTH_ABBREVIATION");
+					if (st->bravery != 0) blob << " " << tr("STR_BRAVERY") << " " << tr("STR_BRAVERY_ABBREVIATION");
+					if (st->reactions != 0) blob << " " << tr("STR_REACTIONS") << " " << tr("STR_REACTIONS_ABBREVIATION");
+					if (st->firing != 0) blob << " " << tr("STR_FIRING_ACCURACY") << " " << tr("STR_FIRING_ACCURACY_ABBREVIATION");
+					if (st->throwing != 0) blob << " " << tr("STR_THROWING_ACCURACY") << " " << tr("STR_THROWING_ACCURACY_ABBREVIATION");
+					if (st->melee != 0) blob << " " << tr("STR_MELEE_ACCURACY") << " " << tr("STR_MELEE_ACCURACY_ABBREVIATION");
+					if (st->strength != 0) blob << " " << tr("STR_STRENGTH") << " " << tr("STR_STRENGTH_ABBREVIATION");
+					if (st->mana != 0) blob << " " << tr("STR_MANA_POOL") << " " << tr("STR_MANA_ABBREVIATION");
+					if (st->psiStrength != 0) blob << " " << tr("STR_PSIONIC_STRENGTH") << " " << tr("STR_PSIONIC_STRENGTH_ABBREVIATION");
+					if (st->psiSkill != 0) blob << " " << tr("STR_PSIONIC_SKILL") << " " << tr("STR_PSIONIC_SKILL_ABBREVIATION");
+
+					if (bonusRule->getFrontArmor() != 0) blob << " " << tr("STR_FRONT_ARMOR_UC");
+					if (bonusRule->getLeftSideArmor() != 0) blob << " " << tr("STR_LEFT_ARMOR_UC");
+					if (bonusRule->getRightSideArmor() != 0) blob << " " << tr("STR_RIGHT_ARMOR_UC");
+					if (bonusRule->getRearArmor() != 0) blob << " " << tr("STR_REAR_ARMOR_UC");
+				if (bonusRule->getUnderArmor() != 0) blob << " " << tr("STR_UNDER_ARMOR_UC");
+
+					if (bonusRule->getVisibilityAtDark() != 0) blob << " " << tr("visibilityAtDark");
+					if (bonusRule->getVisibilityAtDay() != 0) blob << " " << tr("visibilityAtDay");
+					if (bonusRule->getPsiVision() != 0) blob << " " << tr("psiVision");
+					if (bonusRule->getVisibilityThroughSmoke() != 0) blob << " " << tr("heatVision");
+					if (bonusRule->getVisibilityThroughFire() != 0) blob << " " << tr("visibilityThroughFire");
+
+					if (bonusRule->getTimeRecoveryRaw()->isModded()) blob << " " << tr("time") << " " << tr("STR_TIME_UNITS");
+					if (bonusRule->getEnergyRecoveryRaw()->isModded()) blob << " " << tr("energy") << " " << tr("STR_STAMINA");
+					if (bonusRule->getMoraleRecoveryRaw()->isModded()) blob << " " << tr("morale") << " " << tr("STR_MORALE");
+					if (bonusRule->getHealthRecoveryRaw()->isModded()) blob << " " << tr("health") << " " << tr("STR_HEALTH");
+					if (bonusRule->getStunRegenerationRaw()->isModded()) blob << " " << tr("stun");
+					if (bonusRule->getManaRecoveryRaw()->isModded()) blob << " " << tr("mana") << " " << tr("STR_MANA_POOL");
+				}
+
+				std::string upperBlob = blob.str();
+				Unicode::upperCase(upperBlob);
+				if (upperBlob.find(searchString) != std::string::npos)
+				{
+					match = true;
+				}
 			}
-			else
+			if (match)
 			{
-				std::string tmp = tr(sc->getType());
 				_sortedCommendations.push_back(std::make_pair(tmp, sc));
 			}
 		}
@@ -508,8 +579,31 @@ void SoldierDiaryPerformanceState::lstInfoMouseOut(Action *)
 /*
 *
 */
+void SoldierDiaryPerformanceState::btnQuickSearchToggle(Action *action)
+{
+	if (_display != DIARY_COMMENDATIONS) return;
+	if (_btnQuickSearch->getVisible())
+	{
+		_btnQuickSearch->setText("");
+		_btnQuickSearch->setVisible(false);
+		btnQuickSearchApply(action);
+	}
+	else
+	{
+		_btnQuickSearch->setVisible(true);
+		_btnQuickSearch->setFocus(true);
+	}
+}
+
+void SoldierDiaryPerformanceState::btnQuickSearchApply(Action *)
+{
+	_doNotReset = false;
+	init();
+}
+
 void SoldierDiaryPerformanceState::lstInfoMouseClick(Action *)
 {
+	if (_lstCommendations->getSelectedRow() >= _commendationsNames.size()) return;
 	_doNotReset = true;
 	Ufopaedia::openArticle(_game, _commendationsNames[_lstCommendations->getSelectedRow()]);
 }
