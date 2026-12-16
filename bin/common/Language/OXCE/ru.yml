@@ -89,6 +89,8 @@ ru:
   STR_MORE_DEPENDENCIES: "Более далекие зависимости..."
   STR_END_OF_SEARCH: "Поиск окончен."
   STR_FALLBACK_PRODUCTION: "РЕЗЕРВ"
+  STR_RESERVE_PRODUCTION: "РЕЗЕРВ"
+  STR_NOT_ENOUGH_RESOURCES_FOR_RESERVE: "Недостаточно ресурсов или средств для резервирования всего заказа ({0} ед.)!"
   STR_REFUND_PRODUCTION: "ВОЗВРАТ!"
   STR_HOURS_PER_UNIT: "ЧАСОВ НА ЕД.>{ALT}{0}"
   STR_PERSON_JOINING: "Присоединяется персонаж"
