@@ -44,9 +44,9 @@ GlobalTransfersState::GlobalTransfersState(bool openedFromBasescape) : _openedFr
 	_txtTitle = new Text(310, 17, 5, 8);
 	_txtTotalTransfers = new Text(150, 9, 8, 28);
 	_txtActiveBases = new Text(150, 9, 160, 28);
-	_txtItem = new Text(160, 9, 10, 48);
-	_txtQuantity = new Text(60, 9, 176, 48);
-	_txtTimeLeft = new Text(64, 9, 238, 48);
+	_txtItem = new Text(118, 9, 10, 48);
+	_txtQuantity = new Text(54, 9, 128, 48);
+	_txtTimeLeft = new Text(114, 9, 184, 48);
 	_lstTransfers = new TextList(288, 104, 8, 62);
 
 	// Set palette (reuse globalManufactureMenu interface definition)
@@ -83,7 +83,7 @@ GlobalTransfersState::GlobalTransfersState(bool openedFromBasescape) : _openedFr
 	_txtTimeLeft->setText(tr("STR_ARRIVAL_TIME_HOURS"));
 	_txtTimeLeft->setAlign(ALIGN_RIGHT);
 
-	_lstTransfers->setColumns(3, 166, 56, 64);
+	_lstTransfers->setColumns(3, 120, 56, 106);
 	_lstTransfers->setAlign(ALIGN_RIGHT);
 	_lstTransfers->setAlign(ALIGN_LEFT, 0);
 	_lstTransfers->setSelectable(true);
