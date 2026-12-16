@@ -406,6 +406,27 @@ void PurchaseState::init()
 {
 	State::init();
 
+	bool changed = false;
+	for (auto& row : _items)
+	{
+		if (row.type == TRANSFER_ITEM)
+		{
+			const RuleItem *rule = (const RuleItem*)row.rule;
+			int now = _base->getStorageItems()->getItem(rule);
+			if (row.qtySrc != now)
+			{
+				row.qtySrc = now;
+				changed = true;
+			}
+		}
+	}
+	if (changed)
+	{
+		size_t scrollPos = _lstItems->getScroll();
+		updateList();
+		_lstItems->scrollTo(scrollPos);
+	}
+
 	touchComponentsRefresh();
 }
 
@@ -1032,7 +1053,7 @@ void PurchaseState::lstItemsMousePress(Action *action)
 			{
 				if (_game->isCtrlPressed(true))
 				{
-					_game->pushState(new ItemLocationsState(rule));
+					_game->pushState(new ItemLocationsState(rule, SDLK_UNKNOWN, _base));
 				}
 				else
 				{
@@ -1092,7 +1113,7 @@ void PurchaseState::lstItemsHoldKey(Action *)
 		const RuleItem *rule = (RuleItem*)getRow().rule;
 		if (rule != 0)
 		{
-			_game->pushState(new ItemLocationsState(rule, Options::keyItemLocationsHold));
+			_game->pushState(new ItemLocationsState(rule, Options::keyItemLocationsHold, _base));
 		}
 	}
 }

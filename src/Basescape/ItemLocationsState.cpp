@@ -17,6 +17,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "ItemLocationsState.h"
+#include "TransferItemsState.h"
 #include "../Engine/Action.h"
 #include "../Engine/Game.h"
 #include "../Mod/RuleItem.h"
@@ -40,7 +41,7 @@ namespace OpenXcom
 /**
  * Initializes all the elements on the UI.
  */
-ItemLocationsState::ItemLocationsState(const RuleItem* selectedItem, SDLKey holdKey) : _holdKey(holdKey)
+ItemLocationsState::ItemLocationsState(const RuleItem* selectedItem, SDLKey holdKey, Base *targetBase) : _base(targetBase), _item(selectedItem), _holdKey(holdKey)
 {
 	_screen = false;
 
@@ -67,7 +68,7 @@ ItemLocationsState::ItemLocationsState(const RuleItem* selectedItem, SDLKey hold
 	setWindowBackground(_window, "itemLocations");
 
 	_txtTitle->setAlign(ALIGN_CENTER);
-	_txtTitle->setText(tr("STR_TOPIC").arg(tr(selectedItem->getType())));
+	_txtTitle->setText(tr("STR_TOPIC").arg(tr(_item->getType())));
 
 	_txtBase->setText(tr("STR_BASE"));
 	_txtQuantity->setText(tr("STR_QUANTITY_UC"));
@@ -80,22 +81,45 @@ ItemLocationsState::ItemLocationsState(const RuleItem* selectedItem, SDLKey hold
 	_lstLocations->setBackground(_window);
 	_lstLocations->setMargin(2);
 	_lstLocations->setSelectable(true);
+	_lstLocations->onMouseClick((ActionHandler)&ItemLocationsState::lstLocationsClick);
+
+	updateList();
+}
+
+void ItemLocationsState::updateList()
+{
+	_lstLocations->clearList();
+	_bases.clear();
 
 	for (auto* xbase : *_game->getSavedGame()->getBases())
 	{
-		std::ostringstream ssInBase, ssInTransfer;
-		ssInBase << xbase->getStorageItems()->getItem(selectedItem);
+		int stored = xbase->getStorageItems()->getItem(_item);
 		int total = 0;
 		for (auto* xtransfer : *xbase->getTransfers())
 		{
-			if (xtransfer->getType() == TRANSFER_ITEM && xtransfer->getItems() == selectedItem)
+			if (xtransfer->getType() == TRANSFER_ITEM && xtransfer->getItems() == _item)
 			{
 				total += xtransfer->getQuantity();
 			}
 		}
+		std::ostringstream ssInBase, ssInTransfer;
+		ssInBase << stored;
 		ssInTransfer << "+" << total;
+
 		_lstLocations->addRow(3, xbase->getName().c_str(), ssInBase.str().c_str(), ssInTransfer.str().c_str());
+		_bases.push_back(xbase);
+
+		if (_base && xbase != _base && stored > 0)
+		{
+			_lstLocations->setRowColor(_bases.size() - 1, _lstLocations->getSecondaryColor());
+		}
 	}
+}
+
+void ItemLocationsState::init()
+{
+	State::init();
+	updateList();
 }
 
 /**
@@ -107,6 +131,30 @@ void ItemLocationsState::think()
 	if (_holdKey != SDLK_UNKNOWN && !SDL_GetKeyState(NULL)[_holdKey])
 	{
 		_game->popState();
+	}
+}
+
+/**
+ * Opens the transfer screen from the clicked base to the active base.
+ */
+void ItemLocationsState::lstLocationsClick(Action *action)
+{
+	if (!_game->isLeftClick(action, true) || !_base)
+	{
+		return;
+	}
+	// Pin the window open once the player interacts with the list via mouse click
+	_holdKey = SDLK_UNKNOWN;
+
+	size_t sel = _lstLocations->getSelectedRow();
+	if (sel >= _bases.size())
+	{
+		return;
+	}
+	Base *selectedBase = _bases[sel];
+	if (selectedBase != _base && selectedBase->getStorageItems()->getItem(_item) > 0)
+	{
+		_game->pushState(new TransferItemsState(selectedBase, _base, nullptr, _item));
 	}
 }
 

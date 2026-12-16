@@ -18,6 +18,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../Engine/State.h"
+#include <vector>
 
 namespace OpenXcom
 {
@@ -26,6 +27,7 @@ class Window;
 class Text;
 class TextButton;
 class TextList;
+class Base;
 class RuleItem;
 class RuleSoldier;
 
@@ -35,20 +37,29 @@ class RuleSoldier;
 class ItemLocationsState : public State
 {
 private:
+	Base *_base;
+	const RuleItem *_item;
 	Window *_window;
 	Text *_txtTitle;
 	Text *_txtBase, *_txtQuantity;
 	TextList *_lstLocations;
 	TextButton *_btnOk;
 	SDLKey _holdKey;
+	std::vector<Base*> _bases;
+
+	void updateList();
 public:
 	/// Creates the ItemLocationsState state.
 	/// holdKey: if set, the window closes as soon as this key is released.
-	ItemLocationsState(const RuleItem* selectedItem, SDLKey holdKey = SDLK_UNKNOWN);
+	ItemLocationsState(const RuleItem* selectedItem, SDLKey holdKey = SDLK_UNKNOWN, Base *targetBase = nullptr);
 	/// Cleans up the ItemLocationsState state
 	~ItemLocationsState() = default;
+	/// Updates the list when returning from transfer screen.
+	void init() override;
 	/// Closes the window when the hold-key is released.
 	void think() override;
+	/// Handler for clicking a base row to transfer items.
+	void lstLocationsClick(Action* action);
 	/// Handler for clicking the OK button.
 	void btnOkClick(Action* action);
 };

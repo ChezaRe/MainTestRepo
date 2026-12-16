@@ -1150,7 +1150,7 @@ void SellState::lstItemsMousePress(Action *action)
 					}
 					else
 					{
-						_game->pushState(new ItemLocationsState(rule));
+						_game->pushState(new ItemLocationsState(rule, SDLK_UNKNOWN, _debriefingState ? nullptr : _base));
 					}
 				}
 				else
@@ -1223,7 +1223,7 @@ void SellState::lstItemsHoldKey(Action *)
 		const RuleItem *rule = (RuleItem*)getRow().rule;
 		if (rule != 0)
 		{
-			_game->pushState(new ItemLocationsState(rule, Options::keyItemLocationsHold));
+			_game->pushState(new ItemLocationsState(rule, Options::keyItemLocationsHold, _debriefingState ? nullptr : _base));
 		}
 	}
 }
