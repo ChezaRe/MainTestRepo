@@ -95,6 +95,7 @@ ManufactureState::ManufactureState(Base *base) : _base(base)
 	_btnOk->setText(tr("STR_OK"));
 	_btnOk->onMouseClick((ActionHandler)&ManufactureState::btnOkClick);
 	_btnOk->onKeyboardPress((ActionHandler)&ManufactureState::btnOkClick, Options::keyCancel);
+	_btnOk->onKeyboardPress((ActionHandler)&ManufactureState::handleKeyPress);
 
 	_txtTitle->setBig();
 	_txtTitle->setAlign(ALIGN_CENTER);
@@ -186,6 +187,14 @@ void ManufactureState::btnNewProductionClick(Action *)
  */
 void ManufactureState::fillProductionList(size_t scrl)
 {
+	if (_base && _game->getSavedGame()->getBases()->size() > 1)
+	{
+		_txtTitle->setText(std::string(tr("STR_CURRENT_PRODUCTION").c_str()) + " (" + _base->getName() + ")");
+	}
+	else
+	{
+		_txtTitle->setText(tr("STR_CURRENT_PRODUCTION"));
+	}
 	_lstManufacture->clearList();
 	for (const auto* prod : _base->getProductions())
 	{
@@ -300,6 +309,44 @@ void ManufactureState::lstManufactureMousePress(Action *action)
 			selectedProject->setAssignedEngineers(selectedProject->getAssignedEngineers() - change);
 			_base->setEngineers(_base->getEngineers() + change);
 			fillProductionList(_lstManufacture->getScroll());
+		}
+	}
+}
+
+
+/**
+ * Switches the active base when pressing base selection keys (1-8).
+ * @param action Pointer to an action.
+ */
+void ManufactureState::handleKeyPress(Action *action)
+{
+	if (action->getDetails()->type == SDL_KEYDOWN)
+	{
+		SDLKey baseKeys[] = {
+			Options::keyBaseSelect1,
+			Options::keyBaseSelect2,
+			Options::keyBaseSelect3,
+			Options::keyBaseSelect4,
+			Options::keyBaseSelect5,
+			Options::keyBaseSelect6,
+			Options::keyBaseSelect7,
+			Options::keyBaseSelect8
+		};
+		int key = action->getDetails()->key.keysym.sym;
+		auto* bases = _game->getSavedGame()->getBases();
+		size_t limit = std::min(bases->size(), (size_t)8);
+		for (size_t i = 0; i < limit; ++i)
+		{
+			if (key == baseKeys[i])
+			{
+				Base *newBase = bases->at(i);
+				if (newBase != _base)
+				{
+					_base = newBase;
+					fillProductionList(0);
+				}
+				break;
+			}
 		}
 	}
 }

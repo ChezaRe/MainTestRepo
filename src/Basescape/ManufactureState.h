@@ -58,6 +58,8 @@ public:
 	void btnNewProductionClick(Action * action);
 	/// Fills the list of base productions.
 	void fillProductionList(size_t scrl);
+	/// Handler for switching bases via number keys.
+	void handleKeyPress(Action *action);
 };
 
 }

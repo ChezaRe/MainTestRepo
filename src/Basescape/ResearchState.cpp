@@ -28,6 +28,7 @@
 #include "../Interface/Text.h"
 #include "../Interface/TextList.h"
 #include "../Savegame/Base.h"
+#include "../Savegame/SavedGame.h"
 #include "NewResearchListState.h"
 #include "GlobalResearchState.h"
 #include "../Savegame/ResearchProject.h"
@@ -87,6 +88,7 @@ ResearchState::ResearchState(Base *base) : _base(base)
 	_btnOk->setText(tr("STR_OK"));
 	_btnOk->onMouseClick((ActionHandler)&ResearchState::btnOkClick);
 	_btnOk->onKeyboardPress((ActionHandler)&ResearchState::btnOkClick, Options::keyCancel);
+	_btnOk->onKeyboardPress((ActionHandler)&ResearchState::handleKeyPress);
 
 	_txtTitle->setBig();
 	_txtTitle->setAlign(ALIGN_CENTER);
@@ -257,6 +259,14 @@ void ResearchState::init()
  */
 void ResearchState::fillProjectList(size_t scrl)
 {
+	if (_base && _game->getSavedGame()->getBases()->size() > 1)
+	{
+		_txtTitle->setText(std::string(tr("STR_CURRENT_RESEARCH").c_str()) + " (" + _base->getName() + ")");
+	}
+	else
+	{
+		_txtTitle->setText(tr("STR_CURRENT_RESEARCH"));
+	}
 	_lstResearch->clearList();
 
 	for (const auto* proj : _base->getResearch())
@@ -422,6 +432,44 @@ void ResearchState::moveTopicDown(Action* action, unsigned int row, bool max)
 		}
 	}
 	fillProjectList(_lstResearch->getScroll());
+}
+
+
+/**
+ * Switches the active base when pressing base selection keys (1-8).
+ * @param action Pointer to an action.
+ */
+void ResearchState::handleKeyPress(Action *action)
+{
+	if (action->getDetails()->type == SDL_KEYDOWN)
+	{
+		SDLKey baseKeys[] = {
+			Options::keyBaseSelect1,
+			Options::keyBaseSelect2,
+			Options::keyBaseSelect3,
+			Options::keyBaseSelect4,
+			Options::keyBaseSelect5,
+			Options::keyBaseSelect6,
+			Options::keyBaseSelect7,
+			Options::keyBaseSelect8
+		};
+		int key = action->getDetails()->key.keysym.sym;
+		auto* bases = _game->getSavedGame()->getBases();
+		size_t limit = std::min(bases->size(), (size_t)8);
+		for (size_t i = 0; i < limit; ++i)
+		{
+			if (key == baseKeys[i])
+			{
+				Base *newBase = bases->at(i);
+				if (newBase != _base)
+				{
+					_base = newBase;
+					fillProjectList(0);
+				}
+				break;
+			}
+		}
+	}
 }
 
 }

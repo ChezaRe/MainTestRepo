@@ -259,6 +259,8 @@ sk:
   STR_NEWSEEDONLOAD_DESC: "Opakované načítavanie uloženej hry môže viesť k odlišným výsledkom, pretože sa resetuje generátor náhodných čísel. Nevzťahuje sa na režim Ironman."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Zmena hodnôt pomocou kolieska myši"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Umožňuje meniť hodnoty kolieskom myši o zvolený krok."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Vylepšená grafika vojakov"
   STR_BATTLEHAIRBLEACH_DESC: "Mení sprity vojakov na bojovej mape tak, aby zodpovedali ich vzhľadu v inventári."
   STR_DRAGSCROLLINVERT: "Invertované posúvanie ťahaním"

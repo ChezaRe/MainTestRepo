@@ -259,6 +259,8 @@ es-ES:
   STR_NEWSEEDONLOAD_DESC: "Cargar un juego reseteará el generador de números aleatorios, por lo que realizar la misma acción puede conducir a resultados diferentes. No afecta al modo Ironman."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Cambia valores con la rueda del ratón"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Te permite usar la rueda del ratón para incrementar/disminuir valores por esta cantidad"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Sprites de soldados mejorados"
   STR_BATTLEHAIRBLEACH_DESC: "Cambia los sprites de los soldados en la Battlescape para ajustarse al aspecto que tienen en la pantalla de inventario."
   STR_DRAGSCROLLINVERT: "Invertir arrastrar-desplazar"

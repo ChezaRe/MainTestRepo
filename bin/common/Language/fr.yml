@@ -259,6 +259,8 @@ fr:
   STR_NEWSEEDONLOAD_DESC: "Vous réinitialisez le générateur d'événements en chargeant une sauvegarde. Une action identique sera donc susceptible d'aboutir à un résultat différent. N'affecte pas le mode Ironman."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Modifier les valeurs avec la molette souris"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Permet d'utiliser la molette de la souris pour augmenter ou diminuer les quantités."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Sprites des soldats améliorés"
   STR_BATTLEHAIRBLEACH_DESC: "Modification des sprites du soldat en mode Tactique pour les assortir au menu inventaire."
   STR_DRAGSCROLLINVERT: "Inverse le défilement"

@@ -115,6 +115,7 @@ NewManufactureListState::NewManufactureListState(Base *base, CannotReequipState 
 	_btnOk->onMouseClick((ActionHandler)&NewManufactureListState::btnOkClick);
 	_btnOk->onKeyboardPress((ActionHandler)&NewManufactureListState::btnOkClick, Options::keyCancel);
 	_btnOk->onKeyboardPress((ActionHandler)&NewManufactureListState::btnMarkAllAsSeenClick, Options::keyMarkAllAsSeen);
+	_btnOk->onKeyboardPress((ActionHandler)&NewManufactureListState::handleKeyPress);
 
 	_btnShowOnlyNew->setText(tr("STR_SHOW_ONLY_NEW"));
 	_btnShowOnlyNew->onMouseClick((ActionHandler)&NewManufactureListState::btnShowOnlyNewClick);
@@ -383,6 +384,15 @@ void NewManufactureListState::btnMarkAllAsSeenClick(Action *)
  */
 void NewManufactureListState::fillProductionList(bool refreshCategories)
 {
+	if (_base && (_parent || _game->getSavedGame()->getBases()->size() > 1))
+	{
+		_txtTitle->setText(std::string(tr("STR_PRODUCTION_ITEMS").c_str()) + " (" + _base->getName() + ")");
+	}
+	else
+	{
+		_txtTitle->setText(tr("STR_PRODUCTION_ITEMS"));
+	}
+
 	std::string searchString = _btnQuickSearch->getText();
 	Unicode::upperCase(searchString);
 
@@ -568,6 +578,48 @@ void NewManufactureListState::fillProductionList(bool refreshCategories)
 
 		_cbxCategory->setOptions(_catStrings, true);
 		_cbxCategory->onChange((ActionHandler)&NewManufactureListState::cbxCategoryChange);
+	}
+}
+
+
+/**
+ * Switches the active base when pressing base selection keys (1-8).
+ * @param action A pointer to an Action.
+ */
+void NewManufactureListState::handleKeyPress(Action *action)
+{
+	if (_btnQuickSearch->isFocused())
+	{
+		return;
+	}
+	if (action->getDetails()->type == SDL_KEYDOWN)
+	{
+		SDLKey baseKeys[] = {
+			Options::keyBaseSelect1,
+			Options::keyBaseSelect2,
+			Options::keyBaseSelect3,
+			Options::keyBaseSelect4,
+			Options::keyBaseSelect5,
+			Options::keyBaseSelect6,
+			Options::keyBaseSelect7,
+			Options::keyBaseSelect8
+		};
+		int key = action->getDetails()->key.keysym.sym;
+		auto* bases = _game->getSavedGame()->getBases();
+		size_t limit = std::min(bases->size(), (size_t)8);
+		for (size_t i = 0; i < limit; ++i)
+		{
+			if (key == baseKeys[i])
+			{
+				Base *newBase = bases->at(i);
+				if (newBase != _base)
+				{
+					_base = newBase;
+					fillProductionList(false);
+				}
+				break;
+			}
+		}
 	}
 }
 

@@ -2910,10 +2910,11 @@ inline void BattlescapeState::handle(Action *action)
 							ss << "\n";
 							for (int i = 0; i < BODYPART_MAX; ++i)
 							{
-								if (bu->getFatalWound((UnitBodyPart)i))
+								if (int woundCount = bu->getFatalWound((UnitBodyPart)i))
 								{
 									ss << "\n";
 									ss << _game->getLanguage()->getString(PARTS_STRING[i]);
+									ss << " (x" << woundCount << ")";
 								}
 							}
 							_game->pushState(new InfoboxState(ss.str()));

@@ -253,6 +253,8 @@ zh-CN:
   STR_NEWSEEDONLOAD_DESC: "读取游戏存档时将重置随机数种子，这样同一个动作将有不同的结果。不适用于铁人模式。"
   STR_CHANGEVALUEBYMOUSEWHEEL: "使用鼠标滚轮来改变值"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "允许你使用鼠标滚轮来增减数值。"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "士兵图像效果增强"
   STR_BATTLEHAIRBLEACH_DESC: "改变战场上士兵的图像效果，与其所持物品相契合。"
   STR_DRAGSCROLLINVERT: "反转拖动卷屏方向"

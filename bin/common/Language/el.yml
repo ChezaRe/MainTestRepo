@@ -259,6 +259,8 @@ el:
   STR_NEWSEEDONLOAD_DESC: "Η φόρτωση ενός παιχνιδιού θα επαναφέρει τη σειρά τυχαίων αριθμών, επομένως η ίδια ενέργεια μπορεί να αποφέρει διαφορετικά αποτελέσματα. Δεν ισχύει για τη λειτουργία Ironman."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Αλλαγή τιμών με τροχό του ποντικιού"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Σας επιτρέπει να χρησιμοποιήσετε τον τροχό του ποντικιού για να αυξήσετε/μειώσετε τις τιμές κατά αυτό το ποσό."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Βελτιωμένα γραφικά στρατιωτών"
   STR_BATTLEHAIRBLEACH_DESC: "Αλλάζει τα sprites του στρατιώτη Battlescape για να ταιριάζουν με την εμφάνιση αποθέματός τους."
   STR_DRAGSCROLLINVERT: "Αντιστροφή κύλισης με σύρσιμο"

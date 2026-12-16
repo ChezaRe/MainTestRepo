@@ -259,6 +259,8 @@ uk:
   STR_NEWSEEDONLOAD_DESC: "Завантаження гри буде скидати посів генератора випадкових чисел, тому та сама дія може мати інші результати. Не стосується Режиму Залізної Людини."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Змінювати значення за допом. колеса миші"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Дозволяє використовувати колесо миші для збільшення/зменшення значень на вказану величину."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Покращені спрайти бійців"
   STR_BATTLEHAIRBLEACH_DESC: "Змінює спрайти солдатів в Режимі Тактичного Бою, щоб відповідати їх вигляду в інвентарі."
   STR_DRAGSCROLLINVERT: "Інвертувати прокрутку перетягуванням"

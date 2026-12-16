@@ -259,6 +259,8 @@ it:
   STR_NEWSEEDONLOAD_DESC: "Caricando una partita si genereranno nuovi numeri casuali, quindi la stessa azione può produrre risultati diversi. Non si applica alla modalità Ironman."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Cambia i valori con la rotella del mouse"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Permette di usare la rotella del mouse per aumentare/diminuire i valori di questa quantità."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Aspetto grafico dei soldati migliorato"
   STR_BATTLEHAIRBLEACH_DESC: "Cambia l'aspetto dei soldati sul Battlescape per farlo coincidere con l'aspetto del loro inventario."
   STR_DRAGSCROLLINVERT: "Inverti lo scorrimento per trascinamento"

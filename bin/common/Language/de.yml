@@ -259,6 +259,8 @@ de:
   STR_NEWSEEDONLOAD_DESC: "Wenn ein Spielstand geladen wird, wird der Zufallsgenerator zurückgesetzt, sodass dieselbe Aktion zu verschiedenen Ergebnissen führen kann. Dies betrifft nicht den Ironman-Modus."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Werte durch Drehen am Maus-Rad verändern"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Einstellbare Werte können um den angegebenen Betrag mithilfe des Mausrads geändert werden."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Verbesserte Soldaten-Darstellung"
   STR_BATTLEHAIRBLEACH_DESC: "Darstellung der Soldaten in der Gefechtskarte entspricht dem Aussehen im Inventar-Bildschirm."
   STR_DRAGSCROLLINVERT: "Bildschirm-Verschieben invertieren"

@@ -259,6 +259,8 @@ nl:
   STR_NEWSEEDONLOAD_DESC: "Een spel laden zal de random-nummer seed resetten, zodat de zelfde genomen actie een ander resultaat kan hebben. Niet van toepassing op Ijzerman mode."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Wijzig waarden met muiswiel"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Staat toe de muiswiel te gebruiken om met deze waarden te verhogen/verlagen."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Verbeterde soldaatsprites"
   STR_BATTLEHAIRBLEACH_DESC: "Verandert soldaat Battlescape plaatjes aan bijpassende inventaris uitstraling."
   STR_DRAGSCROLLINVERT: "Omgekeerd sleep scrollen"

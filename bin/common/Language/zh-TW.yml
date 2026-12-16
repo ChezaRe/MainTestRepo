@@ -259,6 +259,8 @@ zh-TW:
   STR_NEWSEEDONLOAD_DESC: "讀取遊戲會重製隨機種子，所以同樣的動作會產生不同的結果。不適用於鐵人模式。"
   STR_CHANGEVALUEBYMOUSEWHEEL: "用滑鼠滾輪改變數量"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "允許您透過滑鼠滾輪增減此額度的數量。"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "強化的士兵外觀"
   STR_BATTLEHAIRBLEACH_DESC: "改變戰鬥畫面中的外觀以符合裝備。"
   STR_DRAGSCROLLINVERT: "反向拖曳捲動"

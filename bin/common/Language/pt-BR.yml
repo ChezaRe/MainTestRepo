@@ -259,6 +259,8 @@ pt-BR:
   STR_NEWSEEDONLOAD_DESC: "Recalcular os números aleatórios utilizados para determinar eventos ou ações sempre que o jogo é recarregado, produzindo resultados diferentes. Opção inválida no modo \"Homem de Ferro\"."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Alterar os valores com a roda do mouse"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Permite que você use a roda do mouse para aumentar/diminuir os valores nesta quantidade."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Gráficos aprimorados dos soldados"
   STR_BATTLEHAIRBLEACH_DESC: "Esta opção atribuí as características físicas presentes no retrato individual de cada soldado (tom de pele, cor do cabelo, etc.) às respectivas animações na Tela de Combate."
   STR_DRAGSCROLLINVERT: "Inverter arrastar para rolar a tela"

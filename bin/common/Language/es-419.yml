@@ -259,6 +259,8 @@ es-419:
   STR_NEWSEEDONLOAD_DESC: "La carga de un juego restablecerá la base de números aleatorios, por lo que tomar la misma acción puede dar resultados diferentes. No afecta el modo Ironman."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Cambiar los valores con la rueda del ratón"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Permite usar la rueda del ratón para aumentar / disminuir los valores indicados."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Sprites de soldado mejorados"
   STR_BATTLEHAIRBLEACH_DESC: "Cambia las sprites de los soldados  en batalla para que coincida con su aspecto de inventario."
   STR_DRAGSCROLLINVERT: "Inventir desplazamiento arrastrado"

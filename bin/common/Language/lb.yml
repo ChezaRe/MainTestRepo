@@ -259,6 +259,8 @@ lb:
   STR_NEWSEEDONLOAD_DESC: "Wann e Spill geluede gëtt, gëtt den Zoufallsgenerator zréckgesat, sou dass eng selwëscht Actioun verschiddenen Resultater kann hunn. Gëllt net fir Ironman-Modus."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Werter mam Mausrad änneren"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Erlabt engem mam Mausrad Wäerter em dëse Montant ze änneren."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Erweidert Zaldote-Sprites"
   STR_BATTLEHAIRBLEACH_DESC: "Änndert Zaldote Battlescape Sprites, dass se passend zum Inventarlook ausgesin."
   STR_DRAGSCROLLINVERT: "Invertéiert Zéi-Scrollen"

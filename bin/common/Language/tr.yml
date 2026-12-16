@@ -259,6 +259,8 @@ tr:
   STR_NEWSEEDONLOAD_DESC: "Kayıtlı bir oyun yüklendiğinde rastgele sayı üreteci sıfırlanır, böylece aynı hareket farklı sonuçlar üretebilir. Demiradam modunda geçerli değildir."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Değerleri fare tekeriyle değiştir"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Sayısal değerleri fare tekeriyle bu adım sayısı kadar arttırıp azaltmaya imkan sağlar."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Gelişmiş asker figürleri"
   STR_BATTLEHAIRBLEACH_DESC: "Ermeydanı'ndaki asker figürleri, envanter görünümlerine benzer biçimde görüntülenir."
   STR_DRAGSCROLLINVERT: "Tersine sürükleyerek kaydır"

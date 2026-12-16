@@ -259,6 +259,8 @@ sv:
   STR_NEWSEEDONLOAD_DESC: "När ett spel läses in slumpas nummergeneratorns värde för handlingar, så samma handling kan få olika utgångar varje gång samma sparning laddas om. Inte tillämpligt på Ironman-läget."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Ändra värden med mushjulet"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Tillåter dig att ändra värden med mushjulet med denna mängd för varje dragning."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Förbättrade soldatmodeller"
   STR_BATTLEHAIRBLEACH_DESC: "Ändrar soldaternas stridsvymodeller för att matcha deras utseende i inventariet."
   STR_DRAGSCROLLINVERT: "Inverterad drag-rullning."

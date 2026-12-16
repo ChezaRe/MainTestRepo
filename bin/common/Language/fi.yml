@@ -259,6 +259,8 @@ fi:
   STR_NEWSEEDONLOAD_DESC: "Pelin lataaminen asettaa satunnaislukugeneraattorin siemenluvun uudelleen, joten saman toiminnon tekeminen voi tuottaa eri lopputuloksia. Ei koske Ironman-tilaa."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Säädä arvoja hiiren rullapainikkeella"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Sallii hiiren rullapainikkeen käytön vähentämään/kasvattamaan arvoja tämän määrän verran."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Parannellut sotilaiden spritet"
   STR_BATTLEHAIRBLEACH_DESC: "Muuttaa sotilaiden taistelukentän sprite-grafiikat vastaamaan niiden ulkonäköä varustenäkymässä."
   STR_DRAGSCROLLINVERT: "Käännä vetovierityssuunta"

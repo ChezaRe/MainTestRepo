@@ -61,6 +61,8 @@ public:
 	NewResearchListState(Base *base, bool sortByCost);
 	/// Handler for clicking the OK button.
 	void btnOKClick(Action *action);
+	/// Handler for switching bases via number keys.
+	void handleKeyPress(Action *action);
 	/// Handlers for Quick Search.
 	void btnQuickSearchToggle(Action *action);
 	void btnQuickSearchApply(Action *action);

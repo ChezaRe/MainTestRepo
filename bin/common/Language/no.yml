@@ -236,6 +236,8 @@
   STR_INCLUDE_PRIMESTATE_IN_SAVED_LAYOUT: "Beholde avsikrede granater"
   STR_CHANGEVALUEBYMOUSEWHEEL: "Endre verdier med mushjulet"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Gjør det mulig å benytte mushjulet til øke/redusere verdier med dette antallet."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_DRAGSCROLLINVERT: "Omvendt slepe-skrolling"
   STR_BATTLESCAPE_SCALE: "Slagmark Skala"
   STR_GEOSCAPE_SCALE: "Jordklode Skala"

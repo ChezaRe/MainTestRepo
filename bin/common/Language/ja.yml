@@ -259,6 +259,8 @@ ja:
   STR_NEWSEEDONLOAD_DESC: "ゲームをロードする度に乱数シードをリセットしてスカミングを可能にする{NEWLINE}※鉄人モードでは適用されません"
   STR_CHANGEVALUEBYMOUSEWHEEL: "マウスホイールによる量の変更"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "マウスホイールで指定量の増減を可能にする"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "兵士の外観表示の強化"
   STR_BATTLEHAIRBLEACH_DESC: "装備に合わせて兵士の外観を変更する"
   STR_DRAGSCROLLINVERT: "ドラッグ＆スクロールを反転"

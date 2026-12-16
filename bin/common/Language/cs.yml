@@ -259,6 +259,8 @@ cs:
   STR_NEWSEEDONLOAD_DESC: "Načtení hry nastaví nové počáteční číslo generátoru náhodných čísel, takže opakování stejné akce může vést k jinému výsledku. Neplatí pro režim Ironman."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Změna hodnot pomocí kolečka myši"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Umožní používat kolečko myši ke zvyšování/snižování hodnot."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Rozšířený vzhled vojáků"
   STR_BATTLEHAIRBLEACH_DESC: "Mění vzhled vojáků tak, aby se shodoval s jejich vzhledem v menu inventáře."
   STR_DRAGSCROLLINVERT: "Invertovat posouvání tahem"

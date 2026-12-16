@@ -255,6 +255,8 @@ fr-CA:
   STR_NEWSEEDONLOAD_DESC: "Charger une partie va réinitialiser le seed de nombre aléatoire, alors effectuer la même action peut donner des résultats différents. Ne s'applique pas au mode Ironman."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Changer les valeurs avec la molette"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Vous permet d'utiliser la molette de la souris pour augmenter/diminuer les valeurs par cette quantité."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Améliorer les sprites des soldats"
   STR_BATTLEHAIRBLEACH_DESC: "Change les sprites des soldats du Battlescape afin qu'ils correspondent à leur inventaire."
   STR_DRAGSCROLLINVERT: "Inverser le cliquer-défiler"

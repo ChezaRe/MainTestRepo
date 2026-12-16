@@ -258,6 +258,8 @@ et:
   STR_NEWSEEDONLOAD_DESC: "Mängu taastamine muudab juhuslikkuse muutujat, seega sama tegevuse kordamine võib anda teistsuguse tulemuse. Ei kehti IRONMAN taseme kohta."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Muuda hiire rattaga väärtusi"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Lubab hiire rattaga suurendada/vähendada väärtusi."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Täiustatud sõdurite spraidid"
   STR_BATTLEHAIRBLEACH_DESC: "Muudab lahingumaastikul kuvatavad sõdurite spraidid vastavaks varustuse leheküljel kuvatavateks"
   STR_DRAGSCROLLINVERT: "Muuda drag-scrollimist"

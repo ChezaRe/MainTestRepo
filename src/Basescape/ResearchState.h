@@ -57,6 +57,8 @@ public:
 	void onCurrentGlobalResearchClick(Action *action);
 	/// Fills the ResearchProject list with Base ResearchProjects.
 	void fillProjectList(size_t scrl);
+	/// Handler for switching bases via number keys.
+	void handleKeyPress(Action *action);
 	/// Updates the research list.
 	void init() override;
 

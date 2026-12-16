@@ -259,6 +259,8 @@ ro:
   STR_NEWSEEDONLOAD_DESC: "Încărcarea unui joc va reseta rezultatele, prin urmare realizarea aceleiași mutări poate avea alte consecințe. Nu se aplică în modul Ironman."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Modificare valori cu rotița mouse-ului"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Permite folosirea rotiței mouse-ului pentru a crește/scădea cantitățile."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Îmbunătățire înfățișare soldați"
   STR_BATTLEHAIRBLEACH_DESC: "Modifică înfățișarea soldaților de pe Câmpul de Luptă pentru a fi asemenea celei din ecranul de inventar."
   STR_DRAGSCROLLINVERT: "Direcție glisare inversată"

@@ -259,6 +259,8 @@ hu:
   STR_NEWSEEDONLOAD_DESC: "Egy játék betöltése átállítja a találomszám-generátort (random seed), így ugyanazon művelet mindig mást eredményezhet. Vasember módra nem vonatkozik."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Értékváltoztatás az egérgörgővel"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Lehetővé teszi, hogy az egérgörgőt használd egyes értékek növelésére/csökkentésére, a beállított mennyiséggel."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Fejlettebb képek a katonákról"
   STR_BATTLEHAIRBLEACH_DESC: "Megváltoztatja a csatamezőn a katonák képeit, hogy egyezzenek a felszerelési kinézetükkel."
   STR_DRAGSCROLLINVERT: "Fordított vonszoló-görgetés"

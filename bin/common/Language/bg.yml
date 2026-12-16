@@ -258,6 +258,8 @@ bg:
   STR_NEWSEEDONLOAD_DESC: "Зареждането на игра ще генерира нови случайни числа, така че извършването на едно и също действие може да има различен резултат. Не работи в Железния режим."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Промяна на стойности с колелцето на мишката"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Позволява използването на колелцето на мишката за увеличаване/намаляване на стойности с това число."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Подобряване на фигурите на войниците"
   STR_BATTLEHAIRBLEACH_DESC: "Променя изображенията на войниците на Бойната карта да съвпадат с показаното на инвернтарния екран."
   STR_DRAGSCROLLINVERT: "Обръщане на местенето с влачене"

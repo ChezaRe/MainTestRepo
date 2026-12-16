@@ -91,6 +91,7 @@ NewResearchListState::NewResearchListState(Base *base, bool sortByCost) : _base(
 	_btnOK->onMouseClick((ActionHandler)&NewResearchListState::btnOKClick);
 	_btnOK->onKeyboardPress((ActionHandler)&NewResearchListState::btnOKClick, Options::keyCancel);
 	_btnOK->onKeyboardPress((ActionHandler)&NewResearchListState::btnMarkAllAsSeenClick, Options::keyMarkAllAsSeen);
+	_btnOK->onKeyboardPress((ActionHandler)&NewResearchListState::handleKeyPress);
 
 	_isSortingEnabled = _game->getMod()->getEnableNewResearchSorting();
 	if (_isSortingEnabled)
@@ -297,6 +298,15 @@ void NewResearchListState::btnMarkAllAsSeenClick(Action *)
  */
 void NewResearchListState::fillProjectList(bool markAllAsSeen)
 {
+	if (_base && _game->getSavedGame()->getBases()->size() > 1)
+	{
+		_txtTitle->setText(std::string(tr("STR_NEW_RESEARCH_PROJECTS").c_str()) + " (" + _base->getName() + ")");
+	}
+	else
+	{
+		_txtTitle->setText(tr("STR_NEW_RESEARCH_PROJECTS"));
+	}
+
 	std::string searchString = _btnQuickSearch->getText();
 	Unicode::upperCase(searchString);
 
@@ -415,6 +425,48 @@ void NewResearchListState::fillProjectList(bool markAllAsSeen)
 	{
 		_lstResearch->scrollTo(_lstScroll);
 		_lstScroll = 0;
+	}
+}
+
+
+/**
+ * Switches the active base when pressing base selection keys (1-8).
+ * @param action Pointer to an action.
+ */
+void NewResearchListState::handleKeyPress(Action *action)
+{
+	if (_btnQuickSearch->isFocused())
+	{
+		return;
+	}
+	if (action->getDetails()->type == SDL_KEYDOWN)
+	{
+		SDLKey baseKeys[] = {
+			Options::keyBaseSelect1,
+			Options::keyBaseSelect2,
+			Options::keyBaseSelect3,
+			Options::keyBaseSelect4,
+			Options::keyBaseSelect5,
+			Options::keyBaseSelect6,
+			Options::keyBaseSelect7,
+			Options::keyBaseSelect8
+		};
+		int key = action->getDetails()->key.keysym.sym;
+		auto* bases = _game->getSavedGame()->getBases();
+		size_t limit = std::min(bases->size(), (size_t)8);
+		for (size_t i = 0; i < limit; ++i)
+		{
+			if (key == baseKeys[i])
+			{
+				Base *newBase = bases->at(i);
+				if (newBase != _base)
+				{
+					_base = newBase;
+					fillProjectList(false);
+				}
+				break;
+			}
+		}
 	}
 }
 

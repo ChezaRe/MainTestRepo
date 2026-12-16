@@ -259,6 +259,8 @@ pl:
   STR_NEWSEEDONLOAD_DESC: "Wczytanie gry spowoduje ponowne ustawienie źródła liczb losowych, tak więc podjęcie tej samej akcji może przynieść inne rezultaty. Nie dotyczy trybu 'Człowiek z żelaza'."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Umożliwiaj zmianę wartości rolką myszy"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Zezwala na użycie rolki myszy, by zwiększyć/zmniejszyć wartość kwoty."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Ulepszone grafiki żołnierzy/akwanautów"
   STR_BATTLEHAIRBLEACH_DESC: "Zmienia grafiki zołnierza/akwanauty na ekranie bitwy tak, by pasowały do jego wyglądu wyposażenia"
   STR_DRAGSCROLLINVERT: "Odwrócenie przewijania przeciąganego"

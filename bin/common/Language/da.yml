@@ -258,6 +258,8 @@ da:
   STR_NEWSEEDONLOAD_DESC: "Indlæsning af et spil vil nulstille den vilkårlige taloprettelse, så den samme handling kan give forskellige resultater. Bruges ikke ved jernmand."
   STR_CHANGEVALUEBYMOUSEWHEEL: "Skift værdierne med musehjulet"
   STR_CHANGEVALUEBYMOUSEWHEEL_DESC: "Tillader dig at bruge musehjulet til at øge/reducere værdier med denne værdi."
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL: "Change values with mouse wheel (Ctrl)"
+  STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL_DESC: "Allows you to use the mouse wheel (with ctrl held) to increase/decrease values by this amount."
   STR_BATTLEHAIRBLEACH: "Forbedret soldattegning"
   STR_BATTLEHAIRBLEACH_DESC: "Ændrer soldaternes kampscene-tegning så den matcher udseendet af deres udstyrsoverblik."
   STR_DRAGSCROLLINVERT: "Omvendt træk-rulning"
