@@ -38,7 +38,7 @@
 namespace OpenXcom
 {
 Production::Production(const RuleManufacture * rules, int amount) :
-	_rules(rules), _amount(amount), _infinite(false), _timeSpent(0), _engineers(0), _sell(false), _isFallback(false)
+	_rules(rules), _amount(amount), _infinite(false), _timeSpent(0), _engineers(0), _sell(false), _isFallback(false), _isReserved(false), _reservedUnits(0)
 {
 }
 
@@ -324,10 +324,17 @@ productionProgress_e Production::step(Base * b, SavedGame * g, const Mod *m, Lan
 			count++;
 			if (count < produced)
 			{
-				// We need to ensure that player has enough cash/item to produce a new unit
-				if (!haveEnoughMoneyForOneMoreUnit(g)) return PROGRESS_NOT_ENOUGH_MONEY;
-				if (!haveEnoughMaterialsForOneMoreUnit(b, m)) return PROGRESS_NOT_ENOUGH_MATERIALS;
-				startItem(b, g, m);
+				if (_isReserved && _reservedUnits > done + count)
+				{
+					// Already reserved and paid upfront
+				}
+				else
+				{
+					// We need to ensure that player has enough cash/item to produce a new unit
+					if (!haveEnoughMoneyForOneMoreUnit(g)) return PROGRESS_NOT_ENOUGH_MONEY;
+					if (!haveEnoughMaterialsForOneMoreUnit(b, m)) return PROGRESS_NOT_ENOUGH_MATERIALS;
+					startItem(b, g, m);
+				}
 			}
 		}
 		while (count < produced);
@@ -335,11 +342,18 @@ productionProgress_e Production::step(Base * b, SavedGame * g, const Mod *m, Lan
 	if (getAmountProduced() >= _amount && !getInfiniteAmount()) return PROGRESS_COMPLETE;
 	if (done < getAmountProduced())
 	{
-		// We need to ensure that player has enough cash/item to produce a new unit
-		if (!haveEnoughMoneyForOneMoreUnit(g)) return PROGRESS_NOT_ENOUGH_MONEY;
-		if (!haveEnoughLivingSpaceForOneMoreUnit(b)) return PROGRESS_NOT_ENOUGH_LIVING_SPACE;
-		if (!haveEnoughMaterialsForOneMoreUnit(b, m)) return PROGRESS_NOT_ENOUGH_MATERIALS;
-		startItem(b, g, m);
+		if (_isReserved && _reservedUnits > getAmountProduced())
+		{
+			if (!haveEnoughLivingSpaceForOneMoreUnit(b)) return PROGRESS_NOT_ENOUGH_LIVING_SPACE;
+		}
+		else
+		{
+			// We need to ensure that player has enough cash/item to produce a new unit
+			if (!haveEnoughMoneyForOneMoreUnit(g)) return PROGRESS_NOT_ENOUGH_MONEY;
+			if (!haveEnoughLivingSpaceForOneMoreUnit(b)) return PROGRESS_NOT_ENOUGH_LIVING_SPACE;
+			if (!haveEnoughMaterialsForOneMoreUnit(b, m)) return PROGRESS_NOT_ENOUGH_MATERIALS;
+			startItem(b, g, m);
+		}
 	}
 	return PROGRESS_NOT_COMPLETE;
 }
@@ -393,6 +407,78 @@ void Production::refundItem(Base * b, SavedGame * g, const Mod *m) const
 	//}
 }
 
+bool Production::haveEnoughForUnits(Base * b, SavedGame * g, int units) const
+{
+	if (units <= 0)
+		return true;
+	if (_rules->getManufactureCost() > 0)
+	{
+		int64_t totalCost = (int64_t)_rules->getManufactureCost() * units;
+		if (g->getFunds() < totalCost)
+			return false;
+	}
+	for (const auto& i : _rules->getRequiredItems())
+	{
+		int64_t totalNeeded = (int64_t)i.second * units;
+		if (b->getStorageItems()->getItem(i.first) < totalNeeded)
+			return false;
+	}
+	for (const auto& i : _rules->getRequiredCrafts())
+	{
+		int64_t totalNeeded = (int64_t)i.second * units;
+		if (b->getCraftCountForProduction(i.first) < totalNeeded)
+			return false;
+	}
+	return true;
+}
+
+void Production::reserveUnits(Base * b, SavedGame * g, int units)
+{
+	if (units <= 0)
+		return;
+	g->setFunds(g->getFunds() - (int64_t)_rules->getManufactureCost() * units);
+	for (const auto& i : _rules->getRequiredItems())
+	{
+		b->getStorageItems()->removeItem(i.first, i.second * units);
+	}
+	for (const auto& i : _rules->getRequiredCrafts())
+	{
+		int remaining = i.second * units;
+		while (remaining > 0)
+		{
+			bool removed = false;
+			for (auto* c : *b->getCrafts())
+			{
+				if (c->getRules() == i.first)
+				{
+					Craft *craft = c;
+					b->removeCraft(craft, true);
+					delete craft;
+					remaining--;
+					removed = true;
+					break;
+				}
+			}
+			if (!removed)
+				break;
+		}
+	}
+	_reservedUnits += units;
+}
+
+void Production::refundReservedUnits(Base * b, SavedGame * g)
+{
+	int unproducedReserved = _reservedUnits - getAmountProduced();
+	if (unproducedReserved <= 0)
+		return;
+	g->setFunds(g->getFunds() + (int64_t)_rules->getManufactureCost() * unproducedReserved);
+	for (const auto& pair : _rules->getRequiredItems())
+	{
+		b->getStorageItems()->addItem(pair.first, pair.second * unproducedReserved);
+	}
+	_reservedUnits = getAmountProduced();
+}
+
 void Production::save(YAML::YamlNodeWriter writer) const
 {
 	writer.setAsMap();
@@ -405,6 +491,10 @@ void Production::save(YAML::YamlNodeWriter writer) const
 		writer.write("sell", getSellItems());
 	if (_isFallback)
 		writer.write("isFallback", _isFallback);
+	if (_isReserved)
+		writer.write("isReserved", _isReserved);
+	if (_reservedUnits > 0)
+		writer.write("reservedUnits", _reservedUnits);
 	if (!_rules->getRandomProducedItems().empty())
 		writer.write("randomProductionInfo", _randomProductionInfo);
 }
@@ -417,6 +507,8 @@ void Production::load(const YAML::YamlNodeReader& reader)
 	setInfiniteAmount(reader["infinite"].readVal(getInfiniteAmount()));
 	setSellItems(reader["sell"].readVal(getSellItems()));
 	reader.tryRead("isFallback", _isFallback);
+	reader.tryRead("isReserved", _isReserved);
+	reader.tryRead("reservedUnits", _reservedUnits);
 	if (!_rules->getRandomProducedItems().empty())
 	{
 		_randomProductionInfo = reader["randomProductionInfo"].readVal(_randomProductionInfo);

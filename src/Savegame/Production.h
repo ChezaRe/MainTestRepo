@@ -47,6 +47,13 @@ public:
 	void setSellItems (bool);
 	bool isFallback() const { return _isFallback; }
 	void setFallback(bool newValue) { _isFallback = newValue; }
+	bool isReserved() const { return _isReserved; }
+	void setReserved(bool newValue) { _isReserved = newValue; }
+	int getReservedUnits() const { return _reservedUnits; }
+	void setReservedUnits(int units) { _reservedUnits = units; }
+	bool haveEnoughForUnits(Base * b, SavedGame * g, int units) const;
+	void reserveUnits(Base * b, SavedGame * g, int units);
+	void refundReservedUnits(Base * b, SavedGame * g);
 	productionProgress_e step(Base * b, SavedGame * g, const Mod *m, Language *lang);
 	const RuleManufacture * getRules() const;
 	void startItem(Base * b, SavedGame * g, const Mod *m) const;
@@ -62,6 +69,8 @@ private:
 	int _engineers;
 	bool _sell;
 	bool _isFallback;
+	bool _isReserved;
+	int _reservedUnits;
 	std::map<std::string, int> _randomProductionInfo;
 	bool haveEnoughMoneyForOneMoreUnit(SavedGame * g) const;
 	bool haveEnoughLivingSpaceForOneMoreUnit(Base * b);

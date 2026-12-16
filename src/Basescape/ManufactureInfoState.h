@@ -50,6 +50,7 @@ private:
 	Text * _txtAllocatedEngineer, * _txtUnitToProduce, * _txtUnitUp, * _txtUnitDown, * _txtEngineerUp, * _txtEngineerDown, * _txtAllocated, * _txtTodo;
 	ToggleTextButton *_btnSell;
 	ToggleTextButton *_btnFallback;
+	ToggleTextButton *_btnReserve;
 	Timer * _timerMoreEngineer, * _timerMoreUnit, * _timerLessEngineer, * _timerLessUnit;
 	InteractiveSurface *_surfaceEngineers, *_surfaceUnits;
 	int _producedItemsValue;
@@ -59,6 +60,8 @@ private:
 	int getMonthlyNetFunds () const;
 	/// Handler for the Sell button.
 	void btnSellClick (Action * action);
+	/// Handler for the Reserve button.
+	void btnReserveClick (Action * action);
 	/// Handler for the Stop button.
 	void btnStopClick (Action * action);
 	/// Handler for the OK button.

@@ -79,6 +79,7 @@ void ManufactureInfoState::buildUi()
 	_btnStop = new TextButton(136, 16, 16, 155);
 	_btnSell = new ToggleTextButton(60, 16, 244, 61);
 	_btnFallback = new ToggleTextButton(72, 16, 168, 61);
+	_btnReserve = new ToggleTextButton(72, 16, 168, 61);
 	_txtAvailableEngineer = new Text(160, 9, 16, 50);
 	_txtAvailableSpace = new Text(160, 9, 16, 60);
 	_txtHoursPerUnit = new Text(150, 9, 16, 70);
@@ -135,6 +136,7 @@ void ManufactureInfoState::buildUi()
 	add(_btnStop, "button2", "manufactureInfo");
 	add(_btnSell, "button1", "manufactureInfo");
 	add(_btnFallback, "button1", "manufactureInfo");
+	add(_btnReserve, "button1", "manufactureInfo");
 
 	touchComponentsAdd("button3", "manufactureInfo", _window);
 
@@ -223,7 +225,12 @@ void ManufactureInfoState::buildUi()
 
 	_btnFallback->setText(tr("STR_FALLBACK_PRODUCTION"));
 	_btnFallback->setPressed(_production->isFallback());
-	_btnFallback->setVisible(Options::oxceBaseManufactureFallbackButton);
+	_btnFallback->setVisible(false);
+
+	_btnReserve->setText(tr("STR_RESERVE_PRODUCTION"));
+	_btnReserve->setPressed(_item ? true : _production->isReserved());
+	_btnReserve->setVisible(!_production->getInfiniteAmount());
+	_btnReserve->onMouseClick((ActionHandler)&ManufactureInfoState::btnReserveClick, 0);
 
 	if (Options::oxceBaseManufactureInfinityButton)
 	{
@@ -334,38 +341,116 @@ void ManufactureInfoState::btnSellClick(Action *)
 }
 
 /**
+ * Toggles resource reservation mode.
+ * @param action A pointer to an Action.
+ */
+void ManufactureInfoState::btnReserveClick(Action *)
+{
+	setAssignedEngineer();
+}
+
+/**
  * Stops this Production. Returns to the previous screen.
  * @param action A pointer to an Action.
  */
 void ManufactureInfoState::btnStopClick(Action *)
 {
-	if (!_item && _production && _production->getRules()->getRefund())
+	if (!_item && _production)
 	{
-		_production->refundItem(_base, _game->getSavedGame(), _game->getMod());
+		if (_production->isReserved() && _production->getReservedUnits() > _production->getAmountProduced())
+		{
+			_production->refundReservedUnits(_base, _game->getSavedGame());
+		}
+		else if (_production->getRules()->getRefund())
+		{
+			_production->refundItem(_base, _game->getSavedGame(), _game->getMod());
+		}
 	}
 	_base->removeProduction(_production);
 	exitState();
 }
 
 /**
- * Starts this Production (if new). Returns to the previous screen.
+ * Starts this Production (if new) or applies changes. Returns to the previous screen.
  * @param action A pointer to an Action.
  */
 void ManufactureInfoState::btnOkClick(Action *)
 {
+	bool useReserve = _btnReserve->getPressed() && !_production->getInfiniteAmount();
 	if (_item)
 	{
-		_production->startItem(_base, _game->getSavedGame(), _game->getMod());
+		if (useReserve)
+		{
+			int totalUnits = _production->getAmountTotal();
+			if (!_production->haveEnoughForUnits(_base, _game->getSavedGame(), totalUnits))
+			{
+				_game->pushState(new ErrorMessageState(
+					tr("STR_NOT_ENOUGH_RESOURCES_FOR_RESERVE").arg(totalUnits),
+					_palette,
+					_game->getMod()->getInterface("basescape")->getElement("errorMessage")->color,
+					"BACK17.SCR",
+					_game->getMod()->getInterface("basescape")->getElement("errorPalette")->color)
+				);
+				return;
+			}
+			_production->setReserved(true);
+			_production->reserveUnits(_base, _game->getSavedGame(), totalUnits);
+		}
+		else
+		{
+			_production->setReserved(false);
+			_production->startItem(_base, _game->getSavedGame(), _game->getMod());
+		}
+	}
+	else
+	{
+		if (useReserve)
+		{
+			// Already active project: ensure all planned units are reserved if toggled on or increased
+			int alreadyPaidUnits = _production->isReserved()
+				? std::max(_production->getReservedUnits(), _production->getAmountProduced() + 1)
+				: (_production->getAmountProduced() + 1);
+			int targetUnits = _production->getAmountTotal();
+			int delta = targetUnits - alreadyPaidUnits;
+			if (delta > 0)
+			{
+				if (!_production->haveEnoughForUnits(_base, _game->getSavedGame(), delta))
+				{
+					_game->pushState(new ErrorMessageState(
+						tr("STR_NOT_ENOUGH_RESOURCES_FOR_RESERVE").arg(delta),
+						_palette,
+						_game->getMod()->getInterface("basescape")->getElement("errorMessage")->color,
+						"BACK17.SCR",
+						_game->getMod()->getInterface("basescape")->getElement("errorPalette")->color)
+					);
+					return;
+				}
+				_production->reserveUnits(_base, _game->getSavedGame(), delta);
+			}
+			else if (!_production->isReserved())
+			{
+				_production->setReservedUnits(alreadyPaidUnits);
+			}
+			_production->setReserved(true);
+		}
+		else if (_production->isReserved())
+		{
+			// Player turned Reserve OFF on an existing project: refund unstarted reserved units (keep current in-progress unit paid)
+			int keepPaid = _production->getAmountProduced() + 1;
+			if (_production->getReservedUnits() > keepPaid)
+			{
+				int refundCount = _production->getReservedUnits() - keepPaid;
+				_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + (int64_t)_production->getRules()->getManufactureCost() * refundCount);
+				for (const auto& pair : _production->getRules()->getRequiredItems())
+				{
+					_base->getStorageItems()->addItem(pair.first, pair.second * refundCount);
+				}
+				_production->setReservedUnits(keepPaid);
+			}
+			_production->setReserved(false);
+		}
 	}
 	_production->setSellItems(_btnSell->getPressed());
-	if (_btnFallback->getPressed())
-	{
-		for (auto* p : _base->getProductions())
-		{
-			p->setFallback(false);
-		}
-		_production->setFallback(true);
-	}
 	exitState();
 }
 
@@ -396,6 +481,10 @@ void ManufactureInfoState::setAssignedEngineer()
 	if (_production->getInfiniteAmount()) s4 << "∞";
 	else s4 << _production->getAmountTotal();
 	_txtTodo->setText(s4.str());
+	if (_btnReserve)
+	{
+		_btnReserve->setVisible(!_production->getInfiniteAmount());
+	}
 	_txtMonthlyProfit->setText(tr("STR_MONTHLY_PROFIT").arg(Unicode::formatFunding(getMonthlyNetFunds()).c_str()));
 }
 
@@ -617,7 +706,18 @@ void ManufactureInfoState::lessUnit(int change)
 	if (change <= 0) return;
 	int units = _production->getAmountTotal();
 	change = std::min(units-(_production->getAmountProduced()+1), change);
-	_production->setAmountTotal(units-change);
+	int newTotal = units - change;
+	_production->setAmountTotal(newTotal);
+	if (!_item && _production->isReserved() && _production->getReservedUnits() > newTotal)
+	{
+		int refundCount = _production->getReservedUnits() - newTotal;
+		_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + (int64_t)_production->getRules()->getManufactureCost() * refundCount);
+		for (const auto& pair : _production->getRules()->getRequiredItems())
+		{
+			_base->getStorageItems()->addItem(pair.first, pair.second * refundCount);
+		}
+		_production->setReservedUnits(newTotal);
+	}
 	setAssignedEngineer();
 }
 
