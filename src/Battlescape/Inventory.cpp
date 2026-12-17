@@ -605,7 +605,19 @@ void Inventory::setSearchString(const std::string &searchString)
 {
 	_searchString = searchString;
 	Unicode::upperCase(_searchString);
-	arrangeGround(1);
+	_groundOffset = 0;
+	arrangeGround(0);
+}
+
+/**
+ * Sets the hand filter mode for ground items.
+ * @param handFilter 0 = all, 1 = twoHanded: false, 2 = twoHanded: true, 3 = blockBothHands: true.
+ */
+void Inventory::setHandFilter(int handFilter)
+{
+	_handFilter = handFilter;
+	_groundOffset = 0;
+	arrangeGround(0);
 }
 
 /**
@@ -1480,6 +1492,31 @@ bool Inventory::unload(bool quickUnload)
 */
 bool Inventory::isInSearchString(BattleItem *item)
 {
+	if (_handFilter == 1)
+	{
+		// twoHanded: false
+		if (item->getRules()->isTwoHanded())
+		{
+			return false;
+		}
+	}
+	else if (_handFilter == 2)
+	{
+		// twoHanded: true (excluding blockBothHands: true)
+		if (!item->getRules()->isTwoHanded() || item->getRules()->isBlockingBothHands())
+		{
+			return false;
+		}
+	}
+	else if (_handFilter == 3)
+	{
+		// blockBothHands: true
+		if (!item->getRules()->isBlockingBothHands())
+		{
+			return false;
+		}
+	}
+
 	if (!_searchString.length())
 	{
 		// No active search string.

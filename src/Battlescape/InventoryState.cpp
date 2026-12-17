@@ -124,6 +124,7 @@ InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bo
 	_btnPrev = new BattlescapeButton(23, 22, 273, 1);
 	_btnNext = new BattlescapeButton(23, 22, 297, 1);
 	_btnUnload = new BattlescapeButton(32, 25, 288, 32);
+	_btnHandFilter = new BattlescapeButton(22, 15, 266, 137);
 	_btnGround = new BattlescapeButton(32, 15, 289, 137);
 	_btnRank = new BattlescapeButton(26, 23, 0, 0);
 	_btnArmor = new BattlescapeButton(RuleInventory::PAPERDOLL_W, RuleInventory::PAPERDOLL_H, RuleInventory::PAPERDOLL_X, RuleInventory::PAPERDOLL_Y);
@@ -140,7 +141,7 @@ InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bo
 	}
 	_selAmmo = new Surface(RuleInventory::HAND_W * RuleInventory::SLOT_W, RuleInventory::HAND_H * RuleInventory::SLOT_H, 272, 88);
 	_inv = new Inventory(_game, 320, 200, 0, 0, _parent == 0);
-	_btnQuickSearch = new TextEdit(this, 40, 9, 244, 140);
+	_btnQuickSearch = new TextEdit(this, 40, 9, 224, 140);
 
 	// Set palette
 	setStandardPalette("PAL_BATTLESCAPE");
@@ -167,6 +168,7 @@ InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bo
 	add(_btnPrev, "buttonPrev", "inventory", _bg);
 	add(_btnNext, "buttonNext", "inventory", _bg);
 	add(_btnUnload, "buttonUnload", "inventory", _bg);
+	add(_btnHandFilter, "buttonGround", "inventory", _bg);
 	add(_btnGround, "buttonGround", "inventory", _bg);
 	add(_btnRank, "rank", "inventory", _bg);
 	add(_btnCreateTemplate, "buttonCreate", "inventory", _bg);
@@ -265,6 +267,12 @@ InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bo
 	_btnGround->onMouseOut((ActionHandler)&InventoryState::txtTooltipOut);
 	_btnGround->onKeyboardPress((ActionHandler)&InventoryState::btnGroundClickBackward, Options::keyBattleLeft);
 	_btnGround->onKeyboardPress((ActionHandler)&InventoryState::btnGroundClickForward, Options::keyBattleRight);
+
+	_btnHandFilter->onMouseClick((ActionHandler)&InventoryState::btnHandFilterClick, SDL_BUTTON_LEFT);
+	_btnHandFilter->onMouseClick((ActionHandler)&InventoryState::btnHandFilterClickRight, SDL_BUTTON_RIGHT);
+	_btnHandFilter->onMouseIn((ActionHandler)&InventoryState::txtTooltipIn);
+	_btnHandFilter->onMouseOut((ActionHandler)&InventoryState::txtTooltipOut);
+	updateHandFilterButton();
 
 	_btnRank->onMouseClick((ActionHandler)&InventoryState::btnRankClick);
 	_btnRank->setTooltip("STR_UNIT_STATS");
@@ -1303,6 +1311,77 @@ void InventoryState::btnGroundClickBackward(Action *action)
 {
 	// scroll backwards
 	_inv->arrangeGround(-1);
+}
+
+/**
+ * Cycles the ground items hand filter forward: ALL -> 1H -> 2H -> BH.
+ * @param action Pointer to an action.
+ */
+void InventoryState::btnHandFilterClick(Action *)
+{
+	_handFilter = (_handFilter + 1) % 4;
+	updateHandFilterButton();
+	_inv->setHandFilter(_handFilter);
+}
+
+/**
+ * Cycles the ground items hand filter backward.
+ * @param action Pointer to an action.
+ */
+void InventoryState::btnHandFilterClickRight(Action *)
+{
+	_handFilter = (_handFilter + 3) % 4;
+	updateHandFilterButton();
+	_inv->setHandFilter(_handFilter);
+}
+
+/**
+ * Updates label and tooltip of the hand filter button.
+ */
+void InventoryState::updateHandFilterButton()
+{
+	std::string label;
+	if (_handFilter == 0)
+	{
+		label = "ALL";
+		_btnHandFilter->setTooltip("Filter: All items");
+	}
+	else if (_handFilter == 1)
+	{
+		label = "1H";
+		_btnHandFilter->setTooltip("Filter: twoHanded = false");
+	}
+	else if (_handFilter == 2)
+	{
+		label = "2H";
+		_btnHandFilter->setTooltip("Filter: twoHanded = true");
+	}
+	else
+	{
+		label = "BH";
+		_btnHandFilter->setTooltip("Filter: blockBothHands = true");
+	}
+
+	_btnHandFilter->clear();
+	Text txt(_btnHandFilter->getWidth(), _btnHandFilter->getHeight(), 0, 3);
+	txt.setPalette(_btnHandFilter->getPalette());
+	txt.initText(_game->getMod()->getFont("FONT_BIG"), _game->getMod()->getFont("FONT_SMALL"), _game->getLanguage());
+	const Element *el = _game->getMod()->getInterface("inventory")->getElementOptional("buttonGround");
+	if (el)
+	{
+		txt.setColor(el->color2);
+	}
+	txt.setAlign(ALIGN_CENTER);
+	txt.setHighContrast(true);
+	txt.setText(label);
+	txt.blit(_btnHandFilter->getSurface());
+	_btnHandFilter->initSurfaces();
+
+	if (_inv->getSelectedItem() == 0 && Options::battleTooltips && !_currentTooltip.empty())
+	{
+		_currentTooltip = _btnHandFilter->getTooltip();
+		_txtItem->setText(tr(_currentTooltip));
+	}
 }
 
 /**

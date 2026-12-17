@@ -54,6 +54,7 @@ private:
 	Surface *_stunIndicator, *_woundIndicator, *_burnIndicator, *_shockIndicator;
 	NumberText *_stackNumber;
 	std::string _searchString;
+	int _handFilter = 0;
 	Timer *_animTimer;
 	int _depth, _groundSlotsX, _groundSlotsY;
 	int _xMax;
@@ -100,6 +101,8 @@ public:
 	void setSelectedItem(BattleItem *item);
 	/// Sets the search string.
 	void setSearchString(const std::string &searchString);
+	/// Sets the hand filter (0 = all, 1 = twoHanded: false, 2 = twoHanded: true, 3 = blockBothHands: true).
+	void setHandFilter(int handFilter);
 	/// Gets the mouse over item.
 	BattleItem *getMouseOverItem() const;
 	/// Sets the mouse over item.

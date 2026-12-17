@@ -49,7 +49,8 @@ private:
 	Text *_txtNameStatic;
 	TextEdit *_txtName;
 	TextEdit *_btnQuickSearch;
-	BattlescapeButton *_btnOk, *_btnPrev, *_btnNext, *_btnUnload, *_btnGround, *_btnRank, *_btnArmor;
+	BattlescapeButton *_btnOk, *_btnPrev, *_btnNext, *_btnUnload, *_btnGround, *_btnHandFilter, *_btnRank, *_btnArmor;
+	int _handFilter = 0;
 	BattlescapeButton *_btnCreateTemplate, *_btnApplyTemplate;
 	BattlescapeButton *_btnLinks;
 	Surface *_selAmmo;
@@ -120,6 +121,10 @@ public:
 	/// Handler for clicking on the Ground -> button.
 	void btnGroundClickForward(Action *action);
 	void btnGroundClickBackward(Action *action);
+	/// Handler for clicking on the Hand Filter button.
+	void btnHandFilterClick(Action *action);
+	void btnHandFilterClickRight(Action *action);
+	void updateHandFilterButton();
 	/// Handler for clicking the Rank button.
 	void btnRankClick(Action *action);
 	/// Handler for clicking the Links button.
