@@ -284,6 +284,16 @@ TransferItemsState::TransferItemsState(Base *baseFrom, Base *baseTo, DebriefingS
 
 	_btnOk->onKeyboardRelease((ActionHandler)&TransferItemsState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
 
+	for (const auto& row : _items)
+	{
+		if (row.type == TRANSFER_ITEM)
+		{
+			const RuleItem *rule = (const RuleItem*)row.rule;
+			_storageSnapshotFrom[rule] = _baseFrom->getStorageItems()->getItem(rule);
+			_storageSnapshotTo[rule] = _baseTo->getStorageItems()->getItem(rule);
+		}
+	}
+
 	updateList();
 
 	_timerInc = new Timer(250);
@@ -308,7 +318,84 @@ void TransferItemsState::init()
 {
 	State::init();
 
+	syncWithStorage();
+
 	touchComponentsRefresh();
+}
+
+/**
+ * Production started from the dependency window consumes items from the base.
+ * Without this the screen would still offer to transfer items that no longer exist.
+ */
+void TransferItemsState::syncWithStorage()
+{
+	bool changed = false;
+	for (auto& row : _items)
+	{
+		if (row.type != TRANSFER_ITEM)
+		{
+			continue;
+		}
+		const RuleItem *rule = (const RuleItem*)row.rule;
+
+		int nowTo = _baseTo->getStorageItems()->getItem(rule);
+		auto itTo = _storageSnapshotTo.find(rule);
+		if (itTo == _storageSnapshotTo.end())
+		{
+			_storageSnapshotTo[rule] = nowTo;
+		}
+		else if (itTo->second != nowTo)
+		{
+			int diffTo = nowTo - itTo->second;
+			itTo->second = nowTo;
+			row.qtyDst = std::max(0, row.qtyDst + diffTo);
+			changed = true;
+		}
+
+		int nowFrom = _baseFrom->getStorageItems()->getItem(rule);
+		auto itFrom = _storageSnapshotFrom.find(rule);
+		if (itFrom == _storageSnapshotFrom.end())
+		{
+			_storageSnapshotFrom[rule] = nowFrom;
+			continue;
+		}
+		int lost = itFrom->second - nowFrom;
+		itFrom->second = nowFrom;
+		if (lost <= 0)
+		{
+			continue;
+		}
+		row.qtySrc = std::max(0, row.qtySrc - lost);
+		int excess = std::max(0, row.amount - row.qtySrc);
+		if (excess > 0)
+		{
+			row.amount -= excess;
+			_total -= row.cost * excess;
+			_iQty -= rule->getSize() * excess;
+			if (rule->isAlien())
+			{
+				_aQty -= excess;
+			}
+		}
+		row.totalSize = row.qtySrc * rule->getSize();
+		row.totalCost = row.qtySrc * row.cost;
+		if (_debriefingState != 0)
+		{
+			_debriefingState->decreaseRecoveredItemCount(rule, lost);
+		}
+		changed = true;
+	}
+	if (!changed)
+	{
+		return;
+	}
+	size_t scrollPos = _lstItems->getScroll();
+	updateList();
+	_lstItems->scrollTo(scrollPos);
+	if (_debriefingState != 0 && _debriefingState->getTotalRecoveredItemCount() <= 0)
+	{
+		_debriefingState->hideSellTransferButtons();
+	}
 }
 
 /**
@@ -445,6 +532,11 @@ void TransferItemsState::updateList()
 
 	for (size_t i = 0; i < _items.size(); ++i)
 	{
+		if (_items[i].qtySrc <= 0)
+		{
+			continue;
+		}
+
 		// filter
 		if (categoryResearched || categoryResearchable)
 		{
@@ -847,7 +939,7 @@ void TransferItemsState::lstItemsMousePress(Action *action)
 				}
 				else
 				{
-					_game->pushState(new ManufactureDependenciesTreeState(rule->getType()));
+					_game->pushState(new ManufactureDependenciesTreeState(rule->getType(), _baseFrom));
 				}
 			}
 		}

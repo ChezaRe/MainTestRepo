@@ -20,6 +20,7 @@
 #include "../Engine/TouchState.h"
 #include "../Savegame/Transfer.h"
 #include <vector>
+#include <map>
 #include <string>
 
 namespace OpenXcom
@@ -65,6 +66,7 @@ private:
 	TransferSortDirection _previousSort, _currentSort;
 	bool _errorShown;
 	const RuleItem *_preselectItem;
+	std::map<const RuleItem*, int> _storageSnapshotFrom, _storageSnapshotTo;
 
 	/// Gets the category of the current selection.
 	std::string getCategory(int sel) const;
@@ -85,6 +87,8 @@ public:
 	void think() override;
 	/// Updates the item list.
 	void updateList();
+	/// Reacts to storage changes made while another screen was open (e.g. started production).
+	void syncWithStorage();
 	/// Handler for clicking the OK button.
 	void btnOkClick(Action *action);
 	/// Handlers for Quick Search.

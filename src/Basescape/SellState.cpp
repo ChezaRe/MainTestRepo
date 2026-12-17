@@ -437,6 +437,10 @@ void SellState::syncWithStorage()
 		}
 		row.totalSize = row.qtySrc * rule->getSize();
 		row.totalCost = (int64_t)row.qtySrc * row.cost;
+		if (_debriefingState != 0)
+		{
+			_debriefingState->decreaseRecoveredItemCount(rule, lost);
+		}
 		changed = true;
 	}
 	_txtFunds->setText(tr("STR_FUNDS").arg(Unicode::formatFunding(_game->getSavedGame()->getFunds())));
@@ -461,6 +465,10 @@ void SellState::syncWithStorage()
 	}
 	ss << ":" << _base->getAvailableStores();
 	_txtSpaceUsed->setText(tr("STR_SPACE_USED").arg(ss.str()));
+	if (_debriefingState != 0 && _debriefingState->getTotalRecoveredItemCount() <= 0)
+	{
+		_debriefingState->hideSellTransferButtons();
+	}
 }
 
 /**
@@ -639,6 +647,11 @@ void SellState::updateList()
 
 	for (size_t i = 0; i < _items.size(); ++i)
 	{
+		if (_items[i].qtySrc <= 0)
+		{
+			continue;
+		}
+
 		// filter
 		if (categoryHidden)
 		{
