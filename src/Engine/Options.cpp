@@ -88,6 +88,14 @@ void create()
 	createOptionsOTHER();
 	createAdvancedOptionsOTHER();
 	createControlsOTHER();
+
+	////////////////////////////////////////////////////////////
+	//					CHEZARE - Custom fork options
+	////////////////////////////////////////////////////////////
+
+	createOptionsCHEZARE();
+	createAdvancedOptionsCHEZARE();
+	createControlsCHEZARE();
 }
 
 void createOptionsOXC()
@@ -511,7 +519,6 @@ void createControlsOXCE()
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyGeoGlobalProduction", &keyGeoGlobalProduction, SDLK_p, "STR_PRODUCTION_OVERVIEW", "STR_GEOSCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyGeoGlobalResearch", &keyGeoGlobalResearch, SDLK_c, "STR_RESEARCH_OVERVIEW", "STR_GEOSCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyGeoGlobalAlienContainment", &keyGeoGlobalAlienContainment, SDLK_j, "STR_PRISONER_OVERVIEW", "STR_GEOSCAPE"));
-	_info.push_back(OptionInfo(OPTION_OXCE, "keyGeoGlobalTransfers", &keyGeoGlobalTransfers, SDLK_o, "STR_TRANSFERS_OVERVIEW", "STR_GEOSCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyGeoDailyPilotExperience", &keyGeoDailyPilotExperience, SDLK_e, "STR_DAILY_PILOT_EXPERIENCE", "STR_GEOSCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyGraphsZoomIn", &keyGraphsZoomIn, SDLK_KP_PLUS, "STR_GRAPHS_ZOOM_IN", "STR_GEOSCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyGraphsZoomOut", &keyGraphsZoomOut, SDLK_KP_MINUS, "STR_GRAPHS_ZOOM_OUT", "STR_GEOSCAPE"));
@@ -536,7 +543,6 @@ void createControlsOXCE()
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyRemoveSoldiersFromAllCrafts", &keyRemoveSoldiersFromAllCrafts, SDLK_x, "STR_REMOVE_SOLDIERS_FROM_ALL_CRAFTS", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyRemoveSoldiersFromCraft", &keyRemoveSoldiersFromCraft, SDLK_z, "STR_REMOVE_SOLDIERS_FROM_CRAFT", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyRemoveEquipmentFromCraft", &keyRemoveEquipmentFromCraft, SDLK_x, "STR_REMOVE_EQUIPMENT_FROM_CRAFT", "STR_BASESCAPE"));
-	_info.push_back(OptionInfo(OPTION_OXCE, "keyItemLocationsHold", &keyItemLocationsHold, SDLK_TAB, "STR_ITEM_LOCATIONS_HOLD", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyRemoveArmorFromAllCrafts", &keyRemoveArmorFromAllCrafts, SDLK_x, "STR_REMOVE_ARMOR_FROM_ALL_CRAFTS", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyRemoveArmorFromCraft", &keyRemoveArmorFromCraft, SDLK_z, "STR_REMOVE_ARMOR_FROM_CRAFT", "STR_BASESCAPE"));
 
@@ -560,8 +566,6 @@ void createControlsOXCE()
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyBattleUnitDown", &keyBattleUnitDown, SDLK_UNKNOWN, "STR_UNIT_LEVEL_BELOW", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyBattleShowLayers", &keyBattleShowLayers, SDLK_UNKNOWN, "STR_MULTI_LEVEL_VIEW", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyBattleUseSpecial", &keyBattleUseSpecial, SDLK_w, "STR_USE_SPECIAL_ITEM", "STR_BATTLESCAPE"));
-	_info.push_back(OptionInfo(OPTION_OXCE, "keyBattleTechTreeViewer", &keyBattleTechTreeViewer, SDLK_UNKNOWN, "STR_TECH_TREE_VIEWER", "STR_BATTLESCAPE"));
-	_info.push_back(OptionInfo(OPTION_OXCE, "keyBattleUnitLocations", &keyBattleUnitLocations, SDLK_UNKNOWN, "STR_UNIT_LOCATIONS", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyBattleActionItem1", &keyBattleActionItem1, SDLK_1, "STR_ACTION_ITEM_1", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyBattleActionItem2", &keyBattleActionItem2, SDLK_2, "STR_ACTION_ITEM_2", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OXCE, "keyBattleActionItem3", &keyBattleActionItem3, SDLK_3, "STR_ACTION_ITEM_3", "STR_BATTLESCAPE"));
@@ -588,16 +592,12 @@ void createAdvancedOptionsOTHER()
 	_info.push_back(OptionInfo(OPTION_OTHER, "displayHiddenAlienActivity", &displayHiddenAlienActivity, 0, "STR_DISPLAY_HIDDEN_ALIEN_ACTIVITY", "STR_GEOSCAPE"));
 
 	// OTHER options Basescape
-	_info.push_back(OptionInfo(OPTION_OTHER, "oxceProductionNewOnTop", &oxceProductionNewOnTop, true, "STR_PRODUCTION_NEW_ON_TOP", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "oxceHighlightLowManaSoldiersMode", &oxceHighlightLowManaSoldiersMode, 2, "STR_HIGHLIGHT_LOW_MANA_SOLDIERS", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "baseDefenseProbability", &baseDefenseProbability, false, "STR_DISPLAY_BASE_DEFENSE_PROBABILITY", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "baseDetectionProbability", &baseDetectionProbability, false, "STR_DISPLAY_BASE_DETECTION_PROBABILITY", "STR_BASESCAPE"));
-	_info.push_back(OptionInfo(OPTION_OTHER, "oxceShowResearchPercentages", &oxceShowResearchPercentages, true, "STR_SHOW_RESEARCH_PERCENTAGES", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "craftMaintenancePriority", &craftMaintenancePriority, true, "STR_CRAFT_MAINTENANCE_PRIORITY", "STR_BASESCAPE"));
-	_info.push_back(OptionInfo(OPTION_OTHER, "oxceTrainingHighlightMaxed", &oxceTrainingHighlightMaxed, true, "STR_TRAINING_HIGHLIGHT_MAXED", "STR_BASESCAPE"));
 
 	// OTHER options Battlescape
-	_info.push_back(OptionInfo(OPTION_OTHER, "oxceEnemyMarkers", &oxceEnemyMarkers, true, "STR_ENEMY_MARKERS", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "floatUnitBobbing", &floatUnitBobbing, false, "STR_FLOAT_UNIT_BOBBING", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "diagTerrainMelee", &diagTerrainMelee, false, "STR_DIAG_TERRAIN_MELEE", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "forcedAbsoluteCosts", &forcedAbsoluteCosts, false, "STR_FORCED_ABSOLUTE_COSTS", "STR_BATTLESCAPE"));
@@ -610,8 +610,8 @@ void createAdvancedOptionsOTHER()
 	_info.push_back(OptionInfo(OPTION_OTHER, "battleTerrainSquishyness", &battleTerrainSquishyness, 1, "STR_BATTLETERRAINSQUISHYNESS", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "oxceFOW", &oxceFOW, 0, "STR_FOW", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "oxceFOWColor", &oxceFOWColor, 1, "STR_FOW_COLOR", "STR_BATTLESCAPE"));
-	_info.push_back(OptionInfo(OPTION_OTHER, "oxceSmartCtrlEquip", &oxceSmartCtrlEquip, true, "STR_SMARTCONTROLEQUIP", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "preprimeGrenades", &preprimeGrenades, 1, "STR_PREPRIMEGRENADES", "STR_BATTLESCAPE"));
+	_info.push_back(OptionInfo(OPTION_OTHER, "oxceSmartCtrlEquip", &oxceSmartCtrlEquip, true, "STR_SMARTCONTROLEQUIP", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "updateTurnsSinceSeenByClue", &updateTurnsSinceSeenByClue, true, "STR_UPDATETURNSSINCESEENBYCLUE", "STR_BATTLESCAPE"));
 
 	// OTHER options Realistic Accuracy
@@ -656,6 +656,35 @@ void createControlsOTHER()
 	_info.push_back(OptionInfo(OPTION_OTHER, "keyReadyScanner", &keyReadyScanner, SDLK_RIGHTBRACKET, "STR_KEY_READY_SCANNER", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "keyReadyMedikit", &keyReadyMedikit, SDLK_LEFTBRACKET, "STR_KEY_READY_MEDIKIT", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "keyClearLeftHand", &keyClearLeftHand, SDLK_MINUS, "STR_KEY_CLEAR_LEFT_HAND", "STR_BATTLESCAPE"));
+}
+
+void createOptionsCHEZARE()
+{
+	// Скрытые опции ChezaRe
+}
+
+void createAdvancedOptionsCHEZARE()
+{
+	// Basescape
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceProductionNewOnTop", &oxceProductionNewOnTop, true, "STR_PRODUCTION_NEW_ON_TOP", "STR_BASESCAPE"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceShowResearchPercentages", &oxceShowResearchPercentages, true, "STR_SHOW_RESEARCH_PERCENTAGES", "STR_BASESCAPE"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceTrainingHighlightMaxed", &oxceTrainingHighlightMaxed, true, "STR_TRAINING_HIGHLIGHT_MAXED", "STR_BASESCAPE"));
+
+	// Battlescape
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceEnemyMarkers", &oxceEnemyMarkers, true, "STR_ENEMY_MARKERS", "STR_BATTLESCAPE"));
+}
+
+void createControlsCHEZARE()
+{
+	// Geoscape
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "keyGeoGlobalTransfers", &keyGeoGlobalTransfers, SDLK_o, "STR_TRANSFERS_OVERVIEW", "STR_GEOSCAPE"));
+
+	// Basescape
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "keyItemLocationsHold", &keyItemLocationsHold, SDLK_TAB, "STR_ITEM_LOCATIONS_HOLD", "STR_BASESCAPE"));
+
+	// Battlescape
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "keyBattleTechTreeViewer", &keyBattleTechTreeViewer, SDLK_UNKNOWN, "STR_TECH_TREE_VIEWER", "STR_BATTLESCAPE"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "keyBattleUnitLocations", &keyBattleUnitLocations, SDLK_UNKNOWN, "STR_UNIT_LOCATIONS", "STR_BATTLESCAPE"));
 }
 
 

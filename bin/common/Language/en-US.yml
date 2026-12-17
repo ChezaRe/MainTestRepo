@@ -1,4 +1,5 @@
 en-US:
+  STR_ENGINE_CHEZARE: "ChezaRe"
   STR_PRODUCE: "PRODUCE"
   STR_PURCHASE: "PURCHASE"
   STR_HIGHLIGHT_LOW_MANA_SOLDIERS: "Highlight soldiers with low mana"

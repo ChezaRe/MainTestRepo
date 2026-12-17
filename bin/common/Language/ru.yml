@@ -1,4 +1,5 @@
 ru:
+  STR_ENGINE_CHEZARE: "ChezaRe"
   STR_PRODUCE: "ПРОИЗВЕСТИ"
   STR_PURCHASE: "КУПИТЬ"
   STR_OPENXCOM: "OpenXcom"
@@ -293,9 +294,9 @@ ru:
   STR_SAVE_AND_ABANDON_GAME: "СОХРАНИТЬ И ПОКИНУТЬ ИГРУ"
   STR_MOD_UNSUCCESSFUL: "Не удалось загрузить мод"
   STR_NEW_SAVED_GAME_SLOT: "<НОВОЕ СОХРАНЕНИЕ>"
-  STR_AUTO_SAVE_GEOSCAPE_SLOT: "<АВТОСОХРАНЕНИЕ СТРАТЕГИЧЕСКОЙ КАРТЫ>"
-  STR_AUTO_SAVE_BATTLESCAPE_SLOT: "<АВТОСОХРАНЕНИЕ ПОЛЯ БОЯ>"
-  STR_QUICK_SAVE_SLOT: "<БЫСТРОЕ СОХРАНЕНИЕ>"
+  STR_AUTO_SAVE_GEOSCAPE_SLOT: "<Автосохранение: Мир>"
+  STR_AUTO_SAVE_BATTLESCAPE_SLOT: "<Автосохранение: Поле боя>"
+  STR_QUICK_SAVE_SLOT: "<Быстрое сохранение>"
   STR_DISPLAY_MODE_DESC: "Изменение режима отображения игры на экране."
   STR_PREFERRED_MUSIC_FORMAT: "Формат музыки"
   STR_PREFERRED_MUSIC_FORMAT_DESC: "Формат музыки при наличии файлов в различных форматах.{NEWLINE}ПРИМЕЧАНИЕ: Воспроизведение формата MIDI в Windows может работать некорректно."

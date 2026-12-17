@@ -38,9 +38,10 @@ OptionsControlsState::OptionsControlsState(OptionsOrigin origin) : OptionsBaseSt
 	setCategory(_btnControls);
 
 	// Create objects
-	_btnOXC = new TextButton(70, 16, 94, 8);
-	_btnOXCE = new TextButton(70, 16, 168, 8);
-	_btnOTHER = new TextButton(70, 16, 242, 8);
+	_btnOXC = new TextButton(52, 16, 94, 8);
+	_btnOXCE = new TextButton(52, 16, 149, 8);
+	_btnOTHER = new TextButton(52, 16, 204, 8);
+	_btnCHEZARE = new TextButton(52, 16, 259, 8);
 	_lstControls = new TextList(200, 120, 94, 26);
 
 	_owner = _btnOXC;
@@ -48,6 +49,7 @@ OptionsControlsState::OptionsControlsState(OptionsOrigin origin) : OptionsBaseSt
 	add(_btnOXC, "button", "controlsMenu");
 	add(_btnOXCE, "button", "controlsMenu");
 	add(_btnOTHER, "button", "controlsMenu");
+	add(_btnCHEZARE, "button", "controlsMenu");
 
 	if (origin != OPT_BATTLESCAPE)
 	{
@@ -72,6 +74,11 @@ OptionsControlsState::OptionsControlsState(OptionsOrigin origin) : OptionsBaseSt
 	_btnOTHER->setGroup(&_owner);
 	_btnOTHER->onMousePress((ActionHandler)&OptionsControlsState::btnGroupPress, SDL_BUTTON_LEFT);
 	_btnOTHER->setVisible(true); // enable in your fork
+
+	_btnCHEZARE->setText(tr("STR_ENGINE_CHEZARE"));
+	_btnCHEZARE->setGroup(&_owner);
+	_btnCHEZARE->onMousePress((ActionHandler)&OptionsControlsState::btnGroupPress, SDL_BUTTON_LEFT);
+	_btnCHEZARE->setVisible(true);
 
 	// Set up objects
 	_lstControls->setColumns(2, 152, 48);
@@ -135,7 +142,7 @@ void OptionsControlsState::init()
  */
 void OptionsControlsState::updateList()
 {
-	OptionOwner idx = _owner == _btnOXC ? OPTION_OXC : _owner == _btnOXCE ? OPTION_OXCE : OPTION_OTHER;
+	OptionOwner idx = _owner == _btnOXC ? OPTION_OXC : _owner == _btnOXCE ? OPTION_OXCE : _owner == _btnOTHER ? OPTION_OTHER : OPTION_CHEZARE;
 
 	_offsetGeneralMin = -1;
 	_offsetGeneralMax = -1;
@@ -241,7 +248,7 @@ void OptionsControlsState::addControls(const std::vector<OptionInfo> &keys)
 OptionInfo *OptionsControlsState::getControl(size_t sel)
 {
 	int selInt = sel;
-	OptionOwner idx = _owner == _btnOXC ? OPTION_OXC : _owner == _btnOXCE ? OPTION_OXCE : OPTION_OTHER;
+	OptionOwner idx = _owner == _btnOXC ? OPTION_OXC : _owner == _btnOXCE ? OPTION_OXCE : _owner == _btnOTHER ? OPTION_OTHER : OPTION_CHEZARE;
 
 	if (selInt > _offsetGeneralMin && selInt <= _offsetGeneralMax)
 	{

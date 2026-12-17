@@ -93,6 +93,9 @@ namespace Options
 	void createOptionsOTHER();
 	void createAdvancedOptionsOTHER();
 	void createControlsOTHER();
+	void createOptionsCHEZARE();
+	void createAdvancedOptionsCHEZARE();
+	void createControlsCHEZARE();
 	/// Restores default options.
 	void resetDefault(bool includeMods);
 	/// Initializes the options settings.
