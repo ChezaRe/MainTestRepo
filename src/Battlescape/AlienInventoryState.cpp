@@ -222,21 +222,17 @@ AlienInventoryState::AlienInventoryState(BattleUnit *unit)
 	{
 		tmp->blitNShade(_soldier, 32, 32);
 
-		const Element* element = _game->getMod()->getInterface("inventory")->getElementOptional("textName");
-		if (element && (element->custom == 0 || (element->custom == 1 && unit->getFaction() == FACTION_PLAYER)))
+		// fatally wounded body parts (shown for all units regardless of faction or interface custom flag)
+		std::ostringstream ss;
+		for (int i = 0; i < BODYPART_MAX; ++i)
 		{
-			// fatally wounded body parts
-			std::ostringstream ss;
-			for (int i = 0; i < BODYPART_MAX; ++i)
+			if (int woundCount = unit->getFatalWound((UnitBodyPart)i))
 			{
-				if (int woundCount = unit->getFatalWound((UnitBodyPart)i))
-				{
-					ss << _game->getLanguage()->getString(PARTS_STRING[i]);
-					ss << " (x" << woundCount << ")\n";
-				}
+				ss << _game->getLanguage()->getString(PARTS_STRING[i]);
+				ss << " (x" << woundCount << ")\n";
 			}
-			_txtFatalWounds->setText(ss.str());
 		}
+		_txtFatalWounds->setText(ss.str());
 	}
 
 	// Burning indicator

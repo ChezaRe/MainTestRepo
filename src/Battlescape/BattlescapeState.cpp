@@ -2897,12 +2897,29 @@ inline void BattlescapeState::handle(Action *action)
 					else
 						warning("STR_SINGLE_MAP_LAYER_DEACTIVATED");
 				}
-				// "ctrl-f" - show fatal wounds
+				// "ctrl-f" - show fatal wounds (unit under cursor if visible, otherwise selected unit)
 				else if (key == SDLK_f && ctrlPressed)
 				{
-					if (_save->getSide() == FACTION_PLAYER)
+					if (_save->getSide() == FACTION_PLAYER || _save->getDebugMode())
 					{
-						auto* bu = _save->getSelectedUnit();
+						BattleUnit* bu = nullptr;
+						if (!_mouseOverIcons && _map->getCursorType() != CT_NONE)
+						{
+							Position pos;
+							_map->getSelectorPosition(&pos);
+							if (_save->getTile(pos))
+							{
+								BattleUnit* cursorUnit = _save->selectUnit(pos);
+								if (cursorUnit && (cursorUnit->getVisible() || _save->getDebugMode()))
+								{
+									bu = cursorUnit;
+								}
+							}
+						}
+						if (!bu)
+						{
+							bu = _save->getSelectedUnit();
+						}
 						if (bu)
 						{
 							std::ostringstream ss;
