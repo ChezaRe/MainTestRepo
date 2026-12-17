@@ -1,4 +1,6 @@
 en-US:
+  STR_PRODUCE: "PRODUCE"
+  STR_PURCHASE: "PURCHASE"
   STR_HIGHLIGHT_LOW_MANA_SOLDIERS: "Highlight soldiers with low mana"
   STR_HIGHLIGHT_LOW_MANA_SOLDIERS_DESC: "Highlight the row field of soldiers with low mana (sanity, vigor). 0 - Disabled, 1 - Highlight name, 2 - Highlight rank"
   STR_OPENXCOM: "OpenXcom"

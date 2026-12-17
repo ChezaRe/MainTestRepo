@@ -118,6 +118,10 @@ private:
 	void think() override;
 	/// Builds the User Interface.
 	void buildUi();
+	/// Gets engineers available including those on infinite productions (for new productions).
+	int getReclaimableInfiniteEngineers() const;
+	/// Calculates exact remaining workshop space if `assigned` engineers are allocated to the new production.
+	int calcRemainingWorkSpace(int assigned) const;
 	/// Helper to exit the State.
 	void exitState();
 public:

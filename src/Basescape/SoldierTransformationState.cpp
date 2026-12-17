@@ -17,6 +17,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "SoldierTransformationState.h"
+#include "ManufactureResourceState.h"
 #include <sstream>
 #include <algorithm>
 #include "../Engine/Action.h"
@@ -140,6 +141,9 @@ SoldierTransformationState::SoldierTransformationState(RuleSoldierTransformation
 	_txtUnitAvailableColumn->setWordWrap(true);
 
 	_lstRequiredItems->setColumns(3, 140, 75, 55);
+	_lstRequiredItems->setBackground(_window);
+	_lstRequiredItems->setSelectable(true);
+	_lstRequiredItems->onMouseClick((ActionHandler)&SoldierTransformationState::lstRequiredItemsClick);
 
 	if (_game->getMod()->isManaFeatureEnabled())
 	{
@@ -181,11 +185,31 @@ std::string SoldierTransformationState::formatStat(int stat, bool plus, bool hid
 /**
  * Sets all the values for the data fields on the screen
  */
+void SoldierTransformationState::init()
+{
+	State::init();
+	initTransformationData();
+}
+
+void SoldierTransformationState::lstRequiredItemsClick(Action *action)
+{
+	if (!_game->isLeftClick(action, true))
+	{
+		return;
+	}
+	size_t sel = _lstRequiredItems->getSelectedRow();
+	if (sel < _rowItems.size() && _rowItems[sel].first != nullptr)
+	{
+		_game->pushState(new ManufactureResourceState(_base, _rowItems[sel].first, _rowItems[sel].second));
+	}
+}
+
 void SoldierTransformationState::initTransformationData()
 {
 	_edtSoldier->setText(_sourceSoldier->getName());
 
 	_lstRequiredItems->clearList();
+	_rowItems.clear();
 	_lstStatChanges->clearList();
 
 	bool transformationPossible = _game->getSavedGame()->getFunds() >= _transformationRule->getCost();
@@ -217,11 +241,15 @@ void SoldierTransformationState::initTransformationData()
 		std::ostringstream s1, s2;
 		s1 << requiredItem.second;
 		const auto* rule = _game->getMod()->getItem(requiredItem.first);
+		int missingQty = 0;
 		if (rule != 0)
 		{
-			s2 << _base->getStorageItems()->getItem(rule);
-			transformationPossible &= (_base->getStorageItems()->getItem(rule) >= requiredItem.second);
+			int avail = _base->getStorageItems()->getItem(rule);
+			s2 << avail;
+			missingQty = std::max(0, requiredItem.second - avail);
+			transformationPossible &= (avail >= requiredItem.second);
 		}
+		_rowItems.push_back({ rule, missingQty });
 
 		_lstRequiredItems->addRow(3, tr(requiredItem.first).c_str(), s1.str().c_str(), s2.str().c_str());
 		_lstRequiredItems->setCellColor(row, 1, _lstRequiredItems->getSecondaryColor());

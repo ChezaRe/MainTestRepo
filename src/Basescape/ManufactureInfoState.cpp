@@ -217,6 +217,11 @@ void ManufactureInfoState::buildUi()
 	{
 		_production = new Production (_item, 1);
 		_base->addProduction(_production);
+		int autoAssign = _base->getAvailableEngineers() + getReclaimableInfiniteEngineers();
+		if (autoAssign > 0)
+		{
+			moreEngineer(autoAssign);
+		}
 	}
 	_btnSell->setPressed(_production->getSellItems());
 	_btnSell->setVisible(_production->getRules()->canAutoSell());
@@ -355,6 +360,10 @@ void ManufactureInfoState::btnReserveClick(Action *)
  */
 void ManufactureInfoState::btnStopClick(Action *)
 {
+	if (_item && _production)
+	{
+		_production->setAssignedEngineers(0);
+	}
 	if (!_item && _production)
 	{
 		if (_production->isReserved() && _production->getReservedUnits() > _production->getAmountProduced())
@@ -450,6 +459,28 @@ void ManufactureInfoState::btnOkClick(Action *)
 			_production->setReserved(false);
 		}
 	}
+	if (_item && _production->getAssignedEngineers() > 0)
+	{
+		int neededFromInfinite = _production->getAssignedEngineers() - _base->getAvailableEngineers();
+		if (neededFromInfinite > 0)
+		{
+			int remaining = neededFromInfinite;
+			for (auto* prod : _base->getProductions())
+			{
+				if (remaining <= 0) break;
+				if (prod != _production && prod->getInfiniteAmount() && prod->getAssignedEngineers() > 0)
+				{
+					int take = std::min(remaining, prod->getAssignedEngineers());
+					prod->setAssignedEngineers(prod->getAssignedEngineers() - take);
+					remaining -= take;
+				}
+			}
+			int taken = neededFromInfinite - remaining;
+			_base->setEngineers(_base->getEngineers() + taken);
+		}
+		_base->setEngineers(_base->getEngineers() - _production->getAssignedEngineers());
+	}
+
 	_production->setSellItems(_btnSell->getPressed());
 	exitState();
 }
@@ -469,10 +500,63 @@ void ManufactureInfoState::exitState()
 /**
  * Updates display of assigned/available engineer/workshop space.
  */
+int ManufactureInfoState::getReclaimableInfiniteEngineers() const
+{
+	if (!_item) return 0;
+	int total = 0;
+	for (const auto* prod : _base->getProductions())
+	{
+		if (prod != _production && prod->getInfiniteAmount())
+		{
+			total += prod->getAssignedEngineers();
+		}
+	}
+	return total;
+}
+
+int ManufactureInfoState::calcRemainingWorkSpace(int assigned) const
+{
+	if (!_item)
+	{
+		return _base->getFreeWorkshops();
+	}
+	int usedSpace = 0;
+	int neededFromInfinite = std::max(0, assigned - _base->getAvailableEngineers());
+	for (const auto* prod : _base->getProductions())
+	{
+		if (prod == _production)
+		{
+			usedSpace += assigned;
+			if (assigned > 0 || prod->getTimeSpent() > 0)
+			{
+				usedSpace += prod->getRules()->getRequiredSpace();
+			}
+		}
+		else
+		{
+			int projEng = prod->getAssignedEngineers();
+			if (prod->getInfiniteAmount() && projEng > 0 && neededFromInfinite > 0)
+			{
+				int take = std::min(neededFromInfinite, projEng);
+				projEng -= take;
+				neededFromInfinite -= take;
+			}
+			usedSpace += projEng;
+			if (projEng > 0 || prod->getTimeSpent() > 0)
+			{
+				usedSpace += prod->getRules()->getRequiredSpace();
+			}
+		}
+	}
+	return _base->getAvailableWorkshops() - usedSpace;
+}
+
 void ManufactureInfoState::setAssignedEngineer()
 {
-	_txtAvailableEngineer->setText(tr("STR_ENGINEERS_AVAILABLE_UC").arg(_base->getAvailableEngineers()));
-	_txtAvailableSpace->setText(tr("STR_WORKSHOP_SPACE_AVAILABLE_UC").arg(_base->getFreeWorkshops()));
+	int availEng = _base->getAvailableEngineers() + getReclaimableInfiniteEngineers() - (_item ? _production->getAssignedEngineers() : 0);
+	int availSpace = calcRemainingWorkSpace(_production->getAssignedEngineers());
+	_txtAvailableEngineer->setText(tr("STR_ENGINEERS_AVAILABLE_UC").arg(availEng));
+	_txtAvailableSpace->setText(tr("STR_WORKSHOP_SPACE_AVAILABLE_UC").arg(availSpace));
 	std::ostringstream s3;
 	s3 << ">" << Unicode::TOK_COLOR_FLIP << _production->getAssignedEngineers();
 	_txtAllocated->setText(s3.str());
@@ -495,30 +579,59 @@ void ManufactureInfoState::setAssignedEngineer()
 void ManufactureInfoState::moreEngineer(int change)
 {
 	if (change <= 0) return;
-	int availableEngineer = _base->getAvailableEngineers();
-	int availableWorkSpace = _base->getFreeWorkshops();
-	if (_production->isQueuedOnly())
+	int currentAssigned = _production->getAssignedEngineers();
+	int availableEngineer = _base->getAvailableEngineers() + getReclaimableInfiniteEngineers() - (_item ? currentAssigned : 0);
+	if (availableEngineer <= 0) return;
+
+	int maxAdd = std::min(availableEngineer, change);
+	if (_item)
 	{
-		// start counting the workshop space now
-		availableWorkSpace -= _production->getRules()->getRequiredSpace();
+		while (maxAdd > 0 && calcRemainingWorkSpace(currentAssigned + maxAdd) < 0)
+		{
+			--maxAdd;
+		}
+		if (maxAdd > 0)
+		{
+			_production->setAssignedEngineers(currentAssigned + maxAdd);
+			setAssignedEngineer();
+		}
+		else if (currentAssigned == 0 && _production->getRules()->getRequiredSpace() > 0)
+		{
+			_timerMoreEngineer->stop();
+			_game->pushState(new ErrorMessageState(
+				tr("STR_NOT_ENOUGH_WORK_SPACE"),
+				_palette,
+				_game->getMod()->getInterface("basescape")->getElement("errorMessage")->color,
+				"BACK17.SCR",
+				_game->getMod()->getInterface("basescape")->getElement("errorPalette")->color)
+			);
+		}
 	}
-	if (availableEngineer > 0 && availableWorkSpace > 0)
+	else
 	{
-		change = std::min(std::min(availableEngineer, availableWorkSpace), change);
-		_production->setAssignedEngineers(_production->getAssignedEngineers()+change);
-		_base->setEngineers(_base->getEngineers()-change);
-		setAssignedEngineer();
-	}
-	else if (availableWorkSpace <= 0 && availableEngineer > 0 && _production->isQueuedOnly() && _production->getRules()->getRequiredSpace() > 0)
-	{
-		_timerMoreEngineer->stop();
-		_game->pushState(new ErrorMessageState(
-			tr("STR_NOT_ENOUGH_WORK_SPACE"),
-			_palette,
-			_game->getMod()->getInterface("basescape")->getElement("errorMessage")->color,
-			"BACK17.SCR",
-			_game->getMod()->getInterface("basescape")->getElement("errorPalette")->color)
-		);
+		int availableWorkSpace = _base->getFreeWorkshops();
+		if (_production->isQueuedOnly())
+		{
+			availableWorkSpace -= _production->getRules()->getRequiredSpace();
+		}
+		if (availableWorkSpace > 0)
+		{
+			maxAdd = std::min(maxAdd, availableWorkSpace);
+			_production->setAssignedEngineers(currentAssigned + maxAdd);
+			_base->setEngineers(_base->getEngineers() - maxAdd);
+			setAssignedEngineer();
+		}
+		else if (availableWorkSpace <= 0 && _production->isQueuedOnly() && _production->getRules()->getRequiredSpace() > 0)
+		{
+			_timerMoreEngineer->stop();
+			_game->pushState(new ErrorMessageState(
+				tr("STR_NOT_ENOUGH_WORK_SPACE"),
+				_palette,
+				_game->getMod()->getInterface("basescape")->getElement("errorMessage")->color,
+				"BACK17.SCR",
+				_game->getMod()->getInterface("basescape")->getElement("errorPalette")->color)
+			);
+		}
 	}
 }
 
@@ -566,7 +679,10 @@ void ManufactureInfoState::lessEngineer(int change)
 	{
 		change = std::min(assigned, change);
 		_production->setAssignedEngineers(assigned-change);
-		_base->setEngineers(_base->getEngineers()+change);
+		if (!_item)
+		{
+			_base->setEngineers(_base->getEngineers()+change);
+		}
 		setAssignedEngineer();
 	}
 }

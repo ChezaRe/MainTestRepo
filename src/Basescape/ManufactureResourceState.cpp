@@ -60,8 +60,8 @@ ManufactureResourceState::ManufactureResourceState(Base *base, const RuleItem *s
 
 	if (buyable && manufacturable)
 	{
-		_btnBuy = new TextButton(66, 16, 57, 150);
-		_btnManufacture = new TextButton(66, 16, 127, 150);
+		_btnManufacture = new TextButton(66, 16, 57, 150);
+		_btnBuy = new TextButton(66, 16, 127, 150);
 		_btnOk = new TextButton(66, 16, 197, 150);
 	}
 	else if (buyable || manufacturable)
@@ -98,11 +98,11 @@ ManufactureResourceState::ManufactureResourceState(Base *base, const RuleItem *s
 	_txtBase->setText(tr("STR_BASE"));
 	_txtQuantity->setText(tr("STR_QUANTITY_UC"));
 
-	_btnBuy->setText(tr("STR_PURCHASE_RECRUIT"));
+	_btnBuy->setText(tr("STR_PURCHASE"));
 	_btnBuy->setVisible(buyable);
 	_btnBuy->onMouseClick((ActionHandler)&ManufactureResourceState::btnBuyClick);
 
-	_btnManufacture->setText(tr("STR_MANUFACTURE"));
+	_btnManufacture->setText(tr("STR_PRODUCE"));
 	_btnManufacture->setVisible(manufacturable);
 	_btnManufacture->onMouseClick((ActionHandler)&ManufactureResourceState::btnManufactureClick);
 

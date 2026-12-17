@@ -19,6 +19,7 @@
  */
 #include "../Engine/State.h"
 #include <vector>
+#include <utility>
 
 namespace OpenXcom
 {
@@ -31,6 +32,7 @@ class TextList;
 class Base;
 class Soldier;
 class RuleSoldierTransformation;
+class RuleItem;
 
 /**
  * Screen that allocates a soldier to a transformation project
@@ -47,6 +49,7 @@ private:
 	Text *_txtCost, *_txtTransferTime, *_txtRecoveryTime, *_txtRequiredItems, *_txtItemNameColumn, *_txtUnitRequiredColumn, *_txtUnitAvailableColumn;
 	TextList *_lstRequiredItems, *_lstStatChanges;
 	TextButton *_btnCancel, *_btnLeftArrow, *_btnRightArrow, *_btnStart;
+	std::vector<std::pair<const RuleItem*, int>> _rowItems;
 
 	/// Creates a string for the soldier stats table
 	std::string formatStat(int stat, bool plus, bool hide);
@@ -56,8 +59,12 @@ public:
 	SoldierTransformationState(RuleSoldierTransformation *transformationRule, Base *base, Soldier *selectedSoldier, std::vector<Soldier *> *filteredListOfSoldiers);
 	/// Cleans up the soldier transformation state
 	~SoldierTransformationState();
+	/// Refreshes state when returning from child windows
+	void init() override;
 	/// Initialize all the values in the data fields
 	void initTransformationData();
+	/// Handler for clicking on required items list
+	void lstRequiredItemsClick(Action *action);
 	/// Handler for pressing the Cancel button
 	void btnCancelClick(Action *action);
 	/// Handler for pressing the Start button
