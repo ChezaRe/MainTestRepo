@@ -23,6 +23,7 @@
 #include "../Interface/TextButton.h"
 #include "../Interface/Text.h"
 #include "../Interface/TextList.h"
+#include "../Engine/Action.h"
 #include "../Engine/Game.h"
 #include "../Engine/LocalizedText.h"
 #include "../Engine/Options.h"
@@ -101,6 +102,7 @@ ManufactureStartState::ManufactureStartState(Base *base, RuleManufacture *item) 
 	_btnCancel->setText(tr("STR_CANCEL_UC"));
 	_btnCancel->onMouseClick((ActionHandler)&ManufactureStartState::btnCancelClick);
 	_btnCancel->onKeyboardPress((ActionHandler)&ManufactureStartState::btnCancelClick, Options::keyCancel);
+	_btnCancel->onKeyboardPress((ActionHandler)&ManufactureStartState::handleKeyPress);
 
 	_txtRequiredItemsTitle->setText(tr("STR_SPECIAL_MATERIALS_REQUIRED"));
 	_txtRequiredItemsTitle->setAlign(ALIGN_CENTER);
@@ -143,6 +145,15 @@ void ManufactureStartState::init()
 
 void ManufactureStartState::updateRequiredItems()
 {
+	if (_base && _game->getSavedGame()->getBases()->size() > 1)
+	{
+		_txtTitle->setText(std::string(tr(_item->getName()).c_str()) + " (" + _base->getName() + ")");
+	}
+	else
+	{
+		_txtTitle->setText(tr(_item->getName()));
+	}
+
 	_lstRequiredItems->clearList();
 	_rowItems.clear();
 
@@ -150,6 +161,10 @@ void ManufactureStartState::updateRequiredItems()
 	Uint8 missingColor = _game->getMod()->getInterface("allocateManufacture")->getElement("list")->color2;
 
 	bool productionPossible = _item->haveEnoughMoneyForOneMoreUnit(_game->getSavedGame()->getFunds());
+	if ((~_base->getProvidedBaseFunc({}) & _item->getRequireBaseFunc()).any())
+	{
+		productionPossible = false;
+	}
 	bool hasRequirements = _item->getRequiredCrafts().size() > 0 || _item->getRequiredItems().size() > 0;
 	int row = 0;
 	for (auto& iter : _item->getRequiredCrafts())
@@ -270,6 +285,35 @@ void ManufactureStartState::btnCancelClick(Action *)
  * Go to the Production settings screen.
  * @param action A pointer to an Action.
  */
+void ManufactureStartState::handleKeyPress(Action *action)
+{
+	if (action->getDetails()->type == SDL_KEYDOWN)
+	{
+		SDLKey baseKeys[] = {
+			Options::keyBaseSelect1, Options::keyBaseSelect2,
+			Options::keyBaseSelect3, Options::keyBaseSelect4,
+			Options::keyBaseSelect5, Options::keyBaseSelect6,
+			Options::keyBaseSelect7, Options::keyBaseSelect8
+		};
+		int key = action->getDetails()->key.keysym.sym;
+		auto* bases = _game->getSavedGame()->getBases();
+		size_t limit = std::min(bases->size(), (size_t)8);
+		for (size_t i = 0; i < limit; ++i)
+		{
+			if (key == baseKeys[i])
+			{
+				Base *newBase = bases->at(i);
+				if (newBase != _base)
+				{
+					_base = newBase;
+					updateRequiredItems();
+				}
+				break;
+			}
+		}
+	}
+}
+
 void ManufactureStartState::btnStartClick(Action *)
 {
 	if (_item->getProducedCraft() && _base->getAvailableHangars(_item->getProducedCraft()->getHangarType()) - _base->getUsedHangars(_item->getProducedCraft()->getHangarType()) <= 0)

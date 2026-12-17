@@ -670,7 +670,7 @@ void CraftEquipmentState::lstEquipmentMousePress(Action *action)
 			// показать количество предмета на всех базах
 			_lstScroll = _lstEquipment->getScroll();
 			const RuleItem *rule = _game->getMod()->getItem(_items[_sel], true);
-			_game->pushState(new ItemLocationsState(rule));
+			_game->pushState(new ItemLocationsState(rule, SDLK_UNKNOWN, _isNewBattle ? nullptr : _base));
 		}
 	}
 	else if (_game->isMiddleClick(action, true))
@@ -699,7 +699,7 @@ void CraftEquipmentState::lstEquipmentHoldKey(Action *)
 	_sel = row;
 	_lstScroll = _lstEquipment->getScroll(); // the list is rebuilt in init()
 	const RuleItem *rule = _game->getMod()->getItem(_items[_sel], true);
-	_game->pushState(new ItemLocationsState(rule, Options::keyItemLocationsHold));
+	_game->pushState(new ItemLocationsState(rule, Options::keyItemLocationsHold, _isNewBattle ? nullptr : _base));
 }
 
 /**

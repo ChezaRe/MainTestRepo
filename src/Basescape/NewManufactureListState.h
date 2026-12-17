@@ -31,6 +31,7 @@ class Text;
 class TextEdit;
 class TextList;
 class RuleManufacture;
+class RuleItem;
 class ComboBox;
 class CannotReequipState;
 
@@ -42,6 +43,7 @@ class NewManufactureListState : public TouchState
 private:
 	Base *_base;
 	CannotReequipState *_parent;
+	const RuleItem *_preselectItem;
 	bool _showRequirements, _refreshCategories, _doInit;
 	TextButton *_btnOk;
 	ToggleTextButton *_btnShowOnlyNew;
@@ -60,7 +62,7 @@ private:
 
 public:
 	/// Creates the state.
-	NewManufactureListState(Base *base, CannotReequipState *parent = nullptr);
+	NewManufactureListState(Base *base, CannotReequipState *parent = nullptr, const RuleItem *preselectItem = nullptr);
 	/// Initializes state.
 	void init() override;
 	/// Handler for clicking the OK button.

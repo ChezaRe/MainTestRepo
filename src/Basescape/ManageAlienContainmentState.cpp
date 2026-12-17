@@ -291,8 +291,8 @@ void ManageAlienContainmentState::lstItemsHoldKey(Action *)
 	{
 		_timerInc->stop();
 		_timerDec->stop();
-		_doNotReset = true;
-		_game->pushState(new ItemLocationsState(item, Options::keyItemLocationsHold));
+		_keepSelection = true;
+		_game->pushState(new ItemLocationsState(item, Options::keyItemLocationsHold, _base));
 	}
 }
 
@@ -641,8 +641,8 @@ void ManageAlienContainmentState::lstItemsMousePress(Action *action)
 			_timerDec->stop();
 			if (_game->isCtrlPressed(true))
 			{
-				_doNotReset = true;
-				_game->pushState(new ItemLocationsState(item));
+				_keepSelection = true;
+				_game->pushState(new ItemLocationsState(item, SDLK_UNKNOWN, _base));
 			}
 			else
 			{

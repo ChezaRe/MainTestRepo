@@ -19,6 +19,8 @@
 #include "ManufactureResourceState.h"
 #include "TransferItemsState.h"
 #include "PurchaseState.h"
+#include "NewManufactureListState.h"
+#include "ManufactureStartState.h"
 #include "../Engine/Action.h"
 #include "../Engine/Game.h"
 #include "../Engine/LocalizedText.h"
@@ -29,6 +31,7 @@
 #include "../Interface/TextList.h"
 #include "../Mod/Mod.h"
 #include "../Mod/RuleItem.h"
+#include "../Mod/RuleManufacture.h"
 #include "../Mod/RuleCountry.h"
 #include "../Savegame/Base.h"
 #include "../Savegame/Country.h"
@@ -46,6 +49,8 @@ ManufactureResourceState::ManufactureResourceState(Base *base, const RuleItem *s
 	_screen = false;
 
 	bool buyable = canBuyItem();
+	findManufactureRecipes();
+	bool manufacturable = !_matchingRecipes.empty();
 
 	_window = new Window(this, 222, 144, 49, 32);
 	_txtTitle = new Text(200, 9, 59, 42);
@@ -53,14 +58,22 @@ ManufactureResourceState::ManufactureResourceState(Base *base, const RuleItem *s
 	_txtQuantity = new Text(98, 9, 159, 56);
 	_lstLocations = new TextList(186, 64, 57, 70);
 
-	if (buyable)
+	if (buyable && manufacturable)
+	{
+		_btnBuy = new TextButton(66, 16, 57, 150);
+		_btnManufacture = new TextButton(66, 16, 127, 150);
+		_btnOk = new TextButton(66, 16, 197, 150);
+	}
+	else if (buyable || manufacturable)
 	{
 		_btnBuy = new TextButton(94, 16, 61, 150);
+		_btnManufacture = new TextButton(94, 16, 61, 150);
 		_btnOk = new TextButton(94, 16, 165, 150);
 	}
 	else
 	{
 		_btnBuy = new TextButton(94, 16, 61, 150);
+		_btnManufacture = new TextButton(94, 16, 61, 150);
 		_btnOk = new TextButton(100, 16, 110, 150);
 	}
 
@@ -71,6 +84,7 @@ ManufactureResourceState::ManufactureResourceState(Base *base, const RuleItem *s
 	add(_txtBase, "text", "itemLocations");
 	add(_txtQuantity, "text", "itemLocations");
 	add(_btnBuy, "button", "itemLocations");
+	add(_btnManufacture, "button", "itemLocations");
 	add(_btnOk, "button", "itemLocations");
 	add(_lstLocations, "list", "itemLocations");
 
@@ -87,6 +101,10 @@ ManufactureResourceState::ManufactureResourceState(Base *base, const RuleItem *s
 	_btnBuy->setText(tr("STR_PURCHASE_RECRUIT"));
 	_btnBuy->setVisible(buyable);
 	_btnBuy->onMouseClick((ActionHandler)&ManufactureResourceState::btnBuyClick);
+
+	_btnManufacture->setText(tr("STR_MANUFACTURE"));
+	_btnManufacture->setVisible(manufacturable);
+	_btnManufacture->onMouseClick((ActionHandler)&ManufactureResourceState::btnManufactureClick);
 
 	_btnOk->setText(tr("STR_OK"));
 	_btnOk->onMouseClick((ActionHandler)&ManufactureResourceState::btnOkClick);
@@ -199,6 +217,32 @@ void ManufactureResourceState::btnBuyClick(Action *)
 	{
 		_game->pushState(new PurchaseState(_base, nullptr, _item));
 	}
+}
+
+void ManufactureResourceState::findManufactureRecipes()
+{
+	_matchingRecipes.clear();
+	if (!_item) return;
+	std::vector<RuleManufacture*> available;
+	_game->getSavedGame()->getAvailableProductions(available, _game->getMod(), _base, MANU_FILTER_DEFAULT);
+	for (auto* m : available)
+	{
+		bool match = (m->getName() == _item->getType());
+		if (!match)
+		{
+			for (const auto& p : m->getProducedItems())
+				if (p.first == _item) { match = true; break; }
+		}
+		if (match) _matchingRecipes.push_back(m);
+	}
+}
+
+void ManufactureResourceState::btnManufactureClick(Action *)
+{
+	if (_matchingRecipes.size() == 1)
+		_game->pushState(new ManufactureStartState(_base, _matchingRecipes[0]));
+	else if (!_matchingRecipes.empty())
+		_game->pushState(new NewManufactureListState(_base, nullptr, _item));
 }
 
 void ManufactureResourceState::btnOkClick(Action *)

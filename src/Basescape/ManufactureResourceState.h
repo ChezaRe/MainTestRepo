@@ -29,11 +29,8 @@ class TextButton;
 class TextList;
 class Base;
 class RuleItem;
+class RuleManufacture;
 
-/**
- * Window which displays item locations across bases, allows requesting a transfer
- * from another base, and provides a Purchase button if the item is buyable.
- */
 class ManufactureResourceState : public State
 {
 private:
@@ -44,10 +41,12 @@ private:
 	Text *_txtTitle;
 	Text *_txtBase, *_txtQuantity;
 	TextList *_lstLocations;
-	TextButton *_btnBuy, *_btnOk;
+	TextButton *_btnBuy, *_btnManufacture, *_btnOk;
 	std::vector<Base*> _bases;
+	std::vector<RuleManufacture*> _matchingRecipes;
 
 	bool canBuyItem() const;
+	void findManufactureRecipes();
 	void updateList();
 public:
 	ManufactureResourceState(Base *base, const RuleItem *selectedItem, int missingQty = 0);
@@ -55,6 +54,7 @@ public:
 	void init() override;
 	void lstLocationsClick(Action *action);
 	void btnBuyClick(Action *action);
+	void btnManufactureClick(Action *action);
 	void btnOkClick(Action *action);
 };
 

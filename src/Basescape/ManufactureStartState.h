@@ -55,6 +55,8 @@ public:
 	void btnCancelClick(Action *action);
 	/// Handler for the start button.
 	void btnStartClick(Action *action);
+	/// Handler for switching bases via number keys.
+	void handleKeyPress(Action *action);
 };
 
 }
