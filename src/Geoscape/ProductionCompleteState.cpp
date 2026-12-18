@@ -26,6 +26,8 @@
 #include "../Interface/TextButton.h"
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
+#include "../Engine/Unicode.h"
+#include "../Mod/RuleInterface.h"
 #include "../Interface/TextList.h"
 #include "GeoscapeState.h"
 #include "../Engine/Options.h"
@@ -86,6 +88,13 @@ ProductionCompleteState::ProductionCompleteState(Base *base, const std::string &
 	add(_lstSummary, "list", "geoManufactureComplete");
 
 	centerAllSurfaces();
+
+	const Element *text2 = _game->getMod()->getInterface("geoManufactureComplete")->getElement("text2");
+	if (text2)
+	{
+		_txtMessage->setSecondaryColor(text2->color);
+		_txtNext->setSecondaryColor(text2->color);
+	}
 
 	// Set up objects
 	setWindowBackground(_window, "geoManufactureComplete");
@@ -155,22 +164,24 @@ ProductionCompleteState::ProductionCompleteState(Base *base, const std::string &
 	}
 	_txtMessage->setWordWrap(true);
 	std::string s;
+	const std::string coloredItem = Unicode::TOK_COLOR_FLIP + item + Unicode::TOK_COLOR_FLIP;
+	const std::string coloredBase = Unicode::TOK_COLOR_FLIP + base->getName() + Unicode::TOK_COLOR_FLIP;
 	switch(_endType)
 	{
 	case PROGRESS_CONSTRUCTION:
-		s = tr("STR_CONSTRUCTION_OF_FACILITY_AT_BASE_IS_COMPLETE").arg(item).arg(base->getName());
+		s = tr("STR_CONSTRUCTION_OF_FACILITY_AT_BASE_IS_COMPLETE").arg(coloredItem).arg(coloredBase);
 		break;
 	case PROGRESS_COMPLETE:
-		s = tr("STR_PRODUCTION_OF_ITEM_AT_BASE_IS_COMPLETE").arg(item).arg(base->getName());
+		s = tr("STR_PRODUCTION_OF_ITEM_AT_BASE_IS_COMPLETE").arg(coloredItem).arg(coloredBase);
 		break;
 	case PROGRESS_NOT_ENOUGH_MONEY:
-		s = tr("STR_NOT_ENOUGH_MONEY_TO_PRODUCE_ITEM_AT_BASE").arg(item).arg(base->getName());
+		s = tr("STR_NOT_ENOUGH_MONEY_TO_PRODUCE_ITEM_AT_BASE").arg(coloredItem).arg(coloredBase);
 		break;
 	case PROGRESS_NOT_ENOUGH_MATERIALS:
-		s = tr("STR_NOT_ENOUGH_SPECIAL_MATERIALS_TO_PRODUCE_ITEM_AT_BASE").arg(item).arg(base->getName());
+		s = tr("STR_NOT_ENOUGH_SPECIAL_MATERIALS_TO_PRODUCE_ITEM_AT_BASE").arg(coloredItem).arg(coloredBase);
 		break;
 	case PROGRESS_NOT_ENOUGH_LIVING_SPACE:
-		s = tr("STR_NOT_ENOUGH_LIVING_SPACE_AT_BASE").arg(item).arg(base->getName());
+		s = tr("STR_NOT_ENOUGH_LIVING_SPACE_AT_BASE").arg(coloredItem).arg(coloredBase);
 		break;
 	default:
 		assert(false);
@@ -221,7 +232,9 @@ void ProductionCompleteState::init()
 	const bool show = _btnKeepWorking->getVisible() && !productions.empty();
 	if (show)
 	{
-		_txtNext->setText(tr("STR_KEEP_WORKING_NEXT").arg(tr(keepWorkingTarget(productions)->getRules()->getName())));
+		const std::string nextName = tr(keepWorkingTarget(productions)->getRules()->getName());
+		const std::string coloredNext = Unicode::TOK_COLOR_FLIP + nextName + Unicode::TOK_COLOR_FLIP;
+		_txtNext->setText(tr("STR_KEEP_WORKING_NEXT").arg(coloredNext));
 	}
 	_txtNext->setVisible(show);
 }
