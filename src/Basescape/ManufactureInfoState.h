@@ -22,6 +22,8 @@
 namespace OpenXcom
 {
 
+class ManufactureStartState;
+
 class Base;
 class Window;
 class Text;
@@ -39,6 +41,7 @@ class InteractiveSurface;
 class ManufactureInfoState : public TouchState
 {
 private:
+	ManufactureStartState *_startState = nullptr;
 	Base * _base;
 	RuleManufacture * _item;
 	Production * _production;
@@ -126,7 +129,7 @@ private:
 	void exitState();
 public:
 	/// Creates the State (new production).
-	ManufactureInfoState(Base * base, RuleManufacture * _item);
+	ManufactureInfoState(Base * base, RuleManufacture * _item, ManufactureStartState *startState = nullptr);
 	/// Creates the State (modify production).
 	ManufactureInfoState(Base * base, Production * production);
 	/// Cleans up the state

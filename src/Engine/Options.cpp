@@ -666,7 +666,7 @@ void createAdvancedOptionsCHEZARE()
 
 	// Basescape
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceHighlightLowManaSoldiersMode", &oxceHighlightLowManaSoldiersMode, 2, "STR_HIGHLIGHT_LOW_MANA_SOLDIERS", "STR_BASESCAPE"));
-	_info.push_back(OptionInfo(OPTION_CHEZARE, "craftMaintenancePriority", &craftMaintenancePriority, true, "STR_CRAFT_MAINTENANCE_PRIORITY", "STR_BASESCAPE"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "craftMaintenancePriority", &craftMaintenancePriority, true, "STR_CRAFT_MAINTENANCE_PRIORITY", "STR_GEOSCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceManufactureSearchByproducts", &oxceManufactureSearchByproducts, false, "STR_MANUFACTURE_SEARCH_BYPRODUCTS", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceProductionNewOnTop", &oxceProductionNewOnTop, true, "STR_PRODUCTION_NEW_ON_TOP", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceShowResearchPercentages", &oxceShowResearchPercentages, true, "STR_SHOW_RESEARCH_PERCENTAGES", "STR_BASESCAPE"));

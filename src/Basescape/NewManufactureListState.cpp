@@ -414,10 +414,15 @@ void NewManufactureListState::fillProductionList(bool refreshCategories)
 	ItemContainer * itemContainer (_base->getStorageItems());
 	int row = 0;
 	bool hasUnseen = false;
+	size_t selCatIdx = _cbxCategory->getSelected();
+	if (selCatIdx >= _catStrings.size())
+	{
+		selCatIdx = 0;
+	}
+	const std::string selectedCategory = _catStrings.empty() ? "STR_ALL_ITEMS" : _catStrings[selCatIdx];
 	for (const auto* manuf : _possibleProductions)
 	{
 		bool categoryMatch = false;
-		const std::string& selectedCategory = _catStrings[_cbxCategory->getSelected()];
 		if (selectedCategory == "STR_ALL_ITEMS" || manuf->getCategory() == selectedCategory)
 		{
 			categoryMatch = true;

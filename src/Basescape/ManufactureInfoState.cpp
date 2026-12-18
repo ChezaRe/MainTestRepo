@@ -17,6 +17,7 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "ManufactureInfoState.h"
+#include "ManufactureStartState.h"
 #include <algorithm>
 #include "../Interface/Window.h"
 #include "../Interface/TextButton.h"
@@ -50,7 +51,7 @@ namespace OpenXcom
  * @param base Pointer to the base to get info from.
  * @param item The RuleManufacture to produce.
  */
-ManufactureInfoState::ManufactureInfoState (Base *base, RuleManufacture *item) : _base(base), _item(item), _production(0)
+ManufactureInfoState::ManufactureInfoState (Base *base, RuleManufacture *item, ManufactureStartState *startState) : _base(base), _item(item), _production(0), _startState(startState)
 {
 	buildUi();
 }
@@ -195,7 +196,6 @@ void ManufactureInfoState::buildUi()
 	_btnOk->setText(tr("STR_OK"));
 	_btnOk->onMouseClick((ActionHandler)&ManufactureInfoState::btnOkClick);
 	_btnOk->onKeyboardPress((ActionHandler)&ManufactureInfoState::btnOkClick, Options::keyOk);
-	_btnOk->onKeyboardPress((ActionHandler)&ManufactureInfoState::btnOkClick, Options::keyCancel);
 
 	if (!_item && _production)
 	{
@@ -213,6 +213,7 @@ void ManufactureInfoState::buildUi()
 		_btnStop->setText(tr("STR_CANCEL_UC"));
 	}
 	_btnStop->onMouseClick((ActionHandler)&ManufactureInfoState::btnStopClick);
+	_btnStop->onKeyboardPress((ActionHandler)&ManufactureInfoState::btnStopClick, Options::keyCancel);
 	if (!_production)
 	{
 		_production = new Production (_item, 1);
@@ -220,7 +221,15 @@ void ManufactureInfoState::buildUi()
 		int autoAssign = _base->getAvailableEngineers() + getReclaimableInfiniteEngineers();
 		if (autoAssign > 0)
 		{
-			moreEngineer(autoAssign);
+			int maxFit = autoAssign;
+			while (maxFit > 0 && calcRemainingWorkSpace(maxFit) < 0)
+			{
+				--maxFit;
+			}
+			if (maxFit > 0)
+			{
+				_production->setAssignedEngineers(maxFit);
+			}
 		}
 	}
 	_btnSell->setPressed(_production->getSellItems());
@@ -459,22 +468,41 @@ void ManufactureInfoState::btnOkClick(Action *)
 			_production->setReserved(false);
 		}
 	}
-	if (_item)
+	if (_item && _production->getAssignedEngineers() > 0)
 	{
-		int reclaimed = 0;
-		for (auto* prod : _base->getProductions())
+		int neededByEng = std::max(0, _production->getAssignedEngineers() - _base->getAvailableEngineers());
+		int currentFreeSpace = _base->getFreeWorkshops();
+		if (_production->getTimeSpent() == 0)
 		{
-			if (prod != _production && prod->getInfiniteAmount() && prod->getAssignedEngineers() > 0)
-			{
-				reclaimed += prod->getAssignedEngineers();
-				prod->setAssignedEngineers(0);
-			}
+			// _production was already added to _base with assigned > 0, so getFreeWorkshops() already subtracted its space & engineers
+			currentFreeSpace = _base->getFreeWorkshops();
 		}
-		int newFree = std::max(0, _base->getEngineers() + reclaimed - _production->getAssignedEngineers());
-		_base->setEngineers(newFree);
+		int neededBySpace = std::max(0, -currentFreeSpace);
+		int neededFromInfinite = std::max(neededByEng, neededBySpace);
+		if (neededFromInfinite > 0)
+		{
+			int remaining = neededFromInfinite;
+			for (auto* prod : _base->getProductions())
+			{
+				if (remaining <= 0) break;
+				if (prod != _production && (prod->getInfiniteAmount() || prod->isFallback()) && prod->getAssignedEngineers() > 0)
+				{
+					int take = std::min(remaining, prod->getAssignedEngineers());
+					prod->setAssignedEngineers(prod->getAssignedEngineers() - take);
+					remaining -= take;
+				}
+			}
+			int taken = neededFromInfinite - remaining;
+			_base->setEngineers(_base->getEngineers() + taken);
+		}
+		_base->setEngineers(_base->getEngineers() - _production->getAssignedEngineers());
 	}
 
 	_production->setSellItems(_btnSell->getPressed());
+	if (_startState)
+	{
+		_startState->setAutoClose(true);
+	}
 	exitState();
 }
 
@@ -484,10 +512,6 @@ void ManufactureInfoState::btnOkClick(Action *)
 void ManufactureInfoState::exitState()
 {
 	_game->popState();
-	if (_item)
-	{
-		_game->popState();
-	}
 }
 
 /**
@@ -499,7 +523,7 @@ int ManufactureInfoState::getReclaimableInfiniteEngineers() const
 	int total = 0;
 	for (const auto* prod : _base->getProductions())
 	{
-		if (prod != _production && prod->getInfiniteAmount())
+		if (prod != _production && (prod->getInfiniteAmount() || prod->isFallback()))
 		{
 			total += prod->getAssignedEngineers();
 		}
@@ -526,7 +550,8 @@ int ManufactureInfoState::calcRemainingWorkSpace(int assigned) const
 		}
 		else
 		{
-			int projEng = prod->getInfiniteAmount() ? 0 : prod->getAssignedEngineers();
+			bool isInf = prod->getInfiniteAmount() || prod->isFallback();
+			int projEng = isInf ? 0 : prod->getAssignedEngineers();
 			usedSpace += projEng;
 			if (projEng > 0 || prod->getTimeSpent() > 0)
 			{

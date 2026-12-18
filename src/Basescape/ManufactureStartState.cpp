@@ -140,6 +140,11 @@ ManufactureStartState::ManufactureStartState(Base *base, RuleManufacture *item) 
 void ManufactureStartState::init()
 {
 	State::init();
+	if (_autoClose)
+	{
+		_game->popState();
+		return;
+	}
 	updateRequiredItems();
 }
 
@@ -322,7 +327,8 @@ void ManufactureStartState::btnStartClick(Action *)
 	}
 	else
 	{
-		_game->pushState(new ManufactureInfoState(_base, _item));
+		_autoClose = false;
+		_game->pushState(new ManufactureInfoState(_base, _item, this));
 	}
 }
 

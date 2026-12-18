@@ -40,6 +40,7 @@ class ManufactureStartState : public State
 private:
 	Base *_base;
 	RuleManufacture *_item;
+	bool _autoClose = false;
 	Window *_window;
 	TextButton *_btnCancel, *_btnStart;
 	Text *_txtTitle, *_txtManHour, *_txtCost, *_txtWorkSpace, *_txtRequiredItemsTitle, *_txtItemNameColumn, *_txtUnitRequiredColumn, *_txtUnitAvailableColumn;
@@ -47,6 +48,7 @@ private:
 	std::vector<std::pair<const RuleItem*, int>> _rowItems;
 	void updateRequiredItems();
 public:
+	void setAutoClose(bool autoClose) { _autoClose = autoClose; }
 	/// Creates the State.
 	ManufactureStartState(Base *base, RuleManufacture *item);
 	void init() override;
