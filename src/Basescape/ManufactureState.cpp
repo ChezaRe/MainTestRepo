@@ -22,6 +22,7 @@
 #include "../Engine/Game.h"
 #include "../Mod/Mod.h"
 #include "../Engine/LocalizedText.h"
+#include "../Engine/Options.h"
 #include "../Engine/Unicode.h"
 #include "../Interface/TextButton.h"
 #include "../Interface/Window.h"
@@ -115,13 +116,30 @@ ManufactureState::ManufactureState(Base *base) : _base(base)
 	_txtTimeLeft->setText(tr("STR_DAYS_HOURS_LEFT"));
 	_txtTimeLeft->setWordWrap(true);
 
-	_lstManufacture->setColumns(5, 114, 16, 52, 56, 48);
+	if (Options::oxceBaseManufactureReorder)
+	{
+		_lstManufacture->setArrowColumn(230, ARROW_VERTICAL);
+		_lstManufacture->setColumns(6, 108, 16, 48, 48, 18, 42);
+	}
+	else
+	{
+		_lstManufacture->setColumns(5, 114, 16, 52, 56, 48);
+	}
 	_lstManufacture->setAlign(ALIGN_RIGHT);
 	_lstManufacture->setAlign(ALIGN_LEFT, 0);
+	if (Options::oxceBaseManufactureReorder)
+	{
+		_lstManufacture->setAlign(ALIGN_RIGHT, 5);
+	}
 	_lstManufacture->setSelectable(true);
 	_lstManufacture->setBackground(_window);
 	_lstManufacture->setMargin(2);
 	_lstManufacture->setWordWrap(true);
+	if (Options::oxceBaseManufactureReorder)
+	{
+		_lstManufacture->onLeftArrowClick((ActionHandler)&ManufactureState::lstManufactureLeftArrowClick);
+		_lstManufacture->onRightArrowClick((ActionHandler)&ManufactureState::lstManufactureRightArrowClick);
+	}
 	_lstManufacture->onMouseClick((ActionHandler)&ManufactureState::lstManufactureClickLeft, SDL_BUTTON_LEFT);
 	_lstManufacture->onMouseClick((ActionHandler)&ManufactureState::lstManufactureClickMiddle, SDL_BUTTON_MIDDLE);
 	_lstManufacture->onMousePress((ActionHandler)&ManufactureState::lstManufactureMousePress);
@@ -227,7 +245,14 @@ void ManufactureState::fillProductionList(size_t scrl)
 
 			s4 << "-";
 		}
-		_lstManufacture->addRow(5, tr(prod->getRules()->getName()).c_str(), s1.str().c_str(), s2.str().c_str(), s3.str().c_str(), s4.str().c_str());
+		if (Options::oxceBaseManufactureReorder)
+		{
+			_lstManufacture->addRow(6, tr(prod->getRules()->getName()).c_str(), s1.str().c_str(), s2.str().c_str(), s3.str().c_str(), "", s4.str().c_str());
+		}
+		else
+		{
+			_lstManufacture->addRow(5, tr(prod->getRules()->getName()).c_str(), s1.str().c_str(), s2.str().c_str(), s3.str().c_str(), s4.str().c_str());
+		}
 	}
 	_txtAvailable->setText(tr("STR_ENGINEERS_AVAILABLE").arg(_base->getAvailableEngineers()));
 	_txtAllocated->setText(tr("STR_ENGINEERS_ALLOCATED").arg(_base->getAllocatedEngineers()));
@@ -242,8 +267,13 @@ void ManufactureState::fillProductionList(size_t scrl)
  * Opens the screen displaying production settings.
  * @param action Pointer to an action.
  */
-void ManufactureState::lstManufactureClickLeft(Action *)
+void ManufactureState::lstManufactureClickLeft(Action *action)
 {
+	double mx = action->getAbsoluteXMouse();
+	if (mx >= _lstManufacture->getArrowsLeftEdge() && mx < _lstManufacture->getArrowsRightEdge())
+	{
+		return;
+	}
 	const std::vector<Production*> productions(_base->getProductions());
 	_game->pushState(new ManufactureInfoState(_base, productions[_lstManufacture->getSelectedRow()]));
 }
@@ -252,8 +282,13 @@ void ManufactureState::lstManufactureClickLeft(Action *)
 * Opens the TechTreeViewer for the corresponding topic.
 * @param action Pointer to an action.
 */
-void ManufactureState::lstManufactureClickMiddle(Action *)
+void ManufactureState::lstManufactureClickMiddle(Action *action)
 {
+	double mx = action->getAbsoluteXMouse();
+	if (mx >= _lstManufacture->getArrowsLeftEdge() && mx < _lstManufacture->getArrowsRightEdge())
+	{
+		return;
+	}
 	const std::vector<Production*> productions(_base->getProductions());
 	const RuleManufacture *selectedTopic = productions[_lstManufacture->getSelectedRow()]->getRules();
 	if (_game->isCtrlPressed())
@@ -318,6 +353,69 @@ void ManufactureState::lstManufactureMousePress(Action *action)
  * Switches the active base when pressing base selection keys (1-8).
  * @param action Pointer to an action.
  */
+void ManufactureState::lstManufactureLeftArrowClick(Action *action)
+{
+	unsigned int row = _lstManufacture->getSelectedRow();
+	if (row > 0)
+	{
+		if (_game->isLeftClick(action, true)) moveProductionUp(action, row);
+		else if (_game->isRightClick(action, true)) moveProductionUp(action, row, true);
+	}
+}
+
+void ManufactureState::moveProductionUp(Action *action, unsigned int row, bool max)
+{
+	auto& productions = _base->getProductions();
+	if (max)
+	{
+		auto* p = productions.at(row);
+		productions.erase(productions.begin() + row);
+		productions.insert(productions.begin(), p);
+	}
+	else
+	{
+		std::swap(productions[row], productions[row - 1]);
+		if (row != _lstManufacture->getScroll())
+		{
+			SDL_WarpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + action->getYMouse() - static_cast<Uint16>(8 * action->getYScale()));
+		}
+		else _lstManufacture->scrollUp(false);
+	}
+	fillProductionList(_lstManufacture->getScroll());
+}
+
+void ManufactureState::lstManufactureRightArrowClick(Action *action)
+{
+	unsigned int row = _lstManufacture->getSelectedRow();
+	size_t numProductions = _base->getProductions().size();
+	if (0 < numProductions && row < numProductions - 1)
+	{
+		if (_game->isLeftClick(action, true)) moveProductionDown(action, row);
+		else if (_game->isRightClick(action, true)) moveProductionDown(action, row, true);
+	}
+}
+
+void ManufactureState::moveProductionDown(Action *action, unsigned int row, bool max)
+{
+	auto& productions = _base->getProductions();
+	if (max)
+	{
+		auto* p = productions.at(row);
+		productions.erase(productions.begin() + row);
+		productions.insert(productions.end(), p);
+	}
+	else
+	{
+		std::swap(productions[row], productions[row + 1]);
+		if (row != _lstManufacture->getVisibleRows() - 1 + _lstManufacture->getScroll())
+		{
+			SDL_WarpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + action->getYMouse() + static_cast<Uint16>(8 * action->getYScale()));
+		}
+		else _lstManufacture->scrollDown(false);
+	}
+	fillProductionList(_lstManufacture->getScroll());
+}
+
 void ManufactureState::handleKeyPress(Action *action)
 {
 	if (action->getDetails()->type == SDL_KEYDOWN)

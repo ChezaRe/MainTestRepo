@@ -60,6 +60,10 @@ public:
 	void fillProductionList(size_t scrl);
 	/// Handler for switching bases via number keys.
 	void handleKeyPress(Action *action);
+	void lstManufactureLeftArrowClick(Action *action);
+	void moveProductionUp(Action *action, unsigned int row, bool max = false);
+	void lstManufactureRightArrowClick(Action *action);
+	void moveProductionDown(Action *action, unsigned int row, bool max = false);
 };
 
 }

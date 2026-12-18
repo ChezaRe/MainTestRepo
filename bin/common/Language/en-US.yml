@@ -1,5 +1,7 @@
 en-US:
   STR_ENGINE_CHEZARE: "ChezaRe"
+  STR_BASE_MANUFACTURE_REORDER: "Reorder manufacturing projects"
+  STR_BASE_MANUFACTURE_REORDER_DESC: "Adds up/down arrow buttons to the base manufacture screen to reorder projects (right-click moves to top/bottom)."
   STR_PRODUCE: "PRODUCE"
   STR_PURCHASE: "PURCHASE"
   STR_HIGHLIGHT_LOW_MANA_SOLDIERS: "Highlight soldiers with low mana"

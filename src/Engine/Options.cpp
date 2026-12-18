@@ -669,6 +669,7 @@ void createAdvancedOptionsCHEZARE()
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "craftMaintenancePriority", &craftMaintenancePriority, true, "STR_CRAFT_MAINTENANCE_PRIORITY", "STR_GEOSCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceManufactureSearchByproducts", &oxceManufactureSearchByproducts, false, "STR_MANUFACTURE_SEARCH_BYPRODUCTS", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceProductionNewOnTop", &oxceProductionNewOnTop, true, "STR_PRODUCTION_NEW_ON_TOP", "STR_BASESCAPE"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceBaseManufactureReorder", &oxceBaseManufactureReorder, true, "STR_BASE_MANUFACTURE_REORDER", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceShowResearchPercentages", &oxceShowResearchPercentages, true, "STR_SHOW_RESEARCH_PERCENTAGES", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceTrainingHighlightMaxed", &oxceTrainingHighlightMaxed, true, "STR_TRAINING_HIGHLIGHT_MAXED", "STR_BASESCAPE"));
 
