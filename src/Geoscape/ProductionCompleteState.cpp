@@ -22,12 +22,12 @@
 #include "../Engine/Game.h"
 #include "../Mod/Mod.h"
 #include "../Mod/RuleManufacture.h"
+#include "../Mod/RuleInterface.h"
+#include "../Engine/Palette.h"
 #include "../Engine/LocalizedText.h"
 #include "../Interface/TextButton.h"
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
-#include "../Engine/Unicode.h"
-#include "../Mod/RuleInterface.h"
 #include "../Interface/TextList.h"
 #include "GeoscapeState.h"
 #include "../Engine/Options.h"
@@ -88,13 +88,6 @@ ProductionCompleteState::ProductionCompleteState(Base *base, const std::string &
 	add(_lstSummary, "list", "geoManufactureComplete");
 
 	centerAllSurfaces();
-
-	const Element *text2 = _game->getMod()->getInterface("geoManufactureComplete")->getElement("text2");
-	if (text2)
-	{
-		_txtMessage->setSecondaryColor(text2->color);
-		_txtNext->setSecondaryColor(text2->color);
-	}
 
 	// Set up objects
 	setWindowBackground(_window, "geoManufactureComplete");
@@ -164,28 +157,44 @@ ProductionCompleteState::ProductionCompleteState(Base *base, const std::string &
 	}
 	_txtMessage->setWordWrap(true);
 	std::string s;
-	const std::string coloredItem = Unicode::TOK_COLOR_FLIP + item + Unicode::TOK_COLOR_FLIP;
-	const std::string coloredBase = Unicode::TOK_COLOR_FLIP + base->getName() + Unicode::TOK_COLOR_FLIP;
 	switch(_endType)
 	{
 	case PROGRESS_CONSTRUCTION:
-		s = tr("STR_CONSTRUCTION_OF_FACILITY_AT_BASE_IS_COMPLETE").arg(coloredItem).arg(coloredBase);
+		s = tr("STR_CONSTRUCTION_OF_FACILITY_AT_BASE_IS_COMPLETE").arg(item).arg(base->getName());
 		break;
 	case PROGRESS_COMPLETE:
-		s = tr("STR_PRODUCTION_OF_ITEM_AT_BASE_IS_COMPLETE").arg(coloredItem).arg(coloredBase);
+		s = tr("STR_PRODUCTION_OF_ITEM_AT_BASE_IS_COMPLETE").arg(item).arg(base->getName());
 		break;
 	case PROGRESS_NOT_ENOUGH_MONEY:
-		s = tr("STR_NOT_ENOUGH_MONEY_TO_PRODUCE_ITEM_AT_BASE").arg(coloredItem).arg(coloredBase);
+		s = tr("STR_NOT_ENOUGH_MONEY_TO_PRODUCE_ITEM_AT_BASE").arg(item).arg(base->getName());
 		break;
 	case PROGRESS_NOT_ENOUGH_MATERIALS:
-		s = tr("STR_NOT_ENOUGH_SPECIAL_MATERIALS_TO_PRODUCE_ITEM_AT_BASE").arg(coloredItem).arg(coloredBase);
+		s = tr("STR_NOT_ENOUGH_SPECIAL_MATERIALS_TO_PRODUCE_ITEM_AT_BASE").arg(item).arg(base->getName());
 		break;
 	case PROGRESS_NOT_ENOUGH_LIVING_SPACE:
-		s = tr("STR_NOT_ENOUGH_LIVING_SPACE_AT_BASE").arg(coloredItem).arg(coloredBase);
+		s = tr("STR_NOT_ENOUGH_LIVING_SPACE_AT_BASE").arg(item).arg(base->getName());
 		break;
 	default:
 		assert(false);
 	}
+	Uint8 altColor = Palette::blockOffset(8) + 10;
+	RuleInterface *ruleInterface = _game->getMod()->getInterface("geoManufactureComplete");
+	if (ruleInterface)
+	{
+		const Element *text1 = ruleInterface->getElement("text1");
+		const Element *text2 = ruleInterface->getElement("text2");
+		const Element *button = ruleInterface->getElement("button");
+		if (text2 && (!text1 || text2->color != text1->color))
+		{
+			altColor = text2->color;
+		}
+		else if (button && (!text1 || button->color != text1->color))
+		{
+			altColor = button->color;
+		}
+	}
+	_txtMessage->setSecondaryColor(altColor);
+	_txtNext->setSecondaryColor(altColor);
 	_txtMessage->setText(s);
 }
 
@@ -232,9 +241,7 @@ void ProductionCompleteState::init()
 	const bool show = _btnKeepWorking->getVisible() && !productions.empty();
 	if (show)
 	{
-		const std::string nextName = tr(keepWorkingTarget(productions)->getRules()->getName());
-		const std::string coloredNext = Unicode::TOK_COLOR_FLIP + nextName + Unicode::TOK_COLOR_FLIP;
-		_txtNext->setText(tr("STR_KEEP_WORKING_NEXT").arg(coloredNext));
+		_txtNext->setText(tr("STR_KEEP_WORKING_NEXT").arg(tr(keepWorkingTarget(productions)->getRules()->getName())));
 	}
 	_txtNext->setVisible(show);
 }

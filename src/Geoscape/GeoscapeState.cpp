@@ -1990,15 +1990,10 @@ void GeoscapeState::time30Minutes()
 							missingQty = (neededFuel + xcraft->getRules()->getRefuelRate() - 1) / xcraft->getRules()->getRefuelRate();
 						}
 					}
-					std::string tmpl = tr("STR_NOT_ENOUGH_ITEM_TO_REFUEL_CRAFT_AT_BASE");
-					tmpl.erase(std::remove(tmpl.begin(), tmpl.end(), Unicode::TOK_COLOR_FLIP), tmpl.end());
-					std::string itemLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + std::string(tr(item)) + Unicode::TOK_COLOR_FLIP;
-					std::string craftLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + xcraft->getName(_game->getLanguage()) + Unicode::TOK_COLOR_FLIP;
-					std::string baseLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + xbase->getName() + Unicode::TOK_COLOR_FLIP;
-					std::string msg = LocalizedText(tmpl)
-										.arg(itemLabel)
-										.arg(craftLabel)
-										.arg(baseLabel);
+					std::string msg = tr("STR_NOT_ENOUGH_ITEM_TO_REFUEL_CRAFT_AT_BASE")
+						.arg(tr(item))
+						.arg(xcraft->getName(_game->getLanguage()))
+						.arg(xbase->getName());
 					popup(new CraftErrorState(this, msg, true, nullptr, xbase, refuelItem, missingQty));
 				}
 			}
@@ -2307,8 +2302,7 @@ void GeoscapeState::time1Hour()
 	{
 		for (auto* xcraft : *xbase->getCrafts())
 		{
-			const std::string prevStatus = xcraft->getStatus();
-			if (prevStatus == "STR_REARMING")
+			if (xcraft->getStatus() == "STR_REARMING")
 			{
 				auto* ammo = xcraft->rearm();
 				if (ammo)
@@ -2325,43 +2319,16 @@ void GeoscapeState::time1Hour()
 							}
 						}
 					}
-					std::string tmpl = tr("STR_NOT_ENOUGH_ITEM_TO_REARM_CRAFT_AT_BASE");
-					tmpl.erase(std::remove(tmpl.begin(), tmpl.end(), Unicode::TOK_COLOR_FLIP), tmpl.end());
-					std::string ammoLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + std::string(tr(ammo->getType())) + Unicode::TOK_COLOR_FLIP;
-					std::string craftLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + xcraft->getName(_game->getLanguage()) + Unicode::TOK_COLOR_FLIP;
-					std::string baseLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + xbase->getName() + Unicode::TOK_COLOR_FLIP;
-					std::string msg = LocalizedText(tmpl)
-										  .arg(ammoLabel)
-										  .arg(craftLabel)
-										  .arg(baseLabel);
+					std::string msg = tr("STR_NOT_ENOUGH_ITEM_TO_REARM_CRAFT_AT_BASE")
+						.arg(tr(ammo->getType()))
+						.arg(xcraft->getName(_game->getLanguage()))
+						.arg(xbase->getName());
 					popup(new CraftErrorState(this, msg, true, nullptr, xbase, ammo, missingQty));
 				}
 			}
-			else if (prevStatus == "STR_REPAIRS")
+			else if (xcraft->getStatus() == "STR_REPAIRS")
 			{
 				xcraft->repair();
-			}
-
-			if (Options::craftMaintenancePriority && prevStatus != "STR_READY" && xcraft->getStatus() == "STR_READY")
-			{
-				if (xcraft->getRules()->notifyWhenRefueled())
-				{
-					std::string msg = tr("STR_CRAFT_IS_READY").arg(xcraft->getName(_game->getLanguage())).arg(xbase->getName());
-					popup(new CraftErrorState(this, msg));
-				}
-				if (xcraft->getRules()->canAutoPatrol() && xcraft->getIsAutoPatrolling())
-				{
-					Waypoint *w = new Waypoint();
-					w->setLongitude(xcraft->getLongitudeAuto());
-					w->setLatitude(xcraft->getLatitudeAuto());
-					if (w != 0 && w->getId() == 0)
-					{
-						w->setId(_game->getSavedGame()->getId("STR_WAY_POINT"));
-						_game->getSavedGame()->getWaypoints()->push_back(w);
-					}
-					xcraft->setDestination(w);
-					xcraft->setStatus("STR_OUT");
-				}
 			}
 
 			if (xcraft->getShieldCapacity() > 0 && xcraft->getStatus() != "STR_OUT")

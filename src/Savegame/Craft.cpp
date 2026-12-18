@@ -1142,112 +1142,109 @@ bool Craft::isTakingOff() const
  * Checks the condition of all the craft's systems
  * to define its new status (eg. when arriving at base).
  */
-namespace
-{
-bool hasFuelAvailableForCraft(const Craft* craft, const Base* base)
-{
-	if (craft->getFuel() >= craft->getFuelMax())
-		return false;
-	const RuleItem* refuelItem = craft->getRules()->getRefuelItem();
-	return (refuelItem == nullptr || base->getStorageItems()->getItem(refuelItem) > 0);
-}
-
-bool prepareAvailableWeaponsForRearm(std::vector<CraftWeapon*>& weapons, const Base* base)
-{
-	bool anyCanRearm = false;
-	for (auto* cw : weapons)
-	{
-		if (cw != nullptr && !cw->isDisabled() && cw->getAmmo() < cw->getRules()->getAmmoMax())
-		{
-			const RuleItem* clip = cw->getRules()->getClipItem();
-			if (clip == nullptr || base->getStorageItems()->getItem(clip) > 0)
-			{
-				cw->setRearming(true);
-				anyCanRearm = true;
-			}
-		}
-	}
-	return anyCanRearm;
-}
-} // namespace
-
 void Craft::checkup()
 {
 	int available = 0, full = 0;
+
 	for (auto* cw : _weapons)
 	{
 		if (cw == nullptr)
 			continue;
+
 		available++;
+
 		if (cw->getAmmo() >= cw->getRules()->getAmmoMax() || cw->isDisabled())
+		{
 			full++;
+		}
 		else
+		{
 			cw->setRearming(true);
+		}
 	}
 
 	if (!Options::craftMaintenancePriority)
 	{
+		// Старый порядок: ремонт → перезарядка → заправка.
 		if (_damage > 0)
+		{
 			_status = "STR_REPAIRS";
+		}
 		else if (available != full)
+		{
 			_status = "STR_REARMING";
+		}
 		else if (_fuel < _stats.fuelMax)
+		{
 			_status = "STR_REFUELLING";
+		}
 		else
+		{
 			_status = "STR_READY";
+		}
 	}
 	else
 	{
+		// Новый порядок: заправка → перезарядка → ремонт.
 		if (_fuel < _stats.fuelMax)
+		{
 			_status = "STR_REFUELLING";
+		}
 		else if (available != full)
+		{
 			_status = "STR_REARMING";
+		}
 		else if (_damage > 0)
+		{
 			_status = "STR_REPAIRS";
+		}
 		else
+		{
 			_status = "STR_READY";
+		}
 	}
 }
 
 unsigned int Craft::calcRepairTime()
 {
 	unsigned int repairTime = 0;
+
 	if (_damage > 0)
+	{
 		repairTime = (int)ceil((double)_damage / _rules->getRepairRate());
+	}
+
 	return repairTime;
 }
 
 void Craft::repair()
 {
-	if (!Options::craftMaintenancePriority)
-	{
-		setDamage(_damage - _rules->getRepairRate());
-		if (_damage <= 0)
-			_status = "STR_REARMING";
-		return;
-	}
-
-	if (hasFuelAvailableForCraft(this, _base))
-	{
-		_status = "STR_REFUELLING";
-		return;
-	}
-	if (prepareAvailableWeaponsForRearm(_weapons, _base))
-	{
-		_status = "STR_REARMING";
-		return;
-	}
-
 	setDamage(_damage - _rules->getRepairRate());
 
 	if (_damage <= 0)
 	{
-		if (hasFuelAvailableForCraft(this, _base))
-			_status = "STR_REFUELLING";
-		else if (prepareAvailableWeaponsForRearm(_weapons, _base))
-			_status = "STR_REARMING";
-		else
+		if (Options::craftMaintenancePriority)
+		{
+			if (_fuel < _stats.fuelMax)
+			{
+				_status = "STR_REFUELLING";
+				return;
+			}
+			for (auto* cw : _weapons)
+			{
+				if (cw != nullptr && cw->getAmmo() < cw->getRules()->getAmmoMax() && !cw->isDisabled())
+				{
+					cw->setRearming(true);
+					_status = "STR_REARMING";
+					return;
+				}
+			}
 			_status = "STR_READY";
+		}
+		else
+		{
+			_status = "STR_REARMING";
+		}
 	}
 }
 
@@ -1255,14 +1252,17 @@ std::string Craft::refuel()
 {
 	std::string fuel;
 
-	if (!Options::craftMaintenancePriority)
+	if (_fuel < _stats.fuelMax)
 	{
-		if (_fuel < _stats.fuelMax)
+		const auto* item = _rules->getRefuelItem();
+
+		if (item == nullptr)
 		{
-			const auto* item = _rules->getRefuelItem();
-			if (item == nullptr)
-				setFuel(_fuel + _rules->getRefuelRate());
-			else if (_base->getStorageItems()->getItem(item) > 0)
+			setFuel(_fuel + _rules->getRefuelRate());
+		}
+		else
+		{
+			if (_base->getStorageItems()->getItem(item) > 0)
 			{
 				_base->getStorageItems()->removeItem(item);
 				setFuel(_fuel + _rules->getRefuelRate());
@@ -1271,15 +1271,25 @@ std::string Craft::refuel()
 			else if (!_lowFuel)
 			{
 				fuel = item->getType();
+
 				if (_fuel > 0)
+				{
 					_status = "STR_READY";
+				}
 				else
+				{
 					_lowFuel = true;
+				}
 			}
 		}
-		if (_fuel >= _stats.fuelMax)
+	}
+
+	if (_fuel >= _stats.fuelMax)
+	{
+		if (!Options::craftMaintenancePriority)
 		{
 			_status = "STR_READY";
+
 			for (const auto* cw : _weapons)
 			{
 				if (cw && cw->isRearming())
@@ -1289,56 +1299,26 @@ std::string Craft::refuel()
 				}
 			}
 		}
-		return fuel;
-	}
-
-	bool outOfFuelOnBase = false;
-	if (_fuel < _stats.fuelMax)
-	{
-		const auto* item = _rules->getRefuelItem();
-		if (item == nullptr)
-		{
-			setFuel(_fuel + _rules->getRefuelRate());
-			_lowFuel = false;
-		}
-		else if (_base->getStorageItems()->getItem(item) > 0)
-		{
-			_base->getStorageItems()->removeItem(item);
-			setFuel(_fuel + _rules->getRefuelRate());
-			_lowFuel = false;
-		}
 		else
 		{
-			outOfFuelOnBase = true;
-			if (!_lowFuel)
-			{
-				fuel = item->getType();
-				_lowFuel = true;
-			}
-		}
-	}
-
-	if (_fuel >= _stats.fuelMax || outOfFuelOnBase)
-	{
-		bool hasRearmWork = false;
-		for (const auto* cw : _weapons)
-		{
-			if (cw && cw->isRearming())
-			{
-				hasRearmWork = true;
-				break;
-			}
-		}
-		if (!hasRearmWork)
-			hasRearmWork = prepareAvailableWeaponsForRearm(_weapons, _base);
-
-		if (hasRearmWork)
-			_status = "STR_REARMING";
-		else if (_damage > 0)
-			_status = "STR_REPAIRS";
-		else
 			_status = "STR_READY";
+
+			for (const auto* cw : _weapons)
+			{
+				if (cw && cw->isRearming())
+				{
+					_status = "STR_REARMING";
+					break;
+				}
+			}
+
+			if (_status == "STR_READY" && _damage > 0)
+			{
+				_status = "STR_REPAIRS";
+			}
+		}
 	}
+
 	return fuel;
 }
 
@@ -1346,99 +1326,59 @@ const RuleItem* Craft::rearm()
 {
 	const RuleItem* ammo = nullptr;
 
-	if (!Options::craftMaintenancePriority)
+	for (auto iter = _weapons.begin();; ++iter)
 	{
-		for (auto iter = _weapons.begin();; ++iter)
+		if (iter == _weapons.end())
 		{
-			if (iter == _weapons.end())
+			if (!Options::craftMaintenancePriority)
 			{
 				_status = "STR_REFUELLING";
-				break;
 			}
-			CraftWeapon* cw = *iter;
-			if (cw != nullptr && cw->isRearming())
+			else if (_damage > 0)
 			{
-				auto* clip = cw->getRules()->getClipItem();
-				int available = _base->getStorageItems()->getItem(clip);
-				if (clip == nullptr)
-					cw->rearm(0, 0);
-				else if (available > 0)
-				{
-					int used = cw->rearm(available, clip->getClipSize());
-					if (used == available && cw->isRearming())
-					{
-						ammo = clip;
-						cw->setRearming(false);
-					}
-					_base->getStorageItems()->removeItem(clip, used);
-				}
-				else
-				{
-					ammo = clip;
-					cw->setRearming(false);
-				}
-				break;
+				_status = "STR_REPAIRS";
 			}
+			else
+			{
+				_status = "STR_READY";
+			}
+
+			break;
 		}
-		return ammo;
-	}
 
-	if (hasFuelAvailableForCraft(this, _base))
-	{
-		_status = "STR_REFUELLING";
-		return nullptr;
-	}
+		CraftWeapon* cw = *iter;
 
-	for (auto* cw : _weapons)
-	{
 		if (cw != nullptr && cw->isRearming())
 		{
 			auto* clip = cw->getRules()->getClipItem();
 			int available = _base->getStorageItems()->getItem(clip);
+
 			if (clip == nullptr)
 			{
 				cw->rearm(0, 0);
-				break;
 			}
 			else if (available > 0)
 			{
 				int used = cw->rearm(available, clip->getClipSize());
+
 				if (used == available && cw->isRearming())
 				{
 					ammo = clip;
 					cw->setRearming(false);
 				}
+
 				_base->getStorageItems()->removeItem(clip, used);
-				break;
 			}
 			else
 			{
-				if (ammo == nullptr)
-					ammo = clip;
+				ammo = clip;
 				cw->setRearming(false);
 			}
-		}
-	}
 
-	bool moreRearmPending = false;
-	for (const auto* cw : _weapons)
-	{
-		if (cw != nullptr && cw->isRearming())
-		{
-			moreRearmPending = true;
 			break;
 		}
 	}
 
-	if (!moreRearmPending)
-	{
-		if (hasFuelAvailableForCraft(this, _base))
-			_status = "STR_REFUELLING";
-		else if (_damage > 0)
-			_status = "STR_REPAIRS";
-		else
-			_status = "STR_READY";
-	}
 	return ammo;
 }
 
@@ -1446,52 +1386,70 @@ void Craft::reuseItem(const RuleItem* item)
 {
 	if (!Options::craftMaintenancePriority)
 	{
+		// Исходная логика: repair -> rearm -> refuel -> ready.
 		if (_status != "STR_READY" && _status != "STR_REFUELLING")
+		{
 			return;
+		}
+
 		for (auto* cw : _weapons)
 		{
-			if (cw != nullptr && item == cw->getRules()->getClipItem() && cw->getAmmo() < cw->getRules()->getAmmoMax() && !cw->isDisabled())
+			if (cw != nullptr &&
+				item == cw->getRules()->getClipItem() &&
+				cw->getAmmo() < cw->getRules()->getAmmoMax() &&
+				!cw->isDisabled())
 			{
 				cw->setRearming(true);
 				_status = "STR_REARMING";
 			}
 		}
+
 		if (_status != "STR_READY")
 			return;
+
 		if (item == _rules->getRefuelItem() && _fuel < _stats.fuelMax)
-			_status = "STR_REFUELLING";
-		return;
-	}
-
-	if (_status == "STR_OUT")
-		return;
-
-	if (item == _rules->getRefuelItem() && _fuel < _stats.fuelMax)
-	{
-		_lowFuel = false;
-		_status = "STR_REFUELLING";
-		return;
-	}
-
-	bool weaponNeedsThisClip = false;
-	for (auto* cw : _weapons)
-	{
-		if (cw != nullptr && item == cw->getRules()->getClipItem() && cw->getAmmo() < cw->getRules()->getAmmoMax() && !cw->isDisabled())
 		{
-			cw->setRearming(true);
-			weaponNeedsThisClip = true;
+			_status = "STR_REFUELLING";
+		}
+
+		return;
+	}
+
+	// Новый вариант: заправка → перезарядка → ремонт.
+	if (_status == "STR_READY" || _status == "STR_REPAIRS" || _status == "STR_REARMING")
+	{
+		if (item == _rules->getRefuelItem() && _fuel < _stats.fuelMax)
+		{
+			_status = "STR_REFUELLING";
+			return;
 		}
 	}
 
-	if (weaponNeedsThisClip)
+	if (_status == "STR_READY" || _status == "STR_REPAIRS")
 	{
-		if (_status == "STR_REPAIRS" || _status == "STR_READY")
+		bool needRearm = false;
+		for (auto* cw : _weapons)
+		{
+			if (cw != nullptr &&
+				item == cw->getRules()->getClipItem() &&
+				cw->getAmmo() < cw->getRules()->getAmmoMax() &&
+				!cw->isDisabled())
+			{
+				cw->setRearming(true);
+				needRearm = true;
+			}
+		}
+		if (needRearm)
+		{
 			_status = "STR_REARMING";
-		return;
-	}
+			return;
+		}
 
-	if (_status == "STR_READY" && _damage > 0)
-		_status = "STR_REPAIRS";
+		if (_status == "STR_READY" && _damage > 0)
+		{
+			_status = "STR_REPAIRS";
+		}
+	}
 }
 
 /**

@@ -459,26 +459,19 @@ void ManufactureInfoState::btnOkClick(Action *)
 			_production->setReserved(false);
 		}
 	}
-	if (_item && _production->getAssignedEngineers() > 0)
+	if (_item)
 	{
-		int neededFromInfinite = _production->getAssignedEngineers() - _base->getAvailableEngineers();
-		if (neededFromInfinite > 0)
+		int reclaimed = 0;
+		for (auto* prod : _base->getProductions())
 		{
-			int remaining = neededFromInfinite;
-			for (auto* prod : _base->getProductions())
+			if (prod != _production && prod->getInfiniteAmount() && prod->getAssignedEngineers() > 0)
 			{
-				if (remaining <= 0) break;
-				if (prod != _production && prod->getInfiniteAmount() && prod->getAssignedEngineers() > 0)
-				{
-					int take = std::min(remaining, prod->getAssignedEngineers());
-					prod->setAssignedEngineers(prod->getAssignedEngineers() - take);
-					remaining -= take;
-				}
+				reclaimed += prod->getAssignedEngineers();
+				prod->setAssignedEngineers(0);
 			}
-			int taken = neededFromInfinite - remaining;
-			_base->setEngineers(_base->getEngineers() + taken);
 		}
-		_base->setEngineers(_base->getEngineers() - _production->getAssignedEngineers());
+		int newFree = std::max(0, _base->getEngineers() + reclaimed - _production->getAssignedEngineers());
+		_base->setEngineers(newFree);
 	}
 
 	_production->setSellItems(_btnSell->getPressed());
@@ -521,7 +514,6 @@ int ManufactureInfoState::calcRemainingWorkSpace(int assigned) const
 		return _base->getFreeWorkshops();
 	}
 	int usedSpace = 0;
-	int neededFromInfinite = std::max(0, assigned - _base->getAvailableEngineers());
 	for (const auto* prod : _base->getProductions())
 	{
 		if (prod == _production)
@@ -534,13 +526,7 @@ int ManufactureInfoState::calcRemainingWorkSpace(int assigned) const
 		}
 		else
 		{
-			int projEng = prod->getAssignedEngineers();
-			if (prod->getInfiniteAmount() && projEng > 0 && neededFromInfinite > 0)
-			{
-				int take = std::min(neededFromInfinite, projEng);
-				projEng -= take;
-				neededFromInfinite -= take;
-			}
+			int projEng = prod->getInfiniteAmount() ? 0 : prod->getAssignedEngineers();
 			usedSpace += projEng;
 			if (projEng > 0 || prod->getTimeSpent() > 0)
 			{
