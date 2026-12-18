@@ -2307,7 +2307,8 @@ void GeoscapeState::time1Hour()
 	{
 		for (auto* xcraft : *xbase->getCrafts())
 		{
-			if (xcraft->getStatus() == "STR_REARMING")
+			const std::string prevStatus = xcraft->getStatus();
+			if (prevStatus == "STR_REARMING")
 			{
 				auto* ammo = xcraft->rearm();
 				if (ammo)
@@ -2336,9 +2337,31 @@ void GeoscapeState::time1Hour()
 					popup(new CraftErrorState(this, msg, true, nullptr, xbase, ammo, missingQty));
 				}
 			}
-			else if (xcraft->getStatus() == "STR_REPAIRS")
+			else if (prevStatus == "STR_REPAIRS")
 			{
 				xcraft->repair();
+			}
+
+			if (Options::craftMaintenancePriority && prevStatus != "STR_READY" && xcraft->getStatus() == "STR_READY")
+			{
+				if (xcraft->getRules()->notifyWhenRefueled())
+				{
+					std::string msg = tr("STR_CRAFT_IS_READY").arg(xcraft->getName(_game->getLanguage())).arg(xbase->getName());
+					popup(new CraftErrorState(this, msg));
+				}
+				if (xcraft->getRules()->canAutoPatrol() && xcraft->getIsAutoPatrolling())
+				{
+					Waypoint *w = new Waypoint();
+					w->setLongitude(xcraft->getLongitudeAuto());
+					w->setLatitude(xcraft->getLatitudeAuto());
+					if (w != 0 && w->getId() == 0)
+					{
+						w->setId(_game->getSavedGame()->getId("STR_WAY_POINT"));
+						_game->getSavedGame()->getWaypoints()->push_back(w);
+					}
+					xcraft->setDestination(w);
+					xcraft->setStatus("STR_OUT");
+				}
 			}
 
 			if (xcraft->getShieldCapacity() > 0 && xcraft->getStatus() != "STR_OUT")
