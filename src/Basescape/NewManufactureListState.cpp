@@ -50,7 +50,7 @@ namespace OpenXcom
  * @param game Pointer to the core game.
  * @param base Pointer to the base to get info from.
  */
-NewManufactureListState::NewManufactureListState(Base *base, CannotReequipState *parent, const RuleItem *preselectItem) : _base(base), _parent(parent), _preselectItem(preselectItem), _showRequirements(false), _refreshCategories(true), _doInit(true), _lstScroll(0)
+NewManufactureListState::NewManufactureListState(Base *base, CannotReequipState *parent, const RuleItem *preselectItem, bool forceSuppliesOK) : _base(base), _parent(parent), _preselectItem(preselectItem), _showRequirements(false), _refreshCategories(true), _doInit(true), _lstScroll(0)
 {
 	_screen = false;
 
@@ -127,7 +127,7 @@ NewManufactureListState::NewManufactureListState(Base *base, CannotReequipState 
 	filterOptions.push_back("STR_FILTER_FACILITY_REQUIRED");
 	filterOptions.push_back("STR_FILTER_HIDDEN");
 	_cbxFilter->setOptions(filterOptions, true);
-	if (Options::oxceManufactureFilterSuppliesOK && !_parent && !_preselectItem)
+	if (forceSuppliesOK || (Options::oxceManufactureFilterSuppliesOK && !_parent && !_preselectItem))
 	{
 		_cbxFilter->setSelected(MANU_FILTER_DEFAULT_SUPPLIES_OK);
 	}
@@ -675,3 +675,4 @@ void NewManufactureListState::handleKeyPress(Action *action)
 }
 
 }
+

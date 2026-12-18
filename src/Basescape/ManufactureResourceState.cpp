@@ -239,10 +239,10 @@ void ManufactureResourceState::findManufactureRecipes()
 
 void ManufactureResourceState::btnManufactureClick(Action *)
 {
-	if (_matchingRecipes.size() == 1)
-		_game->pushState(new ManufactureStartState(_base, _matchingRecipes[0]));
-	else if (!_matchingRecipes.empty())
-		_game->pushState(new NewManufactureListState(_base, nullptr, _item));
+	if (!_matchingRecipes.empty())
+	{
+		_game->pushState(new NewManufactureListState(_base, nullptr, _item, true));
+	}
 }
 
 void ManufactureResourceState::btnOkClick(Action *)

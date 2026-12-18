@@ -62,7 +62,7 @@ private:
 
 public:
 	/// Creates the state.
-	NewManufactureListState(Base *base, CannotReequipState *parent = nullptr, const RuleItem *preselectItem = nullptr);
+	NewManufactureListState(Base *base, CannotReequipState *parent = nullptr, const RuleItem *preselectItem = nullptr, bool forceSuppliesOK = false);
 	/// Initializes state.
 	void init() override;
 	/// Handler for clicking the OK button.
