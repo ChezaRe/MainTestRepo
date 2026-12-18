@@ -19,13 +19,23 @@
 #include "CraftErrorState.h"
 #include "../Engine/Game.h"
 #include "../Mod/Mod.h"
+#include "../Mod/RuleInterface.h"
+#include "../Mod/RuleItem.h"
 #include "../Interface/TextButton.h"
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
 #include "GeoscapeState.h"
 #include "Globe.h"
 #include "../Savegame/Target.h"
+#include "../Savegame/Base.h"
+#include "../Basescape/ManufactureResourceState.h"
+#include "../Engine/Action.h"
+#include "../Engine/Font.h"
+#include "../Engine/Unicode.h"
 #include "../Engine/Options.h"
+#include <cmath>
+#include <algorithm>
+#include <vector>
 
 namespace OpenXcom
 {
@@ -36,8 +46,8 @@ namespace OpenXcom
  * @param state Pointer to the Geoscape state.
  * @param msg Error message.
  */
-CraftErrorState::CraftErrorState(GeoscapeState *state, const std::string &msg, bool enableHotkeys, Target* centerOnTarget) :
-	_state(state), _centerOnTarget(centerOnTarget)
+CraftErrorState::CraftErrorState(GeoscapeState *state, const std::string &msg, bool enableHotkeys, Target* centerOnTarget, Base *base, const RuleItem *missingItem, int missingQty) :
+	_state(state), _centerOnTarget(centerOnTarget), _base(base), _missingItem(missingItem), _missingQty(missingQty)
 {
 	_screen = false;
 
@@ -83,6 +93,16 @@ CraftErrorState::CraftErrorState(GeoscapeState *state, const std::string &msg, b
 	_txtMessage->setVerticalAlign(ALIGN_MIDDLE);
 	_txtMessage->setBig();
 	_txtMessage->setWordWrap(true);
+	if (_base && _missingItem)
+	{
+		Uint8 altColor = _game->getMod()->getInterface("craftError")->getElement("text1")->color2;
+		if (altColor == _txtMessage->getColor() || altColor == 0)
+		{
+			altColor = _game->getMod()->getInterface("craftError")->getElement("window")->color;
+		}
+		_txtMessage->setSecondaryColor(altColor);
+		_txtMessage->onMouseClick((ActionHandler)&CraftErrorState::txtMessageClick);
+	}
 	_txtMessage->setText(msg);
 }
 
@@ -115,6 +135,153 @@ void CraftErrorState::btnOk5SecsClick(Action *)
 		_state->getGlobe()->center(_centerOnTarget->getLongitude(), _centerOnTarget->getLatitude());
 	}
 	_game->popState();
+}
+
+/**
+ * Opens the resource overview / transfer / purchase / manufacture screen
+ * when clicking on the missing resource name inside the message text.
+ * @param action Pointer to an action.
+ */
+void CraftErrorState::txtMessageClick(Action *action)
+{
+	if (!_base || !_missingItem)
+	{
+		return;
+	}
+
+	Font *font = _txtMessage->getFont();
+	if (!font)
+	{
+		return;
+	}
+
+	std::string rawText = _txtMessage->getText();
+	std::string resName = tr(_missingItem->getType());
+	if (resName.empty())
+	{
+		return;
+	}
+
+	std::string flippedRes = std::string(1, Unicode::TOK_COLOR_FLIP) + resName + Unicode::TOK_COLOR_FLIP;
+	size_t targetPos = rawText.find(flippedRes);
+	size_t targetLen = flippedRes.size();
+	if (targetPos == std::string::npos)
+	{
+		targetPos = rawText.find(resName);
+		targetLen = resName.size();
+	}
+	if (targetPos == std::string::npos)
+	{
+		return;
+	}
+
+	auto calcWidthU32 = [&](const std::u32string &u32, size_t start, size_t count) -> int
+	{
+		int w = 0;
+		size_t end = std::min(u32.size(), start + count);
+		for (size_t i = start; i < end; ++i)
+		{
+			char32_t ch = u32[i];
+			if (ch == Unicode::TOK_COLOR_FLIP)
+				continue;
+			w += font->getCharSize(ch).w;
+		}
+		return w;
+	};
+
+	std::u32string u32 = Unicode::convUtf8ToUtf32(rawText);
+	size_t u32TargetStart = Unicode::convUtf8ToUtf32(rawText.substr(0, targetPos)).size();
+	size_t u32TargetEnd = u32TargetStart + Unicode::convUtf8ToUtf32(rawText.substr(targetPos, targetLen)).size();
+
+	int maxWidth = _txtMessage->getWidth();
+	std::vector<std::pair<size_t, size_t>> lines;
+	size_t lineStart = 0;
+	size_t lastSpace = std::string::npos;
+	int curWidth = 0;
+
+	for (size_t i = 0; i < u32.size(); ++i)
+	{
+		char32_t ch = u32[i];
+		if (ch == U'\n')
+		{
+			lines.push_back({lineStart, i - lineStart});
+			lineStart = i + 1;
+			lastSpace = std::string::npos;
+			curWidth = 0;
+			continue;
+		}
+		if (ch == Unicode::TOK_COLOR_FLIP)
+		{
+			continue;
+		}
+		if (ch == U' ')
+		{
+			lastSpace = i;
+		}
+		int cw = font->getCharSize(ch).w;
+		if (curWidth + cw > maxWidth && i > lineStart)
+		{
+			if (lastSpace != std::string::npos && lastSpace >= lineStart)
+			{
+				lines.push_back({lineStart, lastSpace - lineStart});
+				lineStart = lastSpace + 1;
+				lastSpace = std::string::npos;
+				curWidth = calcWidthU32(u32, lineStart, i - lineStart + 1);
+			}
+			else
+			{
+				lines.push_back({lineStart, i - lineStart});
+				lineStart = i;
+				curWidth = cw;
+			}
+		}
+		else
+		{
+			curWidth += cw;
+		}
+	}
+	lines.push_back({lineStart, u32.size() - lineStart});
+
+	int relX = (int)std::floor(action->getAbsoluteXMouse() - _txtMessage->getX());
+	int relY = (int)std::floor(action->getAbsoluteYMouse() - _txtMessage->getY());
+
+	int lineHeight = font->getHeight() + font->getSpacing();
+	int numLines = (int)lines.size();
+	int totalTextHeight = numLines * font->getHeight() + std::max(0, numLines - 1) * font->getSpacing();
+	int startY = (_txtMessage->getHeight() - totalTextHeight) / 2;
+
+	bool hit = false;
+	for (int idx = 0; idx < numLines; ++idx)
+	{
+		size_t lStart = lines[idx].first;
+		size_t lEnd = lStart + lines[idx].second;
+
+		size_t overlapStart = std::max(lStart, u32TargetStart);
+		size_t overlapEnd = std::min(lEnd, u32TargetEnd);
+		if (overlapStart < overlapEnd)
+		{
+			int lineWidth = calcWidthU32(u32, lStart, lEnd - lStart);
+			int prefixWidth = calcWidthU32(u32, lStart, overlapStart - lStart);
+			int wordWidth = calcWidthU32(u32, overlapStart, overlapEnd - overlapStart);
+
+			int lineX = (maxWidth - lineWidth) / 2;
+			int hitX1 = lineX + prefixWidth - 4;
+			int hitX2 = lineX + prefixWidth + wordWidth + 4;
+			int hitY1 = startY + idx * lineHeight - 3;
+			int hitY2 = hitY1 + font->getHeight() + 6;
+
+			if (relX >= hitX1 && relX <= hitX2 && relY >= hitY1 && relY <= hitY2)
+			{
+				hit = true;
+				break;
+			}
+		}
+	}
+
+	if (hit)
+	{
+		_game->pushState(new ManufactureResourceState(_base, _missingItem, _missingQty));
+	}
 }
 
 }

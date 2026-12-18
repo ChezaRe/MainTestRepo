@@ -219,7 +219,6 @@ void createAdvancedOptionsOXC()
 	_info.push_back(OptionInfo(OPTION_OXC, "lazyLoadResources", &lazyLoadResources, true, "STR_LAZY_LOADING", "STR_GENERAL")); // exposed in OXCE
 	_info.push_back(OptionInfo(OPTION_OXC, "mousewheelSpeed", &mousewheelSpeed, 3, "STR_MOUSEWHEEL_SPEED", "STR_GENERAL"));
 	_info.push_back(OptionInfo(OPTION_OXC, "changeValueByMouseWheel", &changeValueByMouseWheel, 0, "STR_CHANGEVALUEBYMOUSEWHEEL", "STR_GENERAL"));
-	_info.push_back(OptionInfo(OPTION_OXC, "changeValueByMouseWheelWithCtrl", &changeValueByMouseWheelWithCtrl, 0, "STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL", "STR_GENERAL"));
 
 // this should probably be any small screen touch-device, i don't know the defines for all of them so i'll cover android and IOS as i imagine they're more common
 #ifdef __MOBILE__
@@ -591,10 +590,8 @@ void createAdvancedOptionsOTHER()
 	_info.push_back(OptionInfo(OPTION_OTHER, "displayHiddenAlienActivity", &displayHiddenAlienActivity, 0, "STR_DISPLAY_HIDDEN_ALIEN_ACTIVITY", "STR_GEOSCAPE"));
 
 	// OTHER options Basescape
-	_info.push_back(OptionInfo(OPTION_OTHER, "oxceHighlightLowManaSoldiersMode", &oxceHighlightLowManaSoldiersMode, 2, "STR_HIGHLIGHT_LOW_MANA_SOLDIERS", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "baseDefenseProbability", &baseDefenseProbability, false, "STR_DISPLAY_BASE_DEFENSE_PROBABILITY", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_OTHER, "baseDetectionProbability", &baseDetectionProbability, false, "STR_DISPLAY_BASE_DETECTION_PROBABILITY", "STR_BASESCAPE"));
-	_info.push_back(OptionInfo(OPTION_OTHER, "craftMaintenancePriority", &craftMaintenancePriority, true, "STR_CRAFT_MAINTENANCE_PRIORITY", "STR_BASESCAPE"));
 
 	// OTHER options Battlescape
 	_info.push_back(OptionInfo(OPTION_OTHER, "floatUnitBobbing", &floatUnitBobbing, false, "STR_FLOAT_UNIT_BOBBING", "STR_BATTLESCAPE"));
@@ -664,7 +661,12 @@ void createOptionsCHEZARE()
 
 void createAdvancedOptionsCHEZARE()
 {
+	// General
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "changeValueByMouseWheelWithCtrl", &changeValueByMouseWheelWithCtrl, 0, "STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL", "STR_GENERAL"));
+
 	// Basescape
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceHighlightLowManaSoldiersMode", &oxceHighlightLowManaSoldiersMode, 2, "STR_HIGHLIGHT_LOW_MANA_SOLDIERS", "STR_BASESCAPE"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "craftMaintenancePriority", &craftMaintenancePriority, true, "STR_CRAFT_MAINTENANCE_PRIORITY", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceManufactureSearchByproducts", &oxceManufactureSearchByproducts, false, "STR_MANUFACTURE_SEARCH_BYPRODUCTS", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceProductionNewOnTop", &oxceProductionNewOnTop, true, "STR_PRODUCTION_NEW_ON_TOP", "STR_BASESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceShowResearchPercentages", &oxceShowResearchPercentages, true, "STR_SHOW_RESEARCH_PERCENTAGES", "STR_BASESCAPE"));

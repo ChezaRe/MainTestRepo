@@ -28,6 +28,8 @@ class Window;
 class Text;
 class GeoscapeState;
 class Target;
+class Base;
+class RuleItem;
 
 /**
  * Window used to notify the player when
@@ -38,18 +40,23 @@ class CraftErrorState : public State
 private:
 	GeoscapeState *_state;
 	Target* _centerOnTarget;
+	Base *_base;
+	const RuleItem *_missingItem;
+	int _missingQty;
 	TextButton *_btnOk, *_btnOk5Secs;
 	Window *_window;
 	Text *_txtMessage;
 public:
 	/// Creates the Craft Error state.
-	CraftErrorState(GeoscapeState *state, const std::string &msg, bool enableHotkeys = true, Target* centerOnTarget = nullptr);
+	CraftErrorState(GeoscapeState *state, const std::string &msg, bool enableHotkeys = true, Target* centerOnTarget = nullptr, Base *base = nullptr, const RuleItem *missingItem = nullptr, int missingQty = 0);
 	/// Cleans up the Craft Error state.
 	~CraftErrorState();
 	/// Handler for clicking the OK button.
 	void btnOkClick(Action *action);
 	/// Handler for clicking the OK 5 Secs button.
 	void btnOk5SecsClick(Action *action);
+	/// Handler for clicking the missing resource inside the message text.
+	void txtMessageClick(Action *action);
 };
 
 }

@@ -47,6 +47,8 @@
 #include "../Mod/RuleBaseFacility.h"
 #include "../Savegame/Craft.h"
 #include "../Mod/RuleCraft.h"
+#include "../Savegame/CraftWeapon.h"
+#include "../Mod/RuleCraftWeapon.h"
 #include "../Savegame/Ufo.h"
 #include "../Mod/RuleUfo.h"
 #include "../Mod/RuleArcScript.h"
@@ -1978,11 +1980,26 @@ void GeoscapeState::time30Minutes()
 				}
 				else
 				{
-					std::string msg = tr("STR_NOT_ENOUGH_ITEM_TO_REFUEL_CRAFT_AT_BASE")
-										.arg(tr(item))
-										.arg(xcraft->getName(_game->getLanguage()))
-										.arg(xbase->getName());
-					popup(new CraftErrorState(this, msg));
+					const RuleItem* refuelItem = _game->getMod()->getItem(item, false);
+					int missingQty = 0;
+					if (refuelItem && xcraft->getRules()->getRefuelRate() > 0)
+					{
+						int neededFuel = xcraft->getFuelMax() - xcraft->getFuel();
+						if (neededFuel > 0)
+						{
+							missingQty = (neededFuel + xcraft->getRules()->getRefuelRate() - 1) / xcraft->getRules()->getRefuelRate();
+						}
+					}
+					std::string tmpl = tr("STR_NOT_ENOUGH_ITEM_TO_REFUEL_CRAFT_AT_BASE");
+					tmpl.erase(std::remove(tmpl.begin(), tmpl.end(), Unicode::TOK_COLOR_FLIP), tmpl.end());
+					std::string itemLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + std::string(tr(item)) + Unicode::TOK_COLOR_FLIP;
+					std::string craftLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + xcraft->getName(_game->getLanguage()) + Unicode::TOK_COLOR_FLIP;
+					std::string baseLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + xbase->getName() + Unicode::TOK_COLOR_FLIP;
+					std::string msg = LocalizedText(tmpl)
+										.arg(itemLabel)
+										.arg(craftLabel)
+										.arg(baseLabel);
+					popup(new CraftErrorState(this, msg, true, nullptr, xbase, refuelItem, missingQty));
 				}
 			}
 		}
@@ -2295,11 +2312,28 @@ void GeoscapeState::time1Hour()
 				auto* ammo = xcraft->rearm();
 				if (ammo)
 				{
-					std::string msg = tr("STR_NOT_ENOUGH_ITEM_TO_REARM_CRAFT_AT_BASE")
-										  .arg(tr(ammo->getType()))
-										  .arg(xcraft->getName(_game->getLanguage()))
-										  .arg(xbase->getName());
-					popup(new CraftErrorState(this, msg));
+					int missingQty = 0;
+					for (const auto* cw : *xcraft->getWeapons())
+					{
+						if (cw && !cw->isDisabled() && cw->getRules()->getClipItem() == ammo && ammo->getClipSize() > 0)
+						{
+							int neededAmmo = cw->getRules()->getAmmoMax() - cw->getAmmo();
+							if (neededAmmo > 0)
+							{
+								missingQty += (neededAmmo + ammo->getClipSize() - 1) / ammo->getClipSize();
+							}
+						}
+					}
+					std::string tmpl = tr("STR_NOT_ENOUGH_ITEM_TO_REARM_CRAFT_AT_BASE");
+					tmpl.erase(std::remove(tmpl.begin(), tmpl.end(), Unicode::TOK_COLOR_FLIP), tmpl.end());
+					std::string ammoLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + std::string(tr(ammo->getType())) + Unicode::TOK_COLOR_FLIP;
+					std::string craftLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + xcraft->getName(_game->getLanguage()) + Unicode::TOK_COLOR_FLIP;
+					std::string baseLabel = std::string(1, Unicode::TOK_COLOR_FLIP) + xbase->getName() + Unicode::TOK_COLOR_FLIP;
+					std::string msg = LocalizedText(tmpl)
+										  .arg(ammoLabel)
+										  .arg(craftLabel)
+										  .arg(baseLabel);
+					popup(new CraftErrorState(this, msg, true, nullptr, xbase, ammo, missingQty));
 				}
 			}
 			else if (xcraft->getStatus() == "STR_REPAIRS")
