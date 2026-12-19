@@ -51,6 +51,7 @@ namespace OpenXcom
 {
 
 bool SoldiersState::_baseSoldierSortReverse = false;
+bool SoldiersState::_baseSoldierManualOrder = false;
 
 /**
  * Initializes all the elements in the Soldiers screen.
@@ -206,14 +207,16 @@ SoldiersState::SoldiersState(Base *base) : _base(base), _origSoldierOrder(*_base
 		selIdx = 0;
 		Options::oxceBaseSoldierInfoColumnDefault = 0;
 	}
-	applySort(selIdx, false, _baseSoldierSortReverse);
+	applySort(selIdx, _baseSoldierManualOrder, _baseSoldierSortReverse);
 
 	updateSortOptions();
 	_cbxSortBy->setSelected(selIdx);
 	_cbxSortBy->onChange((ActionHandler)&SoldiersState::cbxSortByChange);
-	if (selIdx == 0)
+	if (selIdx == 0 || _baseSoldierManualOrder)
 	{
 		_cbxSortBy->setText(tr("STR_SORT_BY"));
+		if (_baseSoldierManualOrder)
+			_cbxSortBy->setSelected(-1);
 	}
 
 	//_lstSoldiers->setArrowColumn(188, ARROW_VERTICAL);
@@ -259,6 +262,7 @@ void SoldiersState::updateSortOptions()
 
 void SoldiersState::cbxSortByChange(Action *action)
 {
+	_baseSoldierManualOrder = false;
 	bool ctrlPressed = _game->isCtrlPressed(true);
 	bool shiftPressed = _game->isShiftPressed(true);
 	size_t selIdx = _cbxSortBy->getSelected();
@@ -534,6 +538,7 @@ void SoldiersState::lstItemsLeftArrowClick(Action *action)
  */
 void SoldiersState::moveSoldierUp(Action *action, unsigned int row, bool max)
 {
+	_baseSoldierManualOrder = true;
 	Soldier *s = _filteredListOfSoldiers.at(row);
 	size_t baseIndex = _filteredIndicesOfSoldiers.at(row);
 	if (max)
@@ -589,6 +594,7 @@ void SoldiersState::lstItemsRightArrowClick(Action *action)
  */
 void SoldiersState::moveSoldierDown(Action *action, unsigned int row, bool max)
 {
+	_baseSoldierManualOrder = true;
 	Soldier *s = _filteredListOfSoldiers.at(row);
 	size_t baseIndex = _filteredIndicesOfSoldiers.at(row);
 	if (max)

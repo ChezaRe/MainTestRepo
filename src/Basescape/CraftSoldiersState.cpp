@@ -49,6 +49,7 @@ namespace OpenXcom
 
 int CraftSoldiersState::_craftSoldierSortDefault = -1;
 bool CraftSoldiersState::_craftSoldierSortReverse = false;
+bool CraftSoldiersState::_craftSoldierManualOrder = false;
 
 /**
  * Initializes all the elements in the Craft Soldiers screen.
@@ -185,14 +186,16 @@ CraftSoldiersState::CraftSoldiersState(Base *base, size_t craft)
 		selIdx = 0;
 		_craftSoldierSortDefault = 0;
 	}
-	applySort(selIdx, false, _craftSoldierSortReverse);
+	applySort(selIdx, _craftSoldierManualOrder, _craftSoldierSortReverse);
 
 	updateSortOptions();
 	_cbxSortBy->setSelected(selIdx);
 	_cbxSortBy->onChange((ActionHandler)&CraftSoldiersState::cbxSortByChange);
-	if (selIdx == 0)
+	if (selIdx == 0 || _craftSoldierManualOrder)
 	{
 		_cbxSortBy->setText(tr("STR_SORT_BY"));
+		if (_craftSoldierManualOrder)
+			_cbxSortBy->setSelected(-1);
 	}
 
 	_lstSoldiers->setArrowColumn(188, ARROW_VERTICAL);
@@ -237,6 +240,7 @@ void CraftSoldiersState::updateSortOptions()
 
 void CraftSoldiersState::cbxSortByChange(Action *)
 {
+	_craftSoldierManualOrder = false;
 	bool ctrlPressed = _game->isCtrlPressed(true);
 	bool shiftPressed = _game->isShiftPressed(true);
 	size_t selIdx = _cbxSortBy->getSelected();
@@ -479,6 +483,7 @@ void CraftSoldiersState::lstItemsLeftArrowClick(Action *action)
  */
 void CraftSoldiersState::moveSoldierUp(Action *action, unsigned int row, bool max)
 {
+	_craftSoldierManualOrder = true;
 	Soldier *s = _base->getSoldiers()->at(row);
 	if (max)
 	{
@@ -532,6 +537,7 @@ void CraftSoldiersState::lstItemsRightArrowClick(Action *action)
  */
 void CraftSoldiersState::moveSoldierDown(Action *action, unsigned int row, bool max)
 {
+	_craftSoldierManualOrder = true;
 	Soldier *s = _base->getSoldiers()->at(row);
 	if (max)
 	{

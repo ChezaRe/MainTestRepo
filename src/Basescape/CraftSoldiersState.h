@@ -56,6 +56,7 @@ private:
 	std::vector<std::string> _sortOptions;
 	static int _craftSoldierSortDefault;
 	static bool _craftSoldierSortReverse;
+	static bool _craftSoldierManualOrder;
 	void updateSortOptions();
 	void applySort(size_t selIdx, bool ctrlPressed, bool shiftPressed);
 	getStatFn_t _dynGetter;

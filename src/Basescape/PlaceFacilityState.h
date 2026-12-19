@@ -18,6 +18,8 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../Engine/State.h"
+#include <map>
+#include <string>
 
 namespace OpenXcom
 {
@@ -40,6 +42,10 @@ protected:
 	Base *_base;
 	const RuleBaseFacility *_rule;
 	BaseFacility *_origFac;
+	int _lastGridX, _lastGridY;
+	Uint8 _costColor, _resourcesColor, _timeColor;
+	std::string formatResourcesText(const std::map<std::string, int> &refundItems) const;
+	void updatePreviewStats();
 
 	BaseView *_view;
 	TextButton *_btnCancel;
@@ -54,6 +60,7 @@ public:
 	void btnCancelClick(Action *action);
 	/// Handler for clicking the base view.
 	void viewClick(Action *action);
+	void think() override;
 };
 
 }

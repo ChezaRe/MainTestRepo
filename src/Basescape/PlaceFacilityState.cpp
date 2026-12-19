@@ -48,7 +48,7 @@ namespace OpenXcom
  * @param base Pointer to the base to get info from.
  * @param rule Pointer to the facility ruleset to build.
  */
-PlaceFacilityState::PlaceFacilityState(Base *base, const RuleBaseFacility *rule, BaseFacility *origFac) : _base(base), _rule(rule), _origFac(origFac)
+PlaceFacilityState::PlaceFacilityState(Base *base, const RuleBaseFacility *rule, BaseFacility *origFac) : _base(base), _rule(rule), _origFac(origFac), _lastGridX(-1), _lastGridY(-1), _costColor(0), _resourcesColor(0), _timeColor(0)
 {
 	_screen = false;
 
@@ -109,25 +109,8 @@ PlaceFacilityState::PlaceFacilityState(Base *base, const RuleBaseFacility *rule,
 
 	if (_origFac == nullptr && !_rule->getBuildCostItems().empty())
 	{
-		std::ostringstream ss;
-
-		// Currently, the text box will only fit three lines of items.
-		// But I'm going to add everything to the list anyway.
-		for (auto& item : _rule->getBuildCostItems())
-		{
-			// Note: `item` is of the form (item name, (cost number, refund number))
-			size_t max = 19;
-			if (item.second.first > 9) --max;
-			if (item.second.first > 99) --max;
-			std::string name = tr(item.first);
-			if (Unicode::codePointLengthUTF8(name) > max)
-			{
-				name = Unicode::codePointSubstrUTF8(name, 0, max);
-			}
-
-			ss << name << ": " << item.second.first << std::endl;
-		}
-		_numResources->setText(ss.str());
+		std::map<std::string, int> emptyRefund;
+		_numResources->setText(formatResourcesText(emptyRefund));
 	}
 
 	_txtTime->setText(tr("STR_CONSTRUCTION_TIME_UC"));
@@ -139,6 +122,112 @@ PlaceFacilityState::PlaceFacilityState(Base *base, const RuleBaseFacility *rule,
 
 	_numMaintenance->setBig();
 	_numMaintenance->setText(Unicode::formatFunding(_rule->getMonthlyCost()));
+
+	_costColor = _numCost->getColor();
+	_resourcesColor = _numResources->getColor();
+	_timeColor = _numTime->getColor();
+}
+
+std::string PlaceFacilityState::formatResourcesText(const std::map<std::string, int> &refundItems) const
+{
+	std::ostringstream ss;
+	for (const auto& item : _rule->getBuildCostItems())
+	{
+		auto it = refundItems.find(item.first);
+		int refund = (it != refundItems.end()) ? it->second : 0;
+		int netQty = std::max(0, item.second.first - refund);
+		size_t max = 19 - (netQty > 9) - (netQty > 99);
+		std::string name = tr(item.first);
+		if (Unicode::codePointLengthUTF8(name) > max)
+			name = Unicode::codePointSubstrUTF8(name, 0, max);
+		ss << name << ": " << netQty << std::endl;
+	}
+	return ss.str();
+}
+
+void PlaceFacilityState::think()
+{
+	State::think();
+	updatePreviewStats();
+}
+
+void PlaceFacilityState::updatePreviewStats()
+{
+	if (_origFac != nullptr)
+		return;
+	int gx = _view->getGridX();
+	int gy = _view->getGridY();
+	if (gx == _lastGridX && gy == _lastGridY)
+		return;
+	_lastGridX = gx;
+	_lastGridY = gy;
+
+	if (gx < 0 || gy < 0 || _view->getPlacementError(_rule) != BPE_None)
+	{
+		_numCost->setColor(_costColor);
+		_numCost->setText(Unicode::formatFunding(_rule->getBuildCost()));
+		if (!_rule->getBuildCostItems().empty())
+		{
+			std::map<std::string, int> emptyRefund;
+			_numResources->setColor(_resourcesColor);
+			_numResources->setText(formatResourcesText(emptyRefund));
+		}
+		_numTime->setColor(_timeColor);
+		_numTime->setText(tr("STR_DAY", _rule->getBuildTime()));
+		return;
+	}
+
+	const BaseAreaSubset area = BaseAreaSubset(_rule->getSizeX(), _rule->getSizeY()).offset(gx, gy);
+	int refundValue = 0;
+	std::map<std::string, int> refundItems;
+	double reducedBuildTime = 0.0;
+	bool buildingOver = false;
+
+	for (const auto* fac : *_base->getFacilities())
+	{
+		if (BaseAreaSubset::intersection(area, fac->getPlacement()))
+		{
+			const auto& itemCost = fac->getRules()->getBuildCostItems();
+			if (fac->getBuildTime() > fac->getRules()->getBuildTime())
+			{
+				refundValue += fac->getRules()->getBuildCost();
+				for (const auto& item : itemCost)
+					refundItems[item.first] += item.second.first;
+			}
+			else
+			{
+				refundValue += fac->getRules()->getRefundValue();
+				for (const auto& item : itemCost)
+					refundItems[item.first] += item.second.second;
+				double oldSz = fac->getRules()->getSizeX() * fac->getRules()->getSizeY();
+				double newSz = _rule->getSizeX() * _rule->getSizeY();
+				reducedBuildTime += (fac->getRules()->getBuildTime() - fac->getBuildTime()) * oldSz / newSz;
+				if (fac->getBuildTime() == 0)
+					buildingOver = true;
+			}
+		}
+	}
+
+	_numCost->setColor(refundValue > 0 ? _numCost->getSecondaryColor() : _costColor);
+	_numCost->setText(Unicode::formatFunding(_rule->getBuildCost() - refundValue));
+
+	if (!_rule->getBuildCostItems().empty())
+	{
+		bool reduced = false;
+		for (const auto& item : _rule->getBuildCostItems())
+			if (refundItems[item.first] > 0) { reduced = true; break; }
+		_numResources->setColor(reduced ? _numResources->getSecondaryColor() : _resourcesColor);
+		_numResources->setText(formatResourcesText(refundItems));
+	}
+
+	int finalTime = _rule->getBuildTime();
+	if (buildingOver)
+	{
+		int red = (int)std::round(reducedBuildTime * _game->getMod()->getBuildTimeReductionScaling() / 100.0);
+		finalTime = std::max(1, finalTime - red);
+	}
+	_numTime->setColor(finalTime < _rule->getBuildTime() ? _numTime->getSecondaryColor() : _timeColor);
+	_numTime->setText(tr("STR_DAY", finalTime));
 }
 
 /**
@@ -391,6 +480,7 @@ void PlaceFacilityState::viewClick(Action *)
 			{
 				_base->getStorageItems()->removeItem(item.first, item.second.first);
 			}
+			_lastGridX = -1;
 			if (!_game->isShiftPressed())
 			{
 				_game->popState();
