@@ -50,6 +50,10 @@ private:
 	std::vector<Soldier *> _origSoldierOrder, _filteredListOfSoldiers;
 	std::vector<int> _filteredIndicesOfSoldiers;
 	std::vector<SortFunctor *> _sortFunctors;
+	std::vector<std::string> _sortOptions;
+	static bool _baseSoldierSortReverse;
+	void updateSortOptions();
+	void applySort(size_t selIdx, bool ctrlPressed, bool shiftPressed);
 	getStatFn_t _dynGetter;
 	size_t selectedCraftIndex;	
 	std::vector<std::string> _availableOptions, _craftOptions;

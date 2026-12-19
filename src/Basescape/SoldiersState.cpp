@@ -50,6 +50,8 @@
 namespace OpenXcom
 {
 
+bool SoldiersState::_baseSoldierSortReverse = false;
+
 /**
  * Initializes all the elements in the Soldiers screen.
  * @param game Pointer to the core game.
@@ -159,12 +161,11 @@ SoldiersState::SoldiersState(Base *base) : _base(base), _origSoldierOrder(*_base
 	_txtCraft->setText(tr("STR_CRAFT"));
 
 	// populate sort options
-	std::vector<std::string> sortOptions;
-	sortOptions.push_back(tr("STR_ORIGINAL_ORDER"));
+	_sortOptions.push_back("STR_ORIGINAL_ORDER");
 	_sortFunctors.push_back(NULL);
 
 #define PUSH_IN(strId, functor) \
-	sortOptions.push_back(tr(strId)); \
+	_sortOptions.push_back(strId); \
 	_sortFunctors.push_back(new SortFunctor(_game, functor));
 
 	PUSH_IN("STR_ID", idStat);
@@ -200,24 +201,14 @@ SoldiersState::SoldiersState(Base *base) : _base(base), _origSoldierOrder(*_base
 #undef PUSH_IN
 
 	size_t selIdx = Options::oxceBaseSoldierInfoColumnDefault;
-	if (selIdx >= sortOptions.size())
+	if (selIdx >= _sortOptions.size())
 	{
 		selIdx = 0;
 		Options::oxceBaseSoldierInfoColumnDefault = 0;
 	}
-	{
-		SortFunctor* compFunc = _sortFunctors[selIdx];
-		_dynGetter = NULL;
-		if (compFunc)
-		{
-			if (selIdx != 2 && selIdx != 3)
-			{
-				_dynGetter = compFunc->getGetter();
-			}
-		}
-	}
+	applySort(selIdx, false, _baseSoldierSortReverse);
 
-	_cbxSortBy->setOptions(sortOptions);
+	updateSortOptions();
 	_cbxSortBy->setSelected(selIdx);
 	_cbxSortBy->onChange((ActionHandler)&SoldiersState::cbxSortByChange);
 	if (selIdx == 0)
@@ -253,18 +244,41 @@ SoldiersState::~SoldiersState()
  * Sorts the soldiers list by the selected criterion
  * @param action Pointer to an action.
  */
+void SoldiersState::updateSortOptions()
+{
+	std::vector<std::string> translated;
+	for (size_t i = 0; i < _sortOptions.size(); ++i)
+	{
+		std::string label = tr(_sortOptions[i]);
+		if (i > 0 && Options::oxceBaseSoldierInfoColumnDefault == (int)i)
+			label = (_baseSoldierSortReverse ? "*- " : "* ") + label;
+		translated.push_back(label);
+	}
+	_cbxSortBy->setOptions(translated);
+}
+
 void SoldiersState::cbxSortByChange(Action *action)
 {
-	bool ctrlPressed = _game->isCtrlPressed();
+	bool ctrlPressed = _game->isCtrlPressed(true);
+	bool shiftPressed = _game->isShiftPressed(true);
 	size_t selIdx = _cbxSortBy->getSelected();
 	if (selIdx == (size_t)-1)
-	{
 		return;
-	}
 	if (_game->isAltPressed(true))
 	{
 		Options::oxceBaseSoldierInfoColumnDefault = selIdx;
+		_baseSoldierSortReverse = (selIdx > 0) ? shiftPressed : false;
+		_cbxSortBy->onChange(0);
+		updateSortOptions();
+		_cbxSortBy->setSelected(selIdx);
+		_cbxSortBy->onChange((ActionHandler)&SoldiersState::cbxSortByChange);
 	}
+	applySort(selIdx, ctrlPressed, shiftPressed);
+	initList(_lstSoldiers->getScroll());
+}
+
+void SoldiersState::applySort(size_t selIdx, bool ctrlPressed, bool shiftPressed)
+{
 
 	SortFunctor *compFunc = _sortFunctors[selIdx];
 	_dynGetter = NULL;
@@ -318,7 +332,7 @@ void SoldiersState::cbxSortByChange(Action *action)
 			{
 				std::stable_sort(_base->getSoldiers()->begin(), _base->getSoldiers()->end(), *compFunc);
 			}
-			if (_game->isShiftPressed())
+			if (shiftPressed)
 			{
 				std::reverse(_base->getSoldiers()->begin(), _base->getSoldiers()->end());
 			}
@@ -340,8 +354,6 @@ void SoldiersState::cbxSortByChange(Action *action)
 		}
 	}
 
-	size_t originalScrollPos = _lstSoldiers->getScroll();
-	initList(originalScrollPos);
 }
 
 /**
