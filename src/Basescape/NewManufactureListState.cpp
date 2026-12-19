@@ -45,6 +45,8 @@
 namespace OpenXcom
 {
 
+int NewManufactureListState::_stickyFilter = -1;
+
 /**
  * Initializes all the elements in the productions list screen.
  * @param game Pointer to the core game.
@@ -120,14 +122,12 @@ NewManufactureListState::NewManufactureListState(Base *base, CannotReequipState 
 	_btnShowOnlyNew->setText(tr("STR_SHOW_ONLY_NEW"));
 	_btnShowOnlyNew->onMouseClick((ActionHandler)&NewManufactureListState::btnShowOnlyNewClick);
 
-	std::vector<std::string> filterOptions;
-	filterOptions.push_back("STR_FILTER_DEFAULT");
-	filterOptions.push_back("STR_FILTER_DEFAULT_SUPPLIES_OK");
-	filterOptions.push_back("STR_FILTER_DEFAULT_NO_SUPPLIES");
-	filterOptions.push_back("STR_FILTER_FACILITY_REQUIRED");
-	filterOptions.push_back("STR_FILTER_HIDDEN");
-	_cbxFilter->setOptions(filterOptions, true);
-	if (forceSuppliesOK || (Options::oxceManufactureFilterSuppliesOK && !_parent && !_preselectItem))
+	updateFilterOptions();
+	if (_stickyFilter >= 0 && (size_t)_stickyFilter < 5)
+	{
+		_cbxFilter->setSelected((size_t)_stickyFilter);
+	}
+	else if (forceSuppliesOK || (Options::oxceManufactureFilterSuppliesOK && !_parent && !_preselectItem))
 	{
 		_cbxFilter->setSelected(MANU_FILTER_DEFAULT_SUPPLIES_OK);
 	}
@@ -307,8 +307,43 @@ void NewManufactureListState::lstProdClickMiddle(Action *)
 * Updates the production list to match the basic filter
 */
 
+void NewManufactureListState::updateFilterOptions()
+{
+	const char *keys[] = {
+		"STR_FILTER_DEFAULT",
+		"STR_FILTER_DEFAULT_SUPPLIES_OK",
+		"STR_FILTER_DEFAULT_NO_SUPPLIES",
+		"STR_FILTER_FACILITY_REQUIRED",
+		"STR_FILTER_HIDDEN"
+	};
+	std::vector<std::string> filterOptions;
+	for (int i = 0; i < 5; ++i)
+	{
+		std::string label = tr(keys[i]);
+		if (_stickyFilter == i)
+		{
+			label = "* " + label;
+		}
+		filterOptions.push_back(label);
+	}
+	_cbxFilter->setOptions(filterOptions, false);
+}
+
 void NewManufactureListState::cbxFilterChange(Action *)
 {
+	size_t sel = _cbxFilter->getSelected();
+	if (_game->isAltPressed(true))
+	{
+		_stickyFilter = (int)sel;
+	}
+	else
+	{
+		_stickyFilter = -1;
+	}
+	_cbxFilter->onChange(0);
+	updateFilterOptions();
+	_cbxFilter->setSelected(sel);
+	_cbxFilter->onChange((ActionHandler)&NewManufactureListState::cbxFilterChange);
 	fillProductionList(true);
 }
 

@@ -54,6 +54,7 @@ private:
 	size_t _lstScroll;
 	ComboBox *_cbxCategory;
 	ComboBox *_cbxFilter;
+	static int _stickyFilter;
 	std::vector<RuleManufacture *> _possibleProductions;
 	std::vector<std::string> _catStrings;
 	std::vector<std::string> _displayedStrings;
@@ -85,6 +86,8 @@ public:
 	void btnShowOnlyNewClick(Action *action);
 	/// Handler for clicking the [Mark All As Seen] button.
 	void btnMarkAllAsSeenClick(Action *action);
+	/// Updates filter options text (marks sticky filter).
+	void updateFilterOptions();
 	/// Fills the list of possible productions.
 	void fillProductionList(bool refreshCategories);
 };
