@@ -190,6 +190,25 @@ void ResearchState::onOpenTechTreeViewer(Action *action)
  */
 void ResearchState::lstResearchMousePress(Action *action)
 {
+	if (Options::oxceBaseResearchReorder && Options::changeValueByMouseWheel != 0)
+	{
+		double mx = action->getAbsoluteXMouse();
+		if (mx >= _lstResearch->getArrowsLeftEdge() && mx <= _lstResearch->getArrowsRightEdge())
+		{
+			unsigned int row = _lstResearch->getSelectedRow();
+			size_t numTopics = _base->getResearch().size();
+			if (action->getDetails()->button.button == SDL_BUTTON_WHEELUP && row > 0)
+			{
+				moveTopicUp(action, row);
+			}
+			else if (action->getDetails()->button.button == SDL_BUTTON_WHEELDOWN && row + 1 < numTopics)
+			{
+				moveTopicDown(action, row);
+			}
+			return;
+		}
+	}
+
 	if (!_lstResearch->isInsideNoScrollArea(action->getAbsoluteXMouse()))
 	{
 		return;

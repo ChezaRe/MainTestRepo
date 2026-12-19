@@ -308,6 +308,25 @@ void ManufactureState::lstManufactureClickMiddle(Action *action)
  */
 void ManufactureState::lstManufactureMousePress(Action *action)
 {
+	if (Options::oxceBaseManufactureReorder && Options::changeValueByMouseWheel != 0)
+	{
+		double mx = action->getAbsoluteXMouse();
+		if (mx >= _lstManufacture->getArrowsLeftEdge() && mx <= _lstManufacture->getArrowsRightEdge())
+		{
+			unsigned int row = _lstManufacture->getSelectedRow();
+			size_t numProductions = _base->getProductions().size();
+			if (action->getDetails()->button.button == SDL_BUTTON_WHEELUP && row > 0)
+			{
+				moveProductionUp(action, row);
+			}
+			else if (action->getDetails()->button.button == SDL_BUTTON_WHEELDOWN && row + 1 < numProductions)
+			{
+				moveProductionDown(action, row);
+			}
+			return;
+		}
+	}
+
 	if (!_lstManufacture->isInsideNoScrollArea(action->getAbsoluteXMouse()))
 	{
 		return;
