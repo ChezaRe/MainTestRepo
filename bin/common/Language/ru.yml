@@ -1,7 +1,7 @@
 ru:
   STR_ENGINE_CHEZARE: "ChezaRe"
   STR_BASE_MANUFACTURE_REORDER: "Сортировка проектов производства"
-  STR_BASE_MANUFACTURE_REORDER_DESC: "Добавляет кнопки со стрелками вверх/вниз в окне производства базы для изменения порядка проектов (ПКМ — в начало/конец списка)."
+  STR_BASE_MANUFACTURE_REORDER_DESC: "Добавляет кнопки со стрелками вверх/вниз в окне производства базы для изменения порядка проектов (ПКМ - в начало/конец списка)."
   STR_PRODUCE: "ПРОИЗВЕСТИ"
   STR_PURCHASE: "КУПИТЬ"
   STR_OPENXCOM: "OpenXcom"
