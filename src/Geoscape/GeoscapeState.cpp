@@ -2302,6 +2302,31 @@ void GeoscapeState::time1Hour()
 	{
 		for (auto* xcraft : *xbase->getCrafts())
 		{
+			auto notifyReadyAndPatrol = [&]()
+			{
+				if (Options::craftMaintenancePriority && xcraft->getStatus() == "STR_READY")
+				{
+					if (xcraft->getRules()->notifyWhenRefueled())
+					{
+						std::string msg = tr("STR_CRAFT_IS_READY").arg(xcraft->getName(_game->getLanguage())).arg(xbase->getName());
+						popup(new CraftErrorState(this, msg));
+					}
+					if (xcraft->getRules()->canAutoPatrol() && xcraft->getIsAutoPatrolling())
+					{
+						Waypoint *w = new Waypoint();
+						w->setLongitude(xcraft->getLongitudeAuto());
+						w->setLatitude(xcraft->getLatitudeAuto());
+						if (w != 0 && w->getId() == 0)
+						{
+							w->setId(_game->getSavedGame()->getId("STR_WAY_POINT"));
+							_game->getSavedGame()->getWaypoints()->push_back(w);
+						}
+						xcraft->setDestination(w);
+						xcraft->setStatus("STR_OUT");
+					}
+				}
+			};
+
 			if (xcraft->getStatus() == "STR_REARMING")
 			{
 				auto* ammo = xcraft->rearm();
@@ -2325,10 +2350,12 @@ void GeoscapeState::time1Hour()
 						.arg(xbase->getName());
 					popup(new CraftErrorState(this, msg, true, nullptr, xbase, ammo, missingQty));
 				}
+				notifyReadyAndPatrol();
 			}
 			else if (xcraft->getStatus() == "STR_REPAIRS")
 			{
 				xcraft->repair();
+				notifyReadyAndPatrol();
 			}
 
 			if (xcraft->getShieldCapacity() > 0 && xcraft->getStatus() != "STR_OUT")

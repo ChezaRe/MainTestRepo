@@ -1220,23 +1220,30 @@ unsigned int Craft::calcRepairTime()
 void Craft::repair()
 {
 	setDamage(_damage - _rules->getRepairRate());
-
 	if (_damage <= 0)
 	{
 		if (Options::craftMaintenancePriority)
 		{
 			if (_fuel < _stats.fuelMax)
 			{
-				_status = "STR_REFUELLING";
-				return;
+				const auto* fuelItem = _rules->getRefuelItem();
+				if (fuelItem == nullptr || _base->getStorageItems()->getItem(fuelItem) > 0)
+				{
+					_status = "STR_REFUELLING";
+					return;
+				}
 			}
 			for (auto* cw : _weapons)
 			{
 				if (cw != nullptr && cw->getAmmo() < cw->getRules()->getAmmoMax() && !cw->isDisabled())
 				{
-					cw->setRearming(true);
-					_status = "STR_REARMING";
-					return;
+					auto* clip = cw->getRules()->getClipItem();
+					if (clip == nullptr || _base->getStorageItems()->getItem(clip) > 0)
+					{
+						cw->setRearming(true);
+						_status = "STR_REARMING";
+						return;
+					}
 				}
 			}
 			_status = "STR_READY";
@@ -1251,122 +1258,114 @@ void Craft::repair()
 std::string Craft::refuel()
 {
 	std::string fuel;
+	bool outOfFuel = false;
 
 	if (_fuel < _stats.fuelMax)
 	{
 		const auto* item = _rules->getRefuelItem();
-
 		if (item == nullptr)
 		{
 			setFuel(_fuel + _rules->getRefuelRate());
 		}
+		else if (_base->getStorageItems()->getItem(item) > 0)
+		{
+			_base->getStorageItems()->removeItem(item);
+			setFuel(_fuel + _rules->getRefuelRate());
+			_lowFuel = false;
+		}
 		else
 		{
-			if (_base->getStorageItems()->getItem(item) > 0)
-			{
-				_base->getStorageItems()->removeItem(item);
-				setFuel(_fuel + _rules->getRefuelRate());
-				_lowFuel = false;
-			}
-			else if (!_lowFuel)
+			outOfFuel = true;
+			if (!_lowFuel)
 			{
 				fuel = item->getType();
-
-				if (_fuel > 0)
-				{
-					_status = "STR_READY";
-				}
-				else
-				{
+				if (_fuel <= 0)
 					_lowFuel = true;
-				}
 			}
 		}
 	}
 
-	if (_fuel >= _stats.fuelMax)
+	if (_fuel >= _stats.fuelMax || outOfFuel)
 	{
 		if (!Options::craftMaintenancePriority)
 		{
-			_status = "STR_READY";
-
-			for (const auto* cw : _weapons)
+			if (_fuel >= _stats.fuelMax || _fuel > 0)
 			{
-				if (cw && cw->isRearming())
+				_status = "STR_READY";
+				if (_fuel >= _stats.fuelMax)
 				{
-					_status = "STR_REARMING";
-					break;
+					for (const auto* cw : _weapons)
+						if (cw && cw->isRearming()) { _status = "STR_REARMING"; break; }
 				}
 			}
 		}
 		else
 		{
-			_status = "STR_READY";
-
-			for (const auto* cw : _weapons)
+			bool nextStep = false;
+			for (auto* cw : _weapons)
 			{
 				if (cw && cw->isRearming())
 				{
-					_status = "STR_REARMING";
-					break;
+					auto* clip = cw->getRules()->getClipItem();
+					if (clip == nullptr || _base->getStorageItems()->getItem(clip) > 0)
+					{
+						_status = "STR_REARMING";
+						nextStep = true;
+						break;
+					}
+					else
+						cw->setRearming(false);
 				}
 			}
-
-			if (_status == "STR_READY" && _damage > 0)
+			if (!nextStep && _damage > 0)
 			{
 				_status = "STR_REPAIRS";
+				nextStep = true;
 			}
+			if (!nextStep && (_fuel >= _stats.fuelMax || _fuel > 0))
+				_status = "STR_READY";
 		}
 	}
-
 	return fuel;
 }
 
 const RuleItem* Craft::rearm()
 {
 	const RuleItem* ammo = nullptr;
+	auto finishRearm = [&]()
+	{
+		if (!Options::craftMaintenancePriority)
+			_status = "STR_REFUELLING";
+		else if (_damage > 0)
+			_status = "STR_REPAIRS";
+		else if (_fuel > 0)
+			_status = "STR_READY";
+		else
+			_status = "STR_REFUELLING";
+	};
 
 	for (auto iter = _weapons.begin();; ++iter)
 	{
 		if (iter == _weapons.end())
 		{
-			if (!Options::craftMaintenancePriority)
-			{
-				_status = "STR_REFUELLING";
-			}
-			else if (_damage > 0)
-			{
-				_status = "STR_REPAIRS";
-			}
-			else
-			{
-				_status = "STR_READY";
-			}
-
+			finishRearm();
 			break;
 		}
-
 		CraftWeapon* cw = *iter;
-
 		if (cw != nullptr && cw->isRearming())
 		{
 			auto* clip = cw->getRules()->getClipItem();
 			int available = _base->getStorageItems()->getItem(clip);
-
 			if (clip == nullptr)
-			{
 				cw->rearm(0, 0);
-			}
 			else if (available > 0)
 			{
 				int used = cw->rearm(available, clip->getClipSize());
-
 				if (used == available && cw->isRearming())
 				{
 					ammo = clip;
 					cw->setRearming(false);
 				}
-
 				_base->getStorageItems()->removeItem(clip, used);
 			}
 			else
@@ -1374,11 +1373,17 @@ const RuleItem* Craft::rearm()
 				ammo = clip;
 				cw->setRearming(false);
 			}
-
+			if (!cw->isRearming())
+			{
+				bool more = false;
+				for (auto nextIt = iter + 1; nextIt != _weapons.end(); ++nextIt)
+					if (*nextIt != nullptr && (*nextIt)->isRearming()) { more = true; break; }
+				if (!more)
+					finishRearm();
+			}
 			break;
 		}
 	}
-
 	return ammo;
 }
 
