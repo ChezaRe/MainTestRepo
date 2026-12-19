@@ -113,7 +113,7 @@ UfoDetectedState::UfoDetectedState(Ufo *ufo, GeoscapeState *state, bool detected
 	_txtDetected = new Text(100, 9, 28, 69);
 	_txtHyperwave = new Text(214, 17, 21, 44);
 	_lstInfo = new TextList(217, 32, 28, 80);
-	_lstInfo2 = new TextList(217, 32, 28, 96);
+	_lstInfo2 = new TextList(204, 32, 28, 96);
 
 	if (hyperwave)
 	{
@@ -224,7 +224,7 @@ UfoDetectedState::UfoDetectedState(Ufo *ufo, GeoscapeState *state, bool detected
 	ss << Unicode::TOK_COLOR_FLIP << Unicode::formatNumber(_ufo->getSpeed());
 	_lstInfo->addRow(2, tr("STR_SPEED").c_str(), ss.str().c_str());
 
-	_lstInfo2->setColumns(2, 77, 140);
+	_lstInfo2->setColumns(2, 77, 127);
 	_lstInfo2->setDot(true);
 	_lstInfo2->setBackground(_window);
 	_lstInfo2->setSelectable(true);

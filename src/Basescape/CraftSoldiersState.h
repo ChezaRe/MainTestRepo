@@ -53,15 +53,6 @@ private:
 	Uint8 _otherCraftColor;
 	std::vector<Soldier *> _origSoldierOrder;
 	std::vector<SortFunctor *> _sortFunctors;
-	std::vector<std::string> _sortOptions;
-	static int _craftSoldierSortDefault;
-	static bool _craftSoldierSortReverse;
-	static bool _craftSoldierManualOrder;
-	static std::vector<int> _craftManualOrderIds;
-	void saveManualOrder();
-	void restoreManualOrder();
-	void updateSortOptions();
-	void applySort(size_t selIdx, bool ctrlPressed, bool shiftPressed);
 	getStatFn_t _dynGetter;
 	/// initializes the display list based on the craft soldier's list and the position to display
 	void initList(size_t scrl);
