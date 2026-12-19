@@ -65,6 +65,7 @@ PlaceFacilityState::PlaceFacilityState(Base *base, const RuleBaseFacility *rule,
 	_numTime = new Text(110, 17, 202, 98+resourceTextOffset);
 	_txtMaintenance = new Text(110, 9, 202, 118+resourceTextOffset);
 	_numMaintenance = new Text(110, 17, 202, 126+resourceTextOffset);
+	_txtCannotBuild = new Text(110, 40, 202, 95);
 
 	// Set palette
 	setInterface("placeFacility");
@@ -80,6 +81,7 @@ PlaceFacilityState::PlaceFacilityState(Base *base, const RuleBaseFacility *rule,
 	add(_numTime, "numbers", "placeFacility");
 	add(_txtMaintenance, "text", "placeFacility");
 	add(_numMaintenance, "numbers", "placeFacility");
+	add(_txtCannotBuild, "text", "placeFacility");
 
 	centerAllSurfaces();
 
@@ -126,6 +128,21 @@ PlaceFacilityState::PlaceFacilityState(Base *base, const RuleBaseFacility *rule,
 	_costColor = _numCost->getColor();
 	_resourcesColor = _numResources->getColor();
 	_timeColor = _numTime->getColor();
+	_txtCannotBuild->setAlign(ALIGN_CENTER);
+	_txtCannotBuild->setWordWrap(true);
+	_txtCannotBuild->setText(tr("STR_CANNOT_BUILD_PREVIEW"));
+	_txtCannotBuild->setVisible(false);
+	if (_origFac == nullptr)
+	{
+		_txtCost->setVisible(false);
+		_numCost->setVisible(false);
+		_numResources->setVisible(false);
+		_txtTime->setVisible(false);
+		_numTime->setVisible(false);
+		_txtMaintenance->setVisible(false);
+		_numMaintenance->setVisible(false);
+		_txtCannotBuild->setVisible(true);
+	}
 }
 
 std::string PlaceFacilityState::formatResourcesText(const std::map<std::string, int> &refundItems) const
@@ -162,20 +179,31 @@ void PlaceFacilityState::updatePreviewStats()
 	_lastGridX = gx;
 	_lastGridY = gy;
 
-	if (gx < 0 || gy < 0 || _view->getPlacementError(_rule) != BPE_None)
+	bool canShow = false;
+	if (gx >= 0 && gx < 6 && gy >= 0 && gy < 6)
 	{
-		_numCost->setColor(_costColor);
-		_numCost->setText(Unicode::formatFunding(_rule->getBuildCost()));
-		if (!_rule->getBuildCostItems().empty())
+		switch (_view->getPlacementError(_rule))
 		{
-			std::map<std::string, int> emptyRefund;
-			_numResources->setColor(_resourcesColor);
-			_numResources->setText(formatResourcesText(emptyRefund));
+			case BPE_None: case BPE_Used: case BPE_Used_Stores: case BPE_Used_Quarters:
+			case BPE_Used_Laboratories: case BPE_Used_Workshops: case BPE_Used_Hangars:
+			case BPE_Used_PsiLabs: case BPE_Used_Gyms: case BPE_Used_AlienContainment:
+				canShow = true; break;
+			default: break;
 		}
-		_numTime->setColor(_timeColor);
-		_numTime->setText(tr("STR_DAY", _rule->getBuildTime()));
+	}
+	if (!canShow)
+	{
+		_txtCost->setVisible(false); _numCost->setVisible(false); _numResources->setVisible(false);
+		_txtTime->setVisible(false); _numTime->setVisible(false);
+		_txtMaintenance->setVisible(false); _numMaintenance->setVisible(false);
+		_txtCannotBuild->setVisible(true);
 		return;
 	}
+	_txtCannotBuild->setVisible(false);
+	_txtCost->setVisible(true); _numCost->setVisible(true);
+	_numResources->setVisible(!_rule->getBuildCostItems().empty());
+	_txtTime->setVisible(true); _numTime->setVisible(true);
+	_txtMaintenance->setVisible(true); _numMaintenance->setVisible(true);
 
 	const BaseAreaSubset area = BaseAreaSubset(_rule->getSizeX(), _rule->getSizeY()).offset(gx, gy);
 	int refundValue = 0;

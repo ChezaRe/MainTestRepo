@@ -244,16 +244,6 @@ BasePlacementErrors BaseView::getPlacementError(const RuleBaseFacility *rule, Ba
 		return BPE_NotConnected;
 	}
 
-	// Check usage of facilites in the area that will be replaced by a new building
-	if (facilityBeingMoved == nullptr)
-	{
-		auto areaUseError = _base->isAreaInUse(placementArea, rule);
-		if (areaUseError != BPE_None)
-		{
-			return areaUseError;
-		}
-	}
-
 	// Check if all squares are occupied already (for facilities that can be built only as upgrades)
 	if (rule->isUpgradeOnly())
 	{
@@ -318,47 +308,53 @@ BasePlacementErrors BaseView::getPlacementError(const RuleBaseFacility *rule, Ba
 	bool bq=Options::allowBuildingQueue;
 	bool hasConnectingFacility = false;
 
-	// Check for another facility to connect to
+	bool isConnected = false;
 	for (int i = 0; i < rule->getSizeX(); ++i)
 	{
-		// top
 		if (_gridY > 0 && _facilities[_gridX + i][_gridY - 1] != 0)
 		{
 			hasConnectingFacility = true;
 			if ((!buildingOverExisting && bq) || _facilities[_gridX + i][_gridY - 1]->isBuiltOrHadPreviousFacility())
-				return BPE_None;
+			{ isConnected = true; break; }
 		}
-		// bottom
 		if (_gridY + rule->getSizeY() < BASE_SIZE && _facilities[_gridX + i][_gridY + rule->getSizeY()] != 0)
 		{
 			hasConnectingFacility = true;
 			if ((!buildingOverExisting && bq) || _facilities[_gridX + i][_gridY + rule->getSizeY()]->isBuiltOrHadPreviousFacility())
-				return BPE_None;
+			{ isConnected = true; break; }
 		}
 	}
-	for (int i = 0; i < rule->getSizeY(); ++i)
+	if (!isConnected)
 	{
-		// left
-		if (_gridX > 0 && _facilities[_gridX - 1][_gridY + i] != 0)
+		for (int i = 0; i < rule->getSizeY(); ++i)
 		{
-			hasConnectingFacility = true;
-			if ((!buildingOverExisting && bq) || _facilities[_gridX - 1][_gridY + i]->isBuiltOrHadPreviousFacility())
-				return BPE_None;
-		}
-		// right
-		if (_gridX + rule->getSizeX() < BASE_SIZE && _facilities[_gridX + rule->getSizeX()][_gridY + i] != 0)
-		{
-			hasConnectingFacility = true;
-			if ((!buildingOverExisting && bq) || _facilities[_gridX + rule->getSizeX()][_gridY + i]->isBuiltOrHadPreviousFacility())
-				return BPE_None;
+			if (_gridX > 0 && _facilities[_gridX - 1][_gridY + i] != 0)
+			{
+				hasConnectingFacility = true;
+				if ((!buildingOverExisting && bq) || _facilities[_gridX - 1][_gridY + i]->isBuiltOrHadPreviousFacility())
+				{ isConnected = true; break; }
+			}
+			if (_gridX + rule->getSizeX() < BASE_SIZE && _facilities[_gridX + rule->getSizeX()][_gridY + i] != 0)
+			{
+				hasConnectingFacility = true;
+				if ((!buildingOverExisting && bq) || _facilities[_gridX + rule->getSizeX()][_gridY + i]->isBuiltOrHadPreviousFacility())
+				{ isConnected = true; break; }
+			}
 		}
 	}
-
-	// We can assume if we've reached this point that none of the connecting facilities are finished!
-	if (hasConnectingFacility && (!bq || buildingOverExisting))
-		return BPE_Queue;
-
-	return BPE_NotConnected;
+	if (!isConnected)
+	{
+		if (hasConnectingFacility && (!bq || buildingOverExisting))
+			return BPE_Queue;
+		return BPE_NotConnected;
+	}
+	if (facilityBeingMoved == nullptr)
+	{
+		auto areaUseError = _base->isAreaInUse(placementArea, rule);
+		if (areaUseError != BPE_None)
+			return areaUseError;
+	}
+	return BPE_None;
 }
 
 /**
@@ -747,6 +743,8 @@ void BaseView::mouseOver(Action *action, State *state)
 void BaseView::mouseOut(Action *action, State *state)
 {
 	_selFacility = 0;
+	_gridX = -1;
+	_gridY = -1;
 	if (_selSizeX > 0 && _selSizeY > 0)
 	{
 		_selector->setVisible(false);
