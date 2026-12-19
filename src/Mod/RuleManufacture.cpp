@@ -32,7 +32,7 @@ namespace OpenXcom
  * @param name The unique manufacture name.
  */
 RuleManufacture::RuleManufacture(const std::string& name, int listOrder)
-	: _name(name), _space(0), _time(0), _cost(0), _points(0), _refund(false), _producedCraft(0), _listOrder(listOrder)
+	: _name(name), _space(0), _time(0), _cost(0), _points(0), _refund(false), _producedCraft(0), _listOrder(listOrder), _profitablity(0)
 {
 	_producedItemsNames[name] = 1;
 }
@@ -86,6 +86,8 @@ void RuleManufacture::afterLoad(const Mod* mod)
 		throw Exception("Manufacturing time must be greater than zero.");
 	}
 
+	int profit = -getManufactureCost();
+
 	_requires = mod->getResearch(_requiresName);
 	if (_category == "STR_CRAFT")
 	{
@@ -101,13 +103,16 @@ void RuleManufacture::afterLoad(const Mod* mod)
 		else
 		{
 			_producedCraft = mod->getCraft(item->first, true);
+			profit += _producedCraft->getSellCost();
 		}
 	}
 	else
 	{
 		for (auto& i : _producedItemsNames)
 		{
-			_producedItems[mod->getItem(i.first, true)] = i.second;
+			auto item = mod->getItem(i.first, true);
+			_producedItems[item] = i.second;
+			profit += item->getSellCost() * i.second;
 		}
 	}
 	for (auto& i : _requiredItemsNames)
@@ -117,10 +122,12 @@ void RuleManufacture::afterLoad(const Mod* mod)
 		if (itemRule)
 		{
 			_requiredItems[itemRule] = i.second;
+			profit -= itemRule->getSellCost() * i.second;
 		}
 		else if (craftRule)
 		{
 			_requiredCrafts[craftRule] = i.second;
+			profit -= craftRule->getSellCost() * i.second;
 		}
 		else
 		{
@@ -137,6 +144,8 @@ void RuleManufacture::afterLoad(const Mod* mod)
 		}
 		_randomProducedItems.push_back(std::make_pair(itemSet.first, tmp));
 	}
+
+	_profitablity = (double)profit / (double)_time;
 
 	//remove not needed data
 	Collections::removeAll(_requiresName);

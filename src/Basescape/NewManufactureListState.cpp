@@ -123,7 +123,7 @@ NewManufactureListState::NewManufactureListState(Base *base, CannotReequipState 
 	_btnShowOnlyNew->onMouseClick((ActionHandler)&NewManufactureListState::btnShowOnlyNewClick);
 
 	updateFilterOptions();
-	if (_stickyFilter >= 0 && (size_t)_stickyFilter < 5)
+	if (_stickyFilter >= 0 && (size_t)_stickyFilter < 6)
 	{
 		_cbxFilter->setSelected((size_t)_stickyFilter);
 	}
@@ -314,10 +314,11 @@ void NewManufactureListState::updateFilterOptions()
 		"STR_FILTER_DEFAULT_SUPPLIES_OK",
 		"STR_FILTER_DEFAULT_NO_SUPPLIES",
 		"STR_FILTER_FACILITY_REQUIRED",
+		"STR_FILTER_PROFITABILITY",
 		"STR_FILTER_HIDDEN"
 	};
 	std::vector<std::string> filterOptions;
-	for (int i = 0; i < 5; ++i)
+	for (int i = 0; i < 6; ++i)
 	{
 		std::string label = tr(keys[i]);
 		if (_stickyFilter == i)
@@ -444,6 +445,11 @@ void NewManufactureListState::fillProductionList(bool refreshCategories)
 	_possibleProductions.clear();
 	ManufacturingFilterType basicFilter = (ManufacturingFilterType)(_cbxFilter->getSelected());
 	_game->getSavedGame()->getAvailableProductions(_possibleProductions, _game->getMod(), _base, basicFilter);
+	if (basicFilter == MANU_FILTER_PROFITABILITY)
+	{
+		std::sort(_possibleProductions.begin(), _possibleProductions.end(),
+			[](const RuleManufacture *a, const RuleManufacture *b) { return a->getProfitability() > b->getProfitability(); });
+	}
 	_displayedStrings.clear();
 
 	ItemContainer * itemContainer (_base->getStorageItems());

@@ -33,6 +33,7 @@ enum ManufacturingFilterType
 	MANU_FILTER_DEFAULT_SUPPLIES_OK,
 	MANU_FILTER_DEFAULT_NO_SUPPLIES,
 	MANU_FILTER_FACILITY_REQUIRED,
+	MANU_FILTER_PROFITABILITY,
 	MANU_FILTER_HIDDEN
 };
 
@@ -67,6 +68,7 @@ private:
 	std::vector<int> _transferTimes;
 	WeightedOptions _events;
 	int _listOrder;
+	double _profitablity;
 public:
 	static const int MANU_STATUS_NEW = 0;
 	static const int MANU_STATUS_NORMAL = 1;
@@ -131,6 +133,7 @@ public:
 	const WeightedOptions& getEventsRaw() const { return _events; }
 	/// Gets the list weight for this manufacture item.
 	int getListOrder() const;
+	double getProfitability() const { return _profitablity; }
 };
 
 }
