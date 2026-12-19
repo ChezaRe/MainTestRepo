@@ -2360,7 +2360,7 @@ void DogfightState::drawProjectile(const CraftWeaponProjectile* p)
 			Uint8 radarPixelColor = _window->getPixel(xPos + 3, y + 3);
 
 			int beamPower = 0;
-			if (p->getType() == CWPT_PLASMA_BEAM)
+			if (p->getType() == CWPT_PLASMA_BEAM && p->getDirection() == D_DOWN)
 			{
 				beamPower = _ufo->getRules()->getWeaponPower() / _game->getMod()->getUfoBeamWidthParameter();
 			}
