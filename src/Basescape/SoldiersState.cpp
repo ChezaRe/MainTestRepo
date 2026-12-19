@@ -52,6 +52,7 @@ namespace OpenXcom
 
 bool SoldiersState::_baseSoldierSortReverse = false;
 bool SoldiersState::_baseSoldierManualOrder = false;
+std::vector<int> SoldiersState::_baseManualOrderIds;
 
 /**
  * Initializes all the elements in the Soldiers screen.
@@ -207,7 +208,15 @@ SoldiersState::SoldiersState(Base *base) : _base(base), _origSoldierOrder(*_base
 		selIdx = 0;
 		Options::oxceBaseSoldierInfoColumnDefault = 0;
 	}
-	applySort(selIdx, _baseSoldierManualOrder, _baseSoldierSortReverse);
+	if (_baseSoldierManualOrder)
+	{
+		restoreManualOrder();
+		applySort(selIdx, true, _baseSoldierSortReverse);
+	}
+	else
+	{
+		applySort(selIdx, false, _baseSoldierSortReverse);
+	}
 
 	updateSortOptions();
 	_cbxSortBy->setSelected(selIdx);
@@ -260,9 +269,37 @@ void SoldiersState::updateSortOptions()
 	_cbxSortBy->setOptions(translated);
 }
 
+void SoldiersState::saveManualOrder()
+{
+	_baseSoldierManualOrder = true;
+	_baseManualOrderIds.clear();
+	for (const auto* s : *_base->getSoldiers())
+		_baseManualOrderIds.push_back(s->getId());
+}
+
+void SoldiersState::restoreManualOrder()
+{
+	if (_baseManualOrderIds.empty())
+		return;
+	std::vector<Soldier*> reordered;
+	auto* soldiers = _base->getSoldiers();
+	for (int id : _baseManualOrderIds)
+	{
+		auto it = std::find_if(soldiers->begin(), soldiers->end(), [id](const Soldier* s) { return s->getId() == id; });
+		if (it != soldiers->end())
+		{
+			reordered.push_back(*it);
+			soldiers->erase(it);
+		}
+	}
+	reordered.insert(reordered.end(), soldiers->begin(), soldiers->end());
+	*soldiers = std::move(reordered);
+}
+
 void SoldiersState::cbxSortByChange(Action *action)
 {
 	_baseSoldierManualOrder = false;
+	_baseManualOrderIds.clear();
 	bool ctrlPressed = _game->isCtrlPressed(true);
 	bool shiftPressed = _game->isShiftPressed(true);
 	size_t selIdx = _cbxSortBy->getSelected();
@@ -373,6 +410,16 @@ void SoldiersState::init()
 	_base->setInBattlescape(false);
 
 	_base->prepareSoldierStatsWithBonuses(); // refresh stats for sorting
+	if (_baseSoldierManualOrder)
+	{
+		restoreManualOrder();
+	}
+	else
+	{
+		size_t selIdx = Options::oxceBaseSoldierInfoColumnDefault;
+		if (selIdx < _sortOptions.size())
+			applySort(selIdx, false, _baseSoldierSortReverse);
+	}
 	initList(_lstSoldiers->getScroll());
 }
 
@@ -538,7 +585,6 @@ void SoldiersState::lstItemsLeftArrowClick(Action *action)
  */
 void SoldiersState::moveSoldierUp(Action *action, unsigned int row, bool max)
 {
-	_baseSoldierManualOrder = true;
 	Soldier *s = _filteredListOfSoldiers.at(row);
 	size_t baseIndex = _filteredIndicesOfSoldiers.at(row);
 	if (max)
@@ -560,6 +606,7 @@ void SoldiersState::moveSoldierUp(Action *action, unsigned int row, bool max)
 			_lstSoldiers->scrollUp(false);
 		}
 	}
+	saveManualOrder();
 	initList(_lstSoldiers->getScroll());
 }
 
@@ -594,7 +641,6 @@ void SoldiersState::lstItemsRightArrowClick(Action *action)
  */
 void SoldiersState::moveSoldierDown(Action *action, unsigned int row, bool max)
 {
-	_baseSoldierManualOrder = true;
 	Soldier *s = _filteredListOfSoldiers.at(row);
 	size_t baseIndex = _filteredIndicesOfSoldiers.at(row);
 	if (max)
@@ -616,6 +662,7 @@ void SoldiersState::moveSoldierDown(Action *action, unsigned int row, bool max)
 			_lstSoldiers->scrollDown(false);
 		}
 	}
+	saveManualOrder();
 	initList(_lstSoldiers->getScroll());
 }
 
