@@ -18,6 +18,7 @@
  */
 #include "SoldierTransformState.h"
 #include "SoldierTransformationState.h"
+#include "TechTreeViewerState.h"
 #include <algorithm>
 #include "../Engine/Action.h"
 #include "../Engine/Game.h"
@@ -121,6 +122,7 @@ SoldierTransformState::SoldierTransformState(Base* base, size_t soldier) : _base
 
 	_lstTransformations->onMouseClick((ActionHandler)&SoldierTransformState::lstTransformationClick);
 	_lstTransformations->onMouseClick((ActionHandler)&SoldierTransformState::lstTransformationClickMiddle, SDL_BUTTON_MIDDLE);
+	_lstTransformations->onMouseClick((ActionHandler)&SoldierTransformState::lstTransformationClickRight, SDL_BUTTON_RIGHT);
 }
 
 /**
@@ -271,6 +273,23 @@ void SoldierTransformState::lstTransformationClickMiddle(Action*)
 	if (transformationRule)
 	{
 		Ufopaedia::openArticle(_game, transformationRule->getName());
+	}
+}
+
+/**
+ * Opens the TechTreeViewer for the selected transformation.
+ * @param action Pointer to an action.
+ */
+void SoldierTransformState::lstTransformationClickRight(Action*)
+{
+	std::string trType = _transformations[_indices[_lstTransformations->getSelectedRow()]].type;
+	RuleSoldierTransformation* transformationRule = _game->getMod()->getSoldierTransformation(trType, false);
+
+	if (transformationRule)
+	{
+		TechTreeViewerState *ttv = new TechTreeViewerState();
+		ttv->setSelectedTopic(transformationRule->getName(), TTV_TRANSFORMATIONS);
+		_game->pushState(ttv);
 	}
 }
 

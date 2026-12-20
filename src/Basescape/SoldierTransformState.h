@@ -85,6 +85,8 @@ public:
 	void lstTransformationClick(Action* action);
 	/// Handler for clicking the transformations list.
 	void lstTransformationClickMiddle(Action* action);
+	/// Handler for right-clicking the transformations list.
+	void lstTransformationClickRight(Action* action);
 	/// Handler for clicking the Name arrow.
 	void sortNameClick(Action* action);
 };

@@ -35,7 +35,7 @@ class RuleManufacture;
 class RuleBaseFacility;
 class RuleCraft;
 
-enum TTVMode { TTV_NONE, TTV_RESEARCH, TTV_MANUFACTURING, TTV_FACILITIES, TTV_ITEMS, TTV_CRAFTS, TTV_BASE_FUNC };
+enum TTVMode { TTV_NONE, TTV_RESEARCH, TTV_MANUFACTURING, TTV_FACILITIES, TTV_ITEMS, TTV_CRAFTS, TTV_BASE_FUNC, TTV_TRANSFORMATIONS };
 
 /**
  * TechTreeViewer screen, where you can browse the Tech Tree.
@@ -54,7 +54,7 @@ private:
 	std::vector<std::string> _leftTopics, _rightTopics;
 	std::vector<TTVMode> _leftFlags, _rightFlags;
 	std::unordered_set<std::string> _disabledResearch;
-	std::unordered_set<std::string> _alreadyAvailableResearch, _alreadyAvailableManufacture, _alreadyAvailableFacilities, _alreadyAvailableCrafts;
+	std::unordered_set<std::string> _alreadyAvailableResearch, _alreadyAvailableManufacture, _alreadyAvailableFacilities, _alreadyAvailableCrafts, _alreadyAvailableTransformations;
 	std::unordered_set<std::string> _protectedItems, _alreadyAvailableItems;
 	void initLists();
 	void onSelectLeftTopic(Action *action);
@@ -90,6 +90,7 @@ public:
 	bool isProtectedAndDiscoveredItem(const std::string &topic) const;
 	/// Is given craft discovered/available for both purchase and usage/equipment?
 	bool isDiscoveredCraft(const std::string &topic) const;
+	bool isDiscoveredTransformation(const std::string &topic) const;
 };
 
 }

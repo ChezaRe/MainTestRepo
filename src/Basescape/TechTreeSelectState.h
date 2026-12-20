@@ -46,6 +46,7 @@ private:
 	size_t _firstFacilitiesTopicIndex;
 	size_t _firstItemTopicIndex;
 	size_t _firstCraftTopicIndex;
+	size_t _firstTransformationTopicIndex = 0;
 	void initLists();
 	void onSelectTopic(Action *action);
 public:

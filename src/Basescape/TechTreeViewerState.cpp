@@ -233,6 +233,15 @@ TechTreeViewerState::TechTreeViewerState(const RuleResearch *r, const RuleManufa
 		}
 	}
 
+	for (auto& transfType : _game->getMod()->getSoldierTransformationList())
+	{
+		RuleSoldierTransformation* transfRule = _game->getMod()->getSoldierTransformation(transfType);
+		if (_game->getSavedGame()->isResearched(transfRule->getRequiredResearch()))
+		{
+			_alreadyAvailableTransformations.insert(transfRule->getName());
+		}
+	}
+
 	_txtProgress->setAlign(ALIGN_RIGHT);
 	_txtProgress->setText(tr("STR_RESEARCH_PROGRESS").arg(discoveredSum * 100 / totalSum));
 }
@@ -314,6 +323,10 @@ void TechTreeViewerState::initLists()
 		else if (_selectedFlag == TTV_CRAFTS)
 		{
 			ss << tr("STR_C_FLAG");
+		}
+		else if (_selectedFlag == TTV_TRANSFORMATIONS)
+		{
+			ss << " [T]";
 		}
 		_txtSelectedTopic->setText(tr("STR_TOPIC").arg(ss.str()));
 		_txtCostIndicator->setText("");
@@ -933,9 +946,9 @@ for (auto* i : temp->getRequirements())
 				std::string name = tr(transformationType);
 				name.insert(0, "  ");
 				_lstRight->addRow(1, name.c_str());
-				_lstRight->setRowColor(row, _white);
-				_rightTopics.push_back("-");
-				_rightFlags.push_back(TTV_NONE);
+				_lstRight->setRowColor(row, isDiscoveredTransformation(transformationType) ? _white : _pink);
+				_rightTopics.push_back(transformationType);
+				_rightFlags.push_back(TTV_TRANSFORMATIONS);
 				++row;
 			}
 		}
@@ -1983,6 +1996,143 @@ for (auto* i : temp->getRequirements())
 			_rightTopics.push_back(cr); _rightFlags.push_back(TTV_CRAFTS); ++row;
 		}
 	}
+	else if (_selectedFlag == TTV_TRANSFORMATIONS)
+	{
+		int row = 0;
+		RuleSoldierTransformation *rule = _game->getMod()->getSoldierTransformation(_selectedTopic);
+		if (rule == 0) return;
+
+		// СЛЕВА: Требования и ограничения для этой трансформации
+		if (!rule->getRequiredResearch().empty())
+		{
+			_lstLeft->addRow(1, tr("STR_RESEARCH_REQUIRED").c_str());
+			_lstLeft->setRowColor(row, _blue);
+			_leftTopics.push_back("-"); _leftFlags.push_back(TTV_NONE); ++row;
+			for (auto* res : rule->getRequiredResearch())
+			{
+				std::string name = tr(res->getName()); name.insert(0, "  ");
+				_lstLeft->addRow(1, name.c_str());
+				_lstLeft->setRowColor(row, getResearchColor(res->getName()));
+				_leftTopics.push_back(res->getName()); _leftFlags.push_back(TTV_RESEARCH); ++row;
+			}
+		}
+		if (rule->getRequiredBaseFuncs().any())
+		{
+			_lstLeft->addRow(1, tr("STR_SERVICES_REQUIRED").c_str());
+			_lstLeft->setRowColor(row, _blue);
+			_leftTopics.push_back("-"); _leftFlags.push_back(TTV_NONE); ++row;
+			for (const auto& fn : _game->getMod()->getBaseFunctionNames(rule->getRequiredBaseFuncs()))
+			{
+				std::string name = tr(fn); name.insert(0, "  ");
+				_lstLeft->addRow(1, name.c_str());
+				_lstLeft->setRowColor(row, _gold);
+				_leftTopics.push_back(fn); _leftFlags.push_back(TTV_BASE_FUNC); ++row;
+			}
+		}
+		if (!rule->getRequiredPreviousTransformations().empty())
+		{
+			_lstLeft->addRow(1, tr("STR_REQUIRES").c_str());
+			_lstLeft->setRowColor(row, _blue);
+			_leftTopics.push_back("-"); _leftFlags.push_back(TTV_NONE); ++row;
+			for (const auto& prevT : rule->getRequiredPreviousTransformations())
+			{
+				std::string name = tr(prevT); name.insert(0, "  ");
+				_lstLeft->addRow(1, name.c_str());
+				_lstLeft->setRowColor(row, isDiscoveredTransformation(prevT) ? _white : _pink);
+				_leftTopics.push_back(prevT); _leftFlags.push_back(TTV_TRANSFORMATIONS); ++row;
+			}
+		}
+		if (!rule->getForbiddenPreviousTransformations().empty())
+		{
+			_lstLeft->addRow(1, tr("STR_DISABLES").c_str());
+			_lstLeft->setRowColor(row, _blue);
+			_leftTopics.push_back("-"); _leftFlags.push_back(TTV_NONE); ++row;
+			for (const auto& forbT : rule->getForbiddenPreviousTransformations())
+			{
+				std::string name = tr(forbT); name.insert(0, "  ");
+				_lstLeft->addRow(1, name.c_str());
+				_lstLeft->setRowColor(row, _pink);
+				_leftTopics.push_back(forbT); _leftFlags.push_back(TTV_TRANSFORMATIONS); ++row;
+			}
+		}
+		if (!rule->getRequiredItems().empty())
+		{
+			_lstLeft->addRow(1, tr("STR_MATERIALS_REQUIRED").c_str());
+			_lstLeft->setRowColor(row, _blue);
+			_leftTopics.push_back("-"); _leftFlags.push_back(TTV_NONE); ++row;
+			for (const auto& it : rule->getRequiredItems())
+			{
+				std::ostringstream ss; ss << "  " << tr(it.first) << ": " << it.second;
+				_lstLeft->addRow(1, ss.str().c_str());
+				_lstLeft->setRowColor(row, _white);
+				_leftTopics.push_back(it.first); _leftFlags.push_back(TTV_ITEMS); ++row;
+			}
+		}
+
+		// СПРАВА: Какие трансформации зависят от этой, какие она блокирует/снимает и результат
+		row = 0;
+		std::vector<std::string> unlocksT, blocksT, removesT;
+		for (const auto& otherName : _game->getMod()->getSoldierTransformationList())
+		{
+			auto* other = _game->getMod()->getSoldierTransformation(otherName);
+			for (const auto& r : other->getRequiredPreviousTransformations())
+				if (r == _selectedTopic) unlocksT.push_back(otherName);
+			for (const auto& f : other->getForbiddenPreviousTransformations())
+				if (f == _selectedTopic) blocksT.push_back(otherName);
+		}
+		for (const auto& rem : rule->getRemoveTransformations())
+			removesT.push_back(rem);
+
+		if (!unlocksT.empty())
+		{
+			_lstRight->addRow(1, tr("STR_REQUIRED_BY_TRANSFORMATIONS").c_str());
+			_lstRight->setRowColor(row, _blue);
+			_rightTopics.push_back("-"); _rightFlags.push_back(TTV_NONE); ++row;
+			for (const auto& u : unlocksT)
+			{
+				std::string name = tr(u); name.insert(0, "  ");
+				_lstRight->addRow(1, name.c_str());
+				_lstRight->setRowColor(row, isDiscoveredTransformation(u) ? _white : _pink);
+				_rightTopics.push_back(u); _rightFlags.push_back(TTV_TRANSFORMATIONS); ++row;
+			}
+		}
+		if (!blocksT.empty())
+		{
+			_lstRight->addRow(1, tr("STR_DISABLES").c_str());
+			_lstRight->setRowColor(row, _blue);
+			_rightTopics.push_back("-"); _rightFlags.push_back(TTV_NONE); ++row;
+			for (const auto& b : blocksT)
+			{
+				std::string name = tr(b); name.insert(0, "  ");
+				_lstRight->addRow(1, name.c_str());
+				_lstRight->setRowColor(row, _pink);
+				_rightTopics.push_back(b); _rightFlags.push_back(TTV_TRANSFORMATIONS); ++row;
+			}
+		}
+		if (!removesT.empty())
+		{
+			_lstRight->addRow(1, tr("STR_REMOVES").c_str());
+			_lstRight->setRowColor(row, _blue);
+			_rightTopics.push_back("-"); _rightFlags.push_back(TTV_NONE); ++row;
+			for (const auto& rem : removesT)
+			{
+				std::string name = tr(rem); name.insert(0, "  ");
+				_lstRight->addRow(1, name.c_str());
+				_lstRight->setRowColor(row, _gold);
+				_rightTopics.push_back(rem); _rightFlags.push_back(TTV_TRANSFORMATIONS); ++row;
+			}
+		}
+		if (!Mod::isEmptyRuleName(rule->getProducedItem()))
+		{
+			_lstRight->addRow(1, tr("STR_ITEMS_PRODUCED").c_str());
+			_lstRight->setRowColor(row, _blue);
+			_rightTopics.push_back("-"); _rightFlags.push_back(TTV_NONE); ++row;
+			std::string name = tr(rule->getProducedItem()); name.insert(0, "  ");
+			_lstRight->addRow(1, name.c_str());
+			_lstRight->setRowColor(row, _white);
+			_rightTopics.push_back(rule->getProducedItem()); _rightFlags.push_back(TTV_ITEMS); ++row;
+		}
+	}
 }
 
 /**
@@ -2145,6 +2295,11 @@ bool TechTreeViewerState::isDiscoveredCraft(const std::string &topic) const
 		return false;
 	}
 	return true;
+}
+
+bool TechTreeViewerState::isDiscoveredTransformation(const std::string &topic) const
+{
+	return _alreadyAvailableTransformations.find(topic) != _alreadyAvailableTransformations.end();
 }
 
 }

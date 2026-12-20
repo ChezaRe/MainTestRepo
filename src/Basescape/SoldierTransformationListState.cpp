@@ -40,6 +40,7 @@
 #include "../Savegame/SavedGame.h"
 #include "../Savegame/Soldier.h"
 #include "../Ufopaedia/Ufopaedia.h"
+#include "TechTreeViewerState.h"
 
 namespace OpenXcom
 {
@@ -140,6 +141,7 @@ SoldierTransformationListState::SoldierTransformationListState(Base *base, Combo
 	_lstTransformations->setMargin(8);
 	_lstTransformations->onMouseClick((ActionHandler)&SoldierTransformationListState::lstTransformationsClick);
 	_lstTransformations->onMouseClick((ActionHandler)&SoldierTransformationListState::lstTransformationsClick, SDL_BUTTON_MIDDLE);
+	_lstTransformations->onMouseClick((ActionHandler)&SoldierTransformationListState::lstTransformationsClick, SDL_BUTTON_RIGHT);
 
 	_btnQuickSearch->setText(""); // redraw
 	_btnQuickSearch->onEnter((ActionHandler)&SoldierTransformationListState::btnQuickSearchApply);
@@ -364,6 +366,13 @@ void SoldierTransformationListState::lstTransformationsClick(Action *action)
 	{
 		std::string articleId = _availableTransformations.at(transformationIndex)->getName();
 		Ufopaedia::openArticle(_game, articleId);
+		return;
+	}
+	if (action->getDetails()->button.button == SDL_BUTTON_RIGHT)
+	{
+		TechTreeViewerState *ttv = new TechTreeViewerState();
+		ttv->setSelectedTopic(_availableTransformations.at(transformationIndex)->getName(), TTV_TRANSFORMATIONS);
+		_game->pushState(ttv);
 		return;
 	}
 

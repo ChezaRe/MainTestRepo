@@ -23,6 +23,7 @@
 #include "../Engine/Game.h"
 #include "../Mod/Mod.h"
 #include "../Mod/RuleArcScript.h"
+#include "../Mod/RuleSoldierTransformation.h"
 #include "../Mod/RuleEventScript.h"
 #include "../Mod/RuleMissionScript.h"
 #include "../Engine/LocalizedText.h"
@@ -149,6 +150,7 @@ void TechTreeSelectState::initLists()
 	_firstFacilitiesTopicIndex = 0;
 	_firstItemTopicIndex = 0;
 	_firstCraftTopicIndex = 0;
+	_firstTransformationTopicIndex = 0;
 
 	_availableTopics.clear();
 	_lstTopics->clearList();
@@ -217,6 +219,7 @@ void TechTreeSelectState::initLists()
 		_firstFacilitiesTopicIndex = row;
 		_firstItemTopicIndex = row;
 		_firstCraftTopicIndex = row;
+		_firstTransformationTopicIndex = row;
 		return;
 	}
 
@@ -366,6 +369,33 @@ void TechTreeSelectState::initLists()
 		}
 		++row;
 	}
+	_firstTransformationTopicIndex = row;
+
+	for (auto& transfType : _game->getMod()->getSoldierTransformationList())
+	{
+		std::string transfName = tr(transfType);
+		Unicode::upperCase(transfName);
+		if (searchString == "SHAZAM")
+		{
+			if (_parent->isDiscoveredTransformation(transfType))
+				continue;
+		}
+		else if (transfName.find(searchString) == std::string::npos)
+		{
+			continue;
+		}
+
+		_availableTopics.push_back(transfType);
+		std::ostringstream ss;
+		ss << tr(transfType);
+		ss << " [T]";
+		_lstTopics->addRow(1, ss.str().c_str());
+		if (!_parent->isDiscoveredTransformation(transfType))
+		{
+			_lstTopics->setRowColor(row, _lstTopics->getSecondaryColor());
+		}
+		++row;
+	}
 }
 
 /**
@@ -381,7 +411,11 @@ void TechTreeSelectState::onSelectTopic(Action *)
 	const std::string selectedTopic = _availableTopics[index];
 
 	TTVMode topicType = TTV_RESEARCH;
-	if (index >= _firstCraftTopicIndex)
+	if (index >= _firstTransformationTopicIndex)
+	{
+		topicType = TTV_TRANSFORMATIONS;
+	}
+	else if (index >= _firstCraftTopicIndex)
 	{
 		topicType = TTV_CRAFTS;
 	}
