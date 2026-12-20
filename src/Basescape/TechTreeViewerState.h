@@ -35,7 +35,7 @@ class RuleManufacture;
 class RuleBaseFacility;
 class RuleCraft;
 
-enum TTVMode { TTV_NONE, TTV_RESEARCH, TTV_MANUFACTURING, TTV_FACILITIES, TTV_ITEMS, TTV_CRAFTS };
+enum TTVMode { TTV_NONE, TTV_RESEARCH, TTV_MANUFACTURING, TTV_FACILITIES, TTV_ITEMS, TTV_CRAFTS, TTV_BASE_FUNC };
 
 /**
  * TechTreeViewer screen, where you can browse the Tech Tree.

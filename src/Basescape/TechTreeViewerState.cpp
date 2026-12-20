@@ -573,8 +573,8 @@ for (auto* i : temp->getRequirements())
 				name.insert(0, "  ");
 				_lstLeft->addRow(1, name.c_str());
 				_lstLeft->setRowColor(row, _gold);
-				_leftTopics.push_back("-");
-				_leftFlags.push_back(TTV_NONE);
+				_leftTopics.push_back(reqServiceType);
+				_leftFlags.push_back(TTV_BASE_FUNC);
 				++row;
 			}
 		}
@@ -1267,8 +1267,8 @@ for (auto* i : temp->getRequirements())
 				name.insert(0, "  ");
 				_lstLeft->addRow(1, name.c_str());
 				_lstLeft->setRowColor(row, _gold);
-				_leftTopics.push_back("-");
-				_leftFlags.push_back(TTV_NONE);
+				_leftTopics.push_back(requiredServiceType);
+				_leftFlags.push_back(TTV_BASE_FUNC);
 				++row;
 			}
 		}
@@ -1552,8 +1552,8 @@ for (auto* i : temp->getRequirements())
 				name.insert(0, "  ");
 				_lstLeft->addRow(1, name.c_str());
 				_lstLeft->setRowColor(row, _gold);
-				_leftTopics.push_back("-");
-				_leftFlags.push_back(TTV_NONE);
+				_leftTopics.push_back(requiredServiceType);
+				_leftFlags.push_back(TTV_BASE_FUNC);
 				++row;
 			}
 		}
@@ -1574,8 +1574,8 @@ for (auto* i : temp->getRequirements())
 				name.insert(0, "  ");
 				_lstRight->addRow(1, name.c_str());
 				_lstRight->setRowColor(row, _gold);
-				_rightTopics.push_back("-");
-				_rightFlags.push_back(TTV_NONE);
+				_rightTopics.push_back(providedServiceType);
+				_rightFlags.push_back(TTV_BASE_FUNC);
 				++row;
 			}
 		}
@@ -1594,8 +1594,8 @@ for (auto* i : temp->getRequirements())
 				name.insert(0, "  ");
 				_lstRight->addRow(1, name.c_str());
 				_lstRight->setRowColor(row, _white);
-				_rightTopics.push_back("-");
-				_rightFlags.push_back(TTV_NONE);
+				_rightTopics.push_back(forbiddenServiceType);
+				_rightFlags.push_back(TTV_BASE_FUNC);
 				++row;
 			}
 		}
@@ -1668,8 +1668,8 @@ for (auto* i : temp->getRequirements())
 				name.insert(0, "  ");
 				_lstFull->addRow(1, name.c_str());
 				_lstFull->setRowColor(row, _gold);
-				_leftTopics.push_back("-");
-				_leftFlags.push_back(TTV_NONE);
+				_leftTopics.push_back(i);
+				_leftFlags.push_back(TTV_BASE_FUNC);
 				++row;
 			}
 		}
@@ -1836,8 +1836,8 @@ for (auto* i : temp->getRequirements())
 				name.insert(0, "  ");
 				_lstLeft->addRow(1, name.c_str());
 				_lstLeft->setRowColor(row, _gold);
-				_leftTopics.push_back("-");
-				_leftFlags.push_back(TTV_NONE);
+				_leftTopics.push_back(serviceReqToBuy);
+				_leftFlags.push_back(TTV_BASE_FUNC);
 				++row;
 			}
 		}
@@ -1899,6 +1899,88 @@ for (auto* i : temp->getRequirements())
 			_leftTopics.push_back("-");
 			_leftFlags.push_back(TTV_NONE);
 			++row;
+		}
+	}
+	else if (_selectedFlag == TTV_BASE_FUNC)
+	{
+		int row = 0;
+		auto hasFunc = [&](RuleBaseFacilityFunctions funcs) -> bool
+		{
+			for (const auto& fn : _game->getMod()->getBaseFunctionNames(funcs))
+				if (fn == _selectedTopic) return true;
+			return false;
+		};
+		std::vector<std::string> providedBy;
+		for (const auto& facType : _game->getMod()->getBaseFacilitiesList())
+		{
+			RuleBaseFacility* fac = _game->getMod()->getBaseFacility(facType);
+			if (fac && hasFunc(fac->getProvidedBaseFunc())) providedBy.push_back(facType);
+		}
+		if (!providedBy.empty())
+		{
+			_lstLeft->addRow(1, tr("STR_SERVICES_PROVIDED").c_str());
+			_lstLeft->setRowColor(row, _blue);
+			_leftTopics.push_back("-"); _leftFlags.push_back(TTV_NONE); ++row;
+			for (const auto& facType : providedBy)
+			{
+				std::string name = tr(facType); name.insert(0, "  "); name.append(tr("STR_F_FLAG"));
+				_lstLeft->addRow(1, name.c_str());
+				if (!isDiscoveredFacility(facType)) _lstLeft->setRowColor(row, _pink);
+				_leftTopics.push_back(facType); _leftFlags.push_back(TTV_FACILITIES); ++row;
+			}
+		}
+		row = 0;
+		std::vector<std::string> reqR, reqM, reqF, reqI, reqC;
+		for (const auto& r : _game->getMod()->getResearchList())
+			if (hasFunc(_game->getMod()->getResearch(r)->getRequireBaseFunc())) reqR.push_back(r);
+		for (const auto& m : _game->getMod()->getManufactureList())
+			if (hasFunc(_game->getMod()->getManufacture(m)->getRequireBaseFunc())) reqM.push_back(m);
+		for (const auto& f : _game->getMod()->getBaseFacilitiesList())
+			if (hasFunc(_game->getMod()->getBaseFacility(f)->getRequireBaseFunc())) reqF.push_back(f);
+		for (const auto& it : _game->getMod()->getItemsList())
+			if (hasFunc(_game->getMod()->getItem(it)->getRequiresBuyBaseFunc())) reqI.push_back(it);
+		for (const auto& cr : _game->getMod()->getCraftsList())
+			if (hasFunc(_game->getMod()->getCraft(cr)->getRequiresBuyBaseFunc())) reqC.push_back(cr);
+		if (!reqR.empty() || !reqM.empty() || !reqF.empty() || !reqI.empty() || !reqC.empty())
+		{
+			_lstRight->addRow(1, tr("STR_REQUIRED_BY").c_str());
+			_lstRight->setRowColor(row, _blue);
+			_rightTopics.push_back("-"); _rightFlags.push_back(TTV_NONE); ++row;
+		}
+		for (const auto& r : reqR)
+		{
+			std::string name = tr(r); name.insert(0, "  ");
+			_lstRight->addRow(1, name.c_str());
+			_lstRight->setRowColor(row, getResearchColor(r));
+			_rightTopics.push_back(r); _rightFlags.push_back(TTV_RESEARCH); ++row;
+		}
+		for (const auto& m : reqM)
+		{
+			std::string name = tr(m); name.insert(0, "  "); name.append(tr("STR_M_FLAG"));
+			_lstRight->addRow(1, name.c_str());
+			if (!isDiscoveredManufacture(m)) _lstRight->setRowColor(row, _pink);
+			_rightTopics.push_back(m); _rightFlags.push_back(TTV_MANUFACTURING); ++row;
+		}
+		for (const auto& f : reqF)
+		{
+			std::string name = tr(f); name.insert(0, "  "); name.append(tr("STR_F_FLAG"));
+			_lstRight->addRow(1, name.c_str());
+			if (!isDiscoveredFacility(f)) _lstRight->setRowColor(row, _pink);
+			_rightTopics.push_back(f); _rightFlags.push_back(TTV_FACILITIES); ++row;
+		}
+		for (const auto& it : reqI)
+		{
+			std::string name = tr(it); name.insert(0, "  "); name.append(tr("STR_I_FLAG"));
+			_lstRight->addRow(1, name.c_str());
+			if (!isProtectedAndDiscoveredItem(it)) _lstRight->setRowColor(row, _pink);
+			_rightTopics.push_back(it); _rightFlags.push_back(TTV_ITEMS); ++row;
+		}
+		for (const auto& cr : reqC)
+		{
+			std::string name = tr(cr); name.insert(0, "  "); name.append(tr("STR_C_FLAG"));
+			_lstRight->addRow(1, name.c_str());
+			if (!isDiscoveredCraft(cr)) _lstRight->setRowColor(row, _pink);
+			_rightTopics.push_back(cr); _rightFlags.push_back(TTV_CRAFTS); ++row;
 		}
 	}
 }
