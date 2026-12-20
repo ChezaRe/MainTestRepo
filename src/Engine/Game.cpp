@@ -721,7 +721,7 @@ void Game::initAudio()
 	}
 	else
 	{
-		Mix_AllocateChannels(16);
+		Mix_AllocateChannels(128);
 		// Set up reserved channels:
 		// 0 = not used?
 		// 1-2 = UI

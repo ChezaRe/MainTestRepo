@@ -80,7 +80,7 @@ void Sound::play(int channel, int angle, int distance) const
 		int chan = Mix_PlayChannel(channel, _sound.get(), 0);
 		if (chan == -1)
 		{
-			Log(LOG_WARNING) << Mix_GetError();
+			Log(LOG_DEBUG) << Mix_GetError();
 		}
 		else if (Options::StereoSound)
 		{
