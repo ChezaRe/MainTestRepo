@@ -35,7 +35,6 @@
 #include "../Mod/RuleSoldierBonus.h"
 #include "../Mod/RuleSoldierTransformation.h"
 #include "../Savegame/Base.h"
-#include "../Savegame/SavedBattleGame.h"
 #include "../Savegame/SavedGame.h"
 #include "../Savegame/Soldier.h"
 #include "../Ufopaedia/StatsForNerdsState.h"
@@ -373,7 +372,6 @@ void SoldierBonusState::fillBonusesList()
 			}
 			_bonuses.push_back(bonusRule->getName());
 			_bonusTransformations.push_back(linkedTransformation);
-			size_t rowIdx = _bonuses.size() - 1;
 			_lstBonuses->addRow(1, tr(bonusRule->getName()).c_str());
 		}
 	}
