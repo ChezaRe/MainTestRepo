@@ -318,9 +318,16 @@ void ProductionCompleteState::btnSummaryClick(Action *)
 {
 	_btnSummary->setVisible(false);
 	_txtMessage->setVisible(false);
-	// the summary list takes the room of the Keep Working button
-	_btnKeepWorking->setVisible(false);
-	_txtNext->setVisible(false);
+
+	if (_btnKeepWorking->getVisible() && !_base->getProductions().empty())
+	{
+		_lstSummary->setHeight(72);
+	}
+	else
+	{
+		_btnKeepWorking->setVisible(false);
+		_txtNext->setVisible(false);
+	}
 
 	_btnGotoBase->setVisible(true);
 	_txtItem->setVisible(true);
