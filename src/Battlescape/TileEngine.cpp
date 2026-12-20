@@ -203,16 +203,20 @@ bool calculateParabolaHelper(const Position& origin, const Position& target, dou
  * @param func Call back.
  */
 template<typename TileFunc>
-void iterateTiles(SavedBattleGame* save, MapSubset gs, TileFunc func)
+void iterateTilesZ(SavedBattleGame* save, MapSubset gs, int minZ, int maxZ, TileFunc func)
 {
 	const auto totalSizeX = save->getMapSizeX();
 	const auto totalSizeY = save->getMapSizeY();
 	const auto totalSizeZ = save->getMapSizeZ();
 
+	minZ = std::max(0, minZ);
+	maxZ = std::min(totalSizeZ - 1, maxZ);
+	if (minZ > maxZ) return;
+
 	gs = MapSubset::intersection(gs, MapSubset{ totalSizeX, totalSizeY });
 	if (gs)
 	{
-		for (int z = 0; z < totalSizeZ; ++z)
+		for (int z = minZ; z <= maxZ; ++z)
 		{
 			auto rowStart = save->getTile(Position{ gs.beg_x, gs.beg_y, z });
 			for (auto stepsY = gs.size_y(); stepsY != 0; --stepsY, rowStart += totalSizeX)
@@ -225,6 +229,12 @@ void iterateTiles(SavedBattleGame* save, MapSubset gs, TileFunc func)
 			}
 		}
 	}
+}
+
+template<typename TileFunc>
+void iterateTiles(SavedBattleGame* save, MapSubset gs, TileFunc func)
+{
+	iterateTilesZ(save, gs, 0, save->getMapSizeZ() - 1, func);
 }
 
 /**
@@ -1300,9 +1310,11 @@ void TileEngine::addLight(MapSubset gs, Position center, int power, LightLayers 
 	const auto topCenterVoxel = static_cast<Sint16>((getBlockUp(_blockVisibility[_save->getTileIndex(center)]) ? (center.z + 1) : _save->getMapSizeZ()) * accuracy.z - 1);
 	const auto maxFirePower = std::min(15, getMaxStaticLightDistance() - 1);
 
-	iterateTiles(
+	iterateTilesZ(
 		_save,
 		MapSubset::intersection(gs, mapArea(center, power - 1)),
+		center.z - (power - 1),
+		center.z + (power - 1),
 		[&](Tile* tile)
 		{
 			const auto target = tile->getPosition();

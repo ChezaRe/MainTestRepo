@@ -221,8 +221,6 @@ void Screen::flip()
 		_pushPalette = false;
 	}
 
-
-
 	if (SDL_Flip(_screen) == -1)
 	{
 		throw Exception(SDL_GetError());

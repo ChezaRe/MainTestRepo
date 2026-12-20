@@ -22,6 +22,17 @@
 #include <cmath>
 #include <sstream>
 #include <SDL_mixer.h>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#include <mmsystem.h>
+#pragma comment(lib, "winmm.lib")
+#endif
 #include "State.h"
 #include "Screen.h"
 #include "Sound.h"
@@ -141,6 +152,9 @@ Game::~Game()
  */
 void Game::run()
 {
+#ifdef _WIN32
+	timeBeginPeriod(1);
+#endif
 	enum ApplicationState { RUNNING = 0, SLOWED = 1, PAUSED = 2 } runningState = RUNNING;
 	static const ApplicationState kbFocusRun[4] = { RUNNING, RUNNING, SLOWED, PAUSED };
 	static const ApplicationState stateRun[4] = { SLOWED, PAUSED, PAUSED, PAUSED };
@@ -373,13 +387,19 @@ void Game::run()
 		switch (runningState)
 		{
 			case RUNNING:
-				SDL_Delay(1); //Save CPU from going 100%
+				if (_timeUntilNextFrame > 1.0f)
+				{
+					SDL_Delay(1); //Save CPU from going 100% without oversleeping next frame
+				}
 				break;
 			case SLOWED: case PAUSED:
 				SDL_Delay(100); break; //More slowing down.
 		}
 	}
 
+#ifdef _WIN32
+	timeEndPeriod(1);
+#endif
 	Options::save();
 }
 
