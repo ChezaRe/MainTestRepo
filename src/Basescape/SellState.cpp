@@ -937,7 +937,7 @@ void SellState::btnOkClick(Action *)
 		}
 		else
 		{
-			if (_debriefingState != 0 && transferRow.type == TRANSFER_ITEM)
+			if (_debriefingState != 0 && transferRow.type == TRANSFER_ITEM && transferRow.qtySrc > 0)
 			{
 				// disable autosell since we haven't sold any of the item.
 				_game->getSavedGame()->setAutosell((RuleItem*)transferRow.rule, false);
