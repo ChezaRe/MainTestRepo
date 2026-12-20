@@ -18,6 +18,8 @@
  */
 #include "SoldierDiary.h"
 #include <algorithm>
+#include <climits>
+#include <unordered_map>
 #include "../Mod/RuleCommendations.h"
 #include "../Mod/Mod.h"
 #include "BattleUnitStatistics.h"
@@ -25,6 +27,15 @@
 
 namespace OpenXcom
 {
+
+static inline const MissionStatistics* findMissionById(const std::vector<MissionStatistics*>* stats, int id)
+{
+	if (id >= 0 && static_cast<size_t>(id) < stats->size() && (*stats)[id] && (*stats)[id]->id == id)
+		return (*stats)[id];
+	for (const auto* ms : *stats)
+		if (ms->id == id) return ms;
+	return nullptr;
+}
 
 /**
  * Initializes a new blank diary.
@@ -287,13 +298,69 @@ bool SoldierDiary::manageCommendations(const Mod* mod, SavedGame* save, const So
 {
 	std::vector<MissionStatistics*>* missionStatistics = save->getMissionStatistics();
 
-	const int BATTLE_TYPES = 13;
-	const std::string battleTypeArray[BATTLE_TYPES] = { "BT_NONE", "BT_FIREARM", "BT_AMMO", "BT_MELEE", "BT_GRENADE",
+	static const int BATTLE_TYPES = 13;
+	static const std::string battleTypeArray[BATTLE_TYPES] = { "BT_NONE", "BT_FIREARM", "BT_AMMO", "BT_MELEE", "BT_GRENADE",
 		"BT_PROXIMITYGRENADE", "BT_MEDIKIT", "BT_SCANNER", "BT_MINDPROBE", "BT_PSIAMP", "BT_FLARE", "BT_CORPSE", "BT_END" };
-	const int DAMAGE_TYPES = 21;
-	const std::string damageTypeArray[DAMAGE_TYPES] = { "DT_NONE", "DT_AP", "DT_IN", "DT_HE", "DT_LASER", "DT_PLASMA",
+	static const int DAMAGE_TYPES = 21;
+	static const std::string damageTypeArray[DAMAGE_TYPES] = { "DT_NONE", "DT_AP", "DT_IN", "DT_HE", "DT_LASER", "DT_PLASMA",
 		"DT_STUN", "DT_MELEE", "DT_ACID", "DT_SMOKE",
 		"DT_10", "DT_11", "DT_12", "DT_13", "DT_14", "DT_15", "DT_16", "DT_17", "DT_18", "DT_19", "DT_END" };
+
+	int cKill = -1, cWin = -1, cScore = INT_MIN, cStun = -1, cBaseDef = -1, cTerror = -1;
+	int cNight = -1, cNightTerror = -1, cImportant = -1, cReact = -1, cValiant = -1, cTrap = -1, cAlienBase = -1;
+	bool hWpn = false, hReg = false, hRace = false, hRank = false;
+	std::map<std::string, int> cWpn, cReg, cRace, cRank;
+	std::unordered_map<std::string, RuleItem*> itemCache;
+	auto getCachedItem = [&](const std::string& id) -> RuleItem* {
+		if (id.empty()) return nullptr;
+		auto it = itemCache.find(id);
+		if (it != itemCache.end()) return it->second;
+		return itemCache[id] = mod->getItem(id, false);
+	};
+
+	struct KillView
+	{
+		const BattleUnitKills* kill;
+		std::string statusStr;
+		std::string factionStr;
+		std::string sideStr;
+		std::string bodyPartStr;
+		const std::string* battleTypeStr;
+		const std::string* damageTypeStr;
+	};
+	std::vector<KillView> killViews;
+	killViews.reserve(_killList.size());
+	for (const auto* singleKill : _killList)
+	{
+		const std::string* btStr = nullptr;
+		const std::string* dtStr = nullptr;
+		RuleItem* weapon = getCachedItem(singleKill->weapon);
+		if (weapon != nullptr)
+		{
+			int battleType = weapon->getBattleType();
+			if (battleType >= 0 && battleType < BATTLE_TYPES)
+				btStr = &battleTypeArray[battleType];
+
+			RuleItem* weaponAmmo = getCachedItem(singleKill->weaponAmmo);
+			int damageType = -1;
+			if (weaponAmmo != nullptr)
+				damageType = weaponAmmo->getDamageType()->ResistType;
+			else if (singleKill->weaponAmmo == "__GUNBUTT")
+				damageType = weapon->getMeleeType()->ResistType;
+
+			if (damageType >= 0 && damageType < DAMAGE_TYPES)
+				dtStr = &damageTypeArray[damageType];
+		}
+		killViews.push_back({
+			singleKill,
+			singleKill->getUnitStatusString(),
+			singleKill->getUnitFactionString(),
+			singleKill->getUnitSideString(),
+			singleKill->getUnitBodyPartString(),
+			btStr,
+			dtStr
+		});
+	}
 
 	const auto& commendationsList = mod->getCommendationsList();
 	bool ret = false;                                   // This value is returned if at least one commendation was given.
@@ -323,13 +390,32 @@ bool SoldierDiary::manageCommendations(const Mod* mod, SavedGame* save, const So
 		nextCommendationLevel.clear();
 		nextCommendationLevel["noNoun"] = 0;
 		modularCommendations.clear();
-		// Loop over all the soldier's commendations, see if we already have the commendation.
-		// If so, get the level and noun.
 		for (const auto* sc : _commendations)
 		{
 			if (commType == sc->getType())
 			{
 				nextCommendationLevel[sc->getNoun()] = sc->getDecorationLevelInt() + 1;
+			}
+		}
+
+		// Fast path: skip non-modular medals that already reached max decoration level
+		if (nextCommendationLevel.size() == 1)
+		{
+			size_t curLvl = nextCommendationLevel["noNoun"];
+			bool maxReached = true;
+			for (const auto& cp : *commRule->getCriteria())
+			{
+				if (cp.first == "totalKillsWithAWeapon" || cp.first == "totalMissionsInARegion" ||
+					cp.first == "totalKillsByRace" || cp.first == "totalKillsByRank" || curLvl < cp.second.size())
+				{
+					maxReached = false;
+					break;
+				}
+			}
+			if (maxReached)
+			{
+				++iter;
+				continue;
 			}
 		}
 		// Go through each possible criteria. Assume the medal is awarded, set to false if not.
@@ -352,16 +438,16 @@ bool SoldierDiary::manageCommendations(const Mod* mod, SavedGame* save, const So
 			(
 				nextCommendationLevel.count("noNoun") == 1 &&
 				(
-					(critName == "totalKills" && getKillTotal() < nextLevelThreshold) ||
+					(critName == "totalKills" && (cKill != -1 ? cKill : (cKill = getKillTotal())) < nextLevelThreshold) ||
 					(critName == "totalMissions" && getMissionTotalFiltered(missionStatistics, commRule) < nextLevelThreshold) ||
-					(critName == "totalWins" && getWinTotal(missionStatistics) < nextLevelThreshold) ||
-					(critName == "totalScore" && getScoreTotal(missionStatistics) < nextLevelThreshold) ||
-					(critName == "totalStuns" && getStunTotal() < nextLevelThreshold) ||
+					(critName == "totalWins" && (cWin != -1 ? cWin : (cWin = getWinTotal(missionStatistics))) < nextLevelThreshold) ||
+					(critName == "totalScore" && (cScore != INT_MIN ? cScore : (cScore = getScoreTotal(missionStatistics))) < nextLevelThreshold) ||
+					(critName == "totalStuns" && (cStun != -1 ? cStun : (cStun = getStunTotal())) < nextLevelThreshold) ||
 					(critName == "totalDaysWounded" && _daysWoundedTotal < nextLevelThreshold) ||
-					(critName == "totalBaseDefenseMissions" && getBaseDefenseMissionTotal(missionStatistics) < nextLevelThreshold) ||
-					(critName == "totalTerrorMissions" && getTerrorMissionTotal(missionStatistics) < nextLevelThreshold) ||
-					(critName == "totalNightMissions" && getNightMissionTotal(missionStatistics, mod) < nextLevelThreshold) ||
-					(critName == "totalNightTerrorMissions" && getNightTerrorMissionTotal(missionStatistics, mod) < nextLevelThreshold) ||
+					(critName == "totalBaseDefenseMissions" && (cBaseDef != -1 ? cBaseDef : (cBaseDef = getBaseDefenseMissionTotal(missionStatistics))) < nextLevelThreshold) ||
+					(critName == "totalTerrorMissions" && (cTerror != -1 ? cTerror : (cTerror = getTerrorMissionTotal(missionStatistics))) < nextLevelThreshold) ||
+					(critName == "totalNightMissions" && (cNight != -1 ? cNight : (cNight = getNightMissionTotal(missionStatistics, mod))) < nextLevelThreshold) ||
+					(critName == "totalNightTerrorMissions" && (cNightTerror != -1 ? cNightTerror : (cNightTerror = getNightTerrorMissionTotal(missionStatistics, mod))) < nextLevelThreshold) ||
 					(critName == "totalMonthlyService" && _monthsService < nextLevelThreshold) ||
 					(critName == "totalFellUnconcious" && _unconciousTotal < nextLevelThreshold) ||
 					(critName == "totalShotAt10Times" && _shotAtCounter10in1Mission < nextLevelThreshold) ||
@@ -369,16 +455,16 @@ bool SoldierDiary::manageCommendations(const Mod* mod, SavedGame* save, const So
 					(critName == "totalFriendlyFired" && (_totalShotByFriendlyCounter < nextLevelThreshold || _KIA || _MIA)) ||
 					(critName == "total_lone_survivor" && _loneSurvivorTotal < nextLevelThreshold) ||
 					(critName == "totalIronMan" && _ironManTotal < nextLevelThreshold) ||
-					(critName == "totalImportantMissions" && getImportantMissionTotal(missionStatistics) < nextLevelThreshold) ||
+					(critName == "totalImportantMissions" && (cImportant != -1 ? cImportant : (cImportant = getImportantMissionTotal(missionStatistics))) < nextLevelThreshold) ||
 					(critName == "totalLongDistanceHits" && _longDistanceHitCounterTotal < nextLevelThreshold) ||
 					(critName == "totalLowAccuracyHits" && _lowAccuracyHitCounterTotal < nextLevelThreshold) ||
-					(critName == "totalReactionFire" && getReactionFireKillTotal(mod) < nextLevelThreshold) ||
+					(critName == "totalReactionFire" && (cReact != -1 ? cReact : (cReact = getReactionFireKillTotal(mod))) < nextLevelThreshold) ||
 					(critName == "totalTimesWounded" && _timesWoundedTotal < nextLevelThreshold) ||
 					(critName == "totalDaysWounded" && _daysWoundedTotal < nextLevelThreshold) ||
-					(critName == "totalValientCrux" && getValiantCruxTotal(missionStatistics) < nextLevelThreshold) ||
+					(critName == "totalValientCrux" && (cValiant != -1 ? cValiant : (cValiant = getValiantCruxTotal(missionStatistics))) < nextLevelThreshold) ||
 					(critName == "isDead" && _KIA < nextLevelThreshold) ||
-					(critName == "totalTrapKills" && getTrapKillTotal(mod) < nextLevelThreshold) ||
-					(critName == "totalAlienBaseAssaults" && getAlienBaseAssaultTotal(missionStatistics) < nextLevelThreshold) ||
+					(critName == "totalTrapKills" && (cTrap != -1 ? cTrap : (cTrap = getTrapKillTotal(mod))) < nextLevelThreshold) ||
+					(critName == "totalAlienBaseAssaults" && (cAlienBase != -1 ? cAlienBase : (cAlienBase = getAlienBaseAssaultTotal(missionStatistics))) < nextLevelThreshold) ||
 					(critName == "totalAllAliensKilled" && _allAliensKilledTotal < nextLevelThreshold) ||
 					(critName == "totalAllAliensStunned" && _allAliensStunnedTotal < nextLevelThreshold) ||
 					(critName == "totalUfosShotDown" && _ufosShotDownTotal < nextLevelThreshold) ||
@@ -410,15 +496,12 @@ bool SoldierDiary::manageCommendations(const Mod* mod, SavedGame* save, const So
 			// And because they loop over a map<> (this allows for maximum moddability).
 			else if (critName == "totalKillsWithAWeapon" || critName == "totalMissionsInARegion" || critName == "totalKillsByRace" || critName == "totalKillsByRank")
 			{
-				std::map<std::string, int> tempTotal;
-				if (critName == "totalKillsWithAWeapon")
-					tempTotal = getWeaponTotal();
-				else if (critName == "totalMissionsInARegion")
-					tempTotal = getRegionTotal(missionStatistics);
-				else if (critName == "totalKillsByRace")
-					tempTotal = getAlienRaceTotal();
-				else if (critName == "totalKillsByRank")
-					tempTotal = getAlienRankTotal();
+				if (critName == "totalKillsWithAWeapon" && !hWpn) { cWpn = getWeaponTotal(); hWpn = true; }
+				else if (critName == "totalMissionsInARegion" && !hReg) { cReg = getRegionTotal(missionStatistics); hReg = true; }
+				else if (critName == "totalKillsByRace" && !hRace) { cRace = getAlienRaceTotal(); hRace = true; }
+				else if (critName == "totalKillsByRank" && !hRank) { cRank = getAlienRankTotal(); hRank = true; }
+				const auto& tempTotal = (critName == "totalKillsWithAWeapon") ? cWpn :
+					(critName == "totalMissionsInARegion") ? cReg : (critName == "totalKillsByRace") ? cRace : cRank;
 				// Loop over the temporary map.
 				// Match nouns and decoration levels.
 				for (const auto& pair : tempTotal)
@@ -452,7 +535,9 @@ bool SoldierDiary::manageCommendations(const Mod* mod, SavedGame* save, const So
 				if (!commRule->getKillCriteria())
 					break;
 				const auto* _killCriteriaList = commRule->getKillCriteria();
-
+				const int targetKillGroups = critDef.at(nextCommendationLevel["noNoun"]);
+				if (targetKillGroups <= 0)
+					continue;
 				int totalKillGroups = 0; // holds the total number of kill groups which satisfy one of the OR criteria blocks
 				bool enoughForNextCommendation = false;
 
@@ -478,8 +563,9 @@ bool SoldierDiary::manageCommendations(const Mod* mod, SavedGame* save, const So
 					int lastTimeSpan = -1;
 					bool skipThisTimeSpan = false;
 					// Loop over the KILLS, seeking to fulfill all criteria from entire AND block within the specified time span (career/mission/turn)
-					for (const auto* singleKill : _killList)
+					for (const auto& kv : killViews)
 					{
+						const auto* singleKill = kv.kill;
 						int thisTimeSpan = -1;
 						if (critName == "killsWithCriteriaMission")
 						{
@@ -522,47 +608,14 @@ bool SoldierDiary::manageCommendations(const Mod* mod, SavedGame* save, const So
 									singleKill->race == detail ||
 									singleKill->weapon == detail ||
 									singleKill->weaponAmmo == detail ||
-									singleKill->getUnitStatusString() == detail ||
-									singleKill->getUnitFactionString() == detail ||
-									singleKill->getUnitSideString() == detail ||
-									singleKill->getUnitBodyPartString() == detail)
+									kv.statusStr == detail ||
+									kv.factionStr == detail ||
+									kv.sideStr == detail ||
+									kv.bodyPartStr == detail ||
+									(kv.battleTypeStr && *kv.battleTypeStr == detail) ||
+									(kv.damageTypeStr && *kv.damageTypeStr == detail))
 								{
-									// Found match
 									continue;
-								}
-
-								// check the weapon's battle type and damage type
-								RuleItem *weapon = mod->getItem(singleKill->weapon);
-								if (weapon != 0)
-								{
-									int battleType = weapon->getBattleType();
-
-									if (battleType >=0 && battleType < BATTLE_TYPES && battleTypeArray[battleType] == detail)
-									{
-										// the detail matched the weapon's battle type
-										continue;
-									}
-
-
-									RuleItem *weaponAmmo = mod->getItem(singleKill->weaponAmmo);
-									int damageType = -1;
-
-									if (weaponAmmo != 0)
-									{
-										damageType = weaponAmmo->getDamageType()->ResistType;
-									}
-									else if (singleKill->weaponAmmo == "__GUNBUTT")
-									{
-										// If weaponAmmo == "__GUNBUTT", that means the gun's secondary melee attack was used.
-										damageType = weapon->getMeleeType()->ResistType;
-									}
-									// If we were unable to determine the damage type, leave it as -1.
-
-									if (damageType >= 0 && damageType < DAMAGE_TYPES && damageTypeArray[damageType] == detail)
-									{
-										// the detail matched the damage type
-										continue;
-									}
 								}
 
 								// That's all we can check. We didn't find a match
@@ -746,16 +799,9 @@ std::map<std::string, int> SoldierDiary::getRegionTotal(std::vector<MissionStati
 {
 	std::map<std::string, int> regionTotal;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int missionId : _missionIdList)
-		{
-			if (missionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				regionTotal[ms->region]++;
-			}
-		}
-	}
+			} }
 
 	return regionTotal;
 }
@@ -768,16 +814,9 @@ std::map<std::string, int> SoldierDiary::getCountryTotal(std::vector<MissionStat
 {
 	std::map<std::string, int> countryTotal;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int missionId : _missionIdList)
-		{
-			if (missionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				countryTotal[ms->country]++;
-			}
-		}
-	}
+			} }
 
 	return countryTotal;
 }
@@ -790,16 +829,9 @@ std::map<std::string, int> SoldierDiary::getTypeTotal(std::vector<MissionStatist
 {
 	std::map<std::string, int> typeTotal;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int missionId : _missionIdList)
-		{
-			if (missionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				typeTotal[ms->type]++;
-			}
-		}
-	}
+			} }
 
 	return typeTotal;
 }
@@ -812,16 +844,9 @@ std::map<std::string, int> SoldierDiary::getUFOTotal(std::vector<MissionStatisti
 {
 	std::map<std::string, int> ufoTotal;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int missionId : _missionIdList)
-		{
-			if (missionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				ufoTotal[ms->ufo]++;
-			}
-		}
-	}
+			} }
 
 	return ufoTotal;
 }
@@ -857,43 +882,30 @@ int SoldierDiary::getMissionTotal() const
  */
 int SoldierDiary::getMissionTotalFiltered(std::vector<MissionStatistics*>* missionStatistics, const RuleCommendations* rule) const
 {
-	if (!rule->getMissionTypeNames().empty())
+	const auto& typeNames = rule->getMissionTypeNames();
+	if (!typeNames.empty())
 	{
 		int total = 0;
-		for (const auto* ms : *missionStatistics)
+		for (int missionId : _missionIdList)
 		{
-			if (ms->success)
-			{
-				if (std::find(_missionIdList.begin(), _missionIdList.end(), ms->id) != _missionIdList.end())
-				{
-					if (std::find(rule->getMissionTypeNames().begin(), rule->getMissionTypeNames().end(), ms->type) != rule->getMissionTypeNames().end())
-					{
-						++total;
-					}
-				}
-			}
+			const auto* ms = findMissionById(missionStatistics, missionId);
+			if (ms && ms->success && std::find(typeNames.begin(), typeNames.end(), ms->type) != typeNames.end())
+				++total;
 		}
 		return total;
 	}
-	else if (!rule->getMissionMarkerNames().empty())
+	const auto& markerNames = rule->getMissionMarkerNames();
+	if (!markerNames.empty())
 	{
 		int total = 0;
-		for (const auto* ms : *missionStatistics)
+		for (int missionId : _missionIdList)
 		{
-			if (ms->success)
-			{
-				if (std::find(_missionIdList.begin(), _missionIdList.end(), ms->id) != _missionIdList.end())
-				{
-					if (std::find(rule->getMissionMarkerNames().begin(), rule->getMissionMarkerNames().end(), ms->markerName) != rule->getMissionMarkerNames().end())
-					{
-						++total;
-					}
-				}
-			}
+			const auto* ms = findMissionById(missionStatistics, missionId);
+			if (ms && ms->success && std::find(markerNames.begin(), markerNames.end(), ms->markerName) != markerNames.end())
+				++total;
 		}
 		return total;
 	}
-
 	return (int)_missionIdList.size();
 }
 
@@ -905,18 +917,11 @@ int SoldierDiary::getWinTotal(std::vector<MissionStatistics*> *missionStatistics
 {
 	int winTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int missionId : _missionIdList)
-		{
-			if (missionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				if (ms->success)
 				{
 					winTotal++;
-				}
-			}
-		}
+				} }
 	}
 
 	return winTotal;
@@ -1115,18 +1120,11 @@ int SoldierDiary::getTerrorMissionTotal(std::vector<MissionStatistics*> *mission
 	/// Not a UFO, not the base, not the alien base or colony
 	int terrorMissionTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int misionId : _missionIdList)
-		{
-			if (misionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				if (ms->success && !ms->isBaseDefense() && !ms->isUfoMission() && !ms->isAlienBase())
 				{
 					terrorMissionTotal++;
-				}
-			}
-		}
+				} }
 	}
 
 	return terrorMissionTotal;
@@ -1140,18 +1138,11 @@ int SoldierDiary::getNightMissionTotal(std::vector<MissionStatistics*> *missionS
 {
 	int nightMissionTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int misionId : _missionIdList)
-		{
-			if (misionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				if (ms->success && ms->isDarkness(mod) && !ms->isBaseDefense() && !ms->isAlienBase())
 				{
 					nightMissionTotal++;
-				}
-			}
-		}
+				} }
 	}
 
 	return nightMissionTotal;
@@ -1165,18 +1156,11 @@ int SoldierDiary::getNightTerrorMissionTotal(std::vector<MissionStatistics*> *mi
 {
 	int nightTerrorMissionTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int misionId : _missionIdList)
-		{
-			if (misionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				if (ms->success && ms->isDarkness(mod) && !ms->isBaseDefense() && !ms->isUfoMission() && !ms->isAlienBase())
 				{
 					nightTerrorMissionTotal++;
-				}
-			}
-		}
+				} }
 	}
 
 	return nightTerrorMissionTotal;
@@ -1190,18 +1174,11 @@ int SoldierDiary::getBaseDefenseMissionTotal(std::vector<MissionStatistics*> *mi
 {
 	int baseDefenseMissionTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int misionId : _missionIdList)
-		{
-			if (misionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				if (ms->success && ms->isBaseDefense())
 				{
 					baseDefenseMissionTotal++;
-				}
-			}
-		}
+				} }
 	}
 
 	return baseDefenseMissionTotal;
@@ -1215,18 +1192,11 @@ int SoldierDiary::getAlienBaseAssaultTotal(std::vector<MissionStatistics*> *miss
 {
 	int alienBaseAssaultTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int misionId : _missionIdList)
-		{
-			if (misionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				if (ms->success && ms->isAlienBase())
 				{
 					alienBaseAssaultTotal++;
-				}
-			}
-		}
+				} }
 	}
 
 	return alienBaseAssaultTotal;
@@ -1240,18 +1210,11 @@ int SoldierDiary::getImportantMissionTotal(std::vector<MissionStatistics*> *miss
 {
 	int importantMissionTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int misionId : _missionIdList)
-		{
-			if (misionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				if (ms->success && ms->type != "STR_UFO_CRASH_RECOVERY")
 				{
 					importantMissionTotal++;
-				}
-			}
-		}
+				} }
 	}
 
 	return importantMissionTotal;
@@ -1265,16 +1228,9 @@ int SoldierDiary::getScoreTotal(std::vector<MissionStatistics*> *missionStatisti
 {
 	int scoreTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int misionId : _missionIdList)
-		{
-			if (misionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				scoreTotal += ms->score;
-			}
-		}
-	}
+			} }
 
 	return scoreTotal;
 }
@@ -1287,16 +1243,7 @@ int SoldierDiary::getValiantCruxTotal(std::vector<MissionStatistics*> *missionSt
 {
 	int valiantCruxTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int misionId : _missionIdList)
-		{
-			if (misionId == ms->id && ms->valiantCrux)
-			{
-				valiantCruxTotal++;
-			}
-		}
-	}
+	for (int missionId : _missionIdList) { const auto* ms = findMissionById(missionStatistics, missionId); if (ms && ms->valiantCrux) valiantCruxTotal++; }
 
 	return valiantCruxTotal;
 }
@@ -1309,16 +1256,9 @@ int SoldierDiary::getLootValueTotal(std::vector<MissionStatistics*> *missionStat
 {
 	int lootValueTotal = 0;
 
-	for (const auto* ms : *missionStatistics)
-	{
-		for (int misionId : _missionIdList)
-		{
-			if (misionId == ms->id)
-			{
+	for (int missionId : _missionIdList) { if (const auto* ms = findMissionById(missionStatistics, missionId)) {
 				lootValueTotal += ms->lootValue;
-			}
-		}
-	}
+			} }
 
 	return lootValueTotal;
 }
