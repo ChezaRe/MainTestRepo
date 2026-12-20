@@ -2044,7 +2044,7 @@ for (auto* i : temp->getRequirements())
 		}
 		if (!rule->getForbiddenPreviousTransformations().empty())
 		{
-			_lstLeft->addRow(1, tr("STR_DISABLES").c_str());
+			_lstLeft->addRow(1, tr("STR_DISABLED_BY").c_str());
 			_lstLeft->setRowColor(row, _blue);
 			_leftTopics.push_back("-"); _leftFlags.push_back(TTV_NONE); ++row;
 			for (const auto& forbT : rule->getForbiddenPreviousTransformations())
