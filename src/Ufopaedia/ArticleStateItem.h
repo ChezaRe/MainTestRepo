@@ -42,6 +42,7 @@ namespace OpenXcom
 	protected:
 		Surface *_image;
 		NumberText *_txtWeaponClipSize;
+		NumberText *_txtTwoHanded;
 		Text *_txtTitle;
 		Text *_txtWeight;
 		Text *_txtInfo;

@@ -25,6 +25,7 @@
 #include "../Mod/ArticleDefinition.h"
 #include "../Mod/RuleItem.h"
 #include "../Engine/Game.h"
+#include "../Engine/Palette.h"
 #include "../Engine/Surface.h"
 #include "../Engine/LocalizedText.h"
 #include "../Engine/Unicode.h"
@@ -191,6 +192,25 @@ namespace OpenXcom
 		_txtWeaponClipSize->setColor(_textColor);
 		_txtWeaponClipSize->setValue(item->getClipSize());
 		_txtWeaponClipSize->setVisible(Options::oxcePediaShowClipSize && item->getClipSize() > 0);
+
+		_txtTwoHanded = new NumberText(7, 7, 157 + 32 - 7, 5 + 48 - 9);
+		add(_txtTwoHanded, "image", "articleItem", _bg);
+		_txtTwoHanded->setBordered(true);
+		_txtTwoHanded->setValue(2);
+		if (item->isBlockingBothHands())
+		{
+			_txtTwoHanded->setColor(Palette::blockOffset(2) + 1);
+			_txtTwoHanded->setVisible(true);
+		}
+		else if (item->isTwoHanded())
+		{
+			_txtTwoHanded->setColor(Palette::blockOffset(4) + 1);
+			_txtTwoHanded->setVisible(true);
+		}
+		else
+		{
+			_txtTwoHanded->setVisible(false);
+		}
 
 		auto ammoSlot = defs->getAmmoSlotForPage(_state->current_page);
 		auto ammoSlotPrevUsage = defs->getAmmoSlotPrevUsageForPage(_state->current_page);
