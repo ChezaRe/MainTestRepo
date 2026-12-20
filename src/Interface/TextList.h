@@ -61,10 +61,14 @@ private:
 	int _noScrollLeftEdge, _noScrollRightEdge;
 	ComboBox *_comboBox;
 
+	int _lastMouseRelY;
+	bool _mouseInside;
 	/// Updates the arrow buttons.
 	void updateArrows();
 	/// Updates the visible rows.
 	void updateVisible();
+	/// Updates row selection highlight for current cursor position.
+	void updateSelection();
 public:
 	/// Creates a text list with the specified size and position.
 	TextList(int width, int height, int x = 0, int y = 0);

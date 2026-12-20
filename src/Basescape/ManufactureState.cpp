@@ -393,12 +393,17 @@ void ManufactureState::moveProductionUp(Action *action, unsigned int row, bool m
 	}
 	else
 	{
+		int swapLines = _lstManufacture->getNumTextLines(row - 1);
 		std::swap(productions[row], productions[row - 1]);
-		if (row != _lstManufacture->getScroll())
+		fillProductionList(_lstManufacture->getScroll());
+		int targetY = _lstManufacture->getRowY(row - 1) + 4;
+		if (targetY < _lstManufacture->getY())
 		{
-			SDL_WarpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + action->getYMouse() - static_cast<Uint16>(8 * action->getYScale()));
+			_lstManufacture->scrollUp(false, false, swapLines);
+			targetY = _lstManufacture->getRowY(row - 1) + 4;
 		}
-		else _lstManufacture->scrollUp(false);
+		_game->warpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + static_cast<Uint16>(targetY * action->getYScale()));
+		return;
 	}
 	fillProductionList(_lstManufacture->getScroll());
 }
@@ -425,12 +430,17 @@ void ManufactureState::moveProductionDown(Action *action, unsigned int row, bool
 	}
 	else
 	{
+		int swapLines = _lstManufacture->getNumTextLines(row + 1);
 		std::swap(productions[row], productions[row + 1]);
-		if (row != _lstManufacture->getVisibleRows() - 1 + _lstManufacture->getScroll())
+		fillProductionList(_lstManufacture->getScroll());
+		int targetY = _lstManufacture->getRowY(row + 1) + 4;
+		if (targetY + 4 > _lstManufacture->getY() + _lstManufacture->getHeight())
 		{
-			SDL_WarpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + action->getYMouse() + static_cast<Uint16>(8 * action->getYScale()));
+			_lstManufacture->scrollDown(false, false, swapLines);
+			targetY = _lstManufacture->getRowY(row + 1) + 4;
 		}
-		else _lstManufacture->scrollDown(false);
+		_game->warpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + static_cast<Uint16>(targetY * action->getYScale()));
+		return;
 	}
 	fillProductionList(_lstManufacture->getScroll());
 }

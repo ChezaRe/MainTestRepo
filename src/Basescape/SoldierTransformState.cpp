@@ -134,6 +134,36 @@ SoldierTransformState::~SoldierTransformState()
 }
 
 /**
+ * Refreshes available transformations when returning from SoldierTransformationState.
+ */
+void SoldierTransformState::init()
+{
+	State::init();
+	if (_soldier >= _base->getSoldiers()->size())
+	{
+		_game->popState();
+		return;
+	}
+	Soldier *s = _base->getSoldiers()->at(_soldier);
+	_transformations.clear();
+	std::vector<RuleSoldierTransformation*> availableTransformations;
+	_game->getSavedGame()->getAvailableTransformations(availableTransformations, _game->getMod(), _base);
+	for (auto* trRule : availableTransformations)
+	{
+		if (s->isEligibleForTransformation(trRule))
+		{
+			_transformations.push_back(TransformationItem(trRule->getName(), tr(trRule->getName())));
+		}
+	}
+	if (_transformations.empty())
+	{
+		_game->popState();
+		return;
+	}
+	sortList();
+}
+
+/**
  * Updates the sorting arrows based on the current setting.
  */
 void SoldierTransformState::updateArrows()
@@ -256,7 +286,6 @@ void SoldierTransformState::lstTransformationClick(Action *)
 	{
 		Soldier* soldier = _base->getSoldiers()->at(_soldier);
 
-		_game->popState();
 		_game->pushState(new SoldierTransformationState(transformationRule, _base, soldier, nullptr));
 	}
 }

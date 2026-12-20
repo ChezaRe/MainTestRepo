@@ -383,18 +383,17 @@ void ResearchState::moveTopicUp(Action* action, unsigned int row, bool max)
 	}
 	else
 	{
+		int swapLines = _lstResearch->getNumTextLines(row - 1);
 		std::swap(topics[row], topics[row - 1]);
-		if (row != _lstResearch->getScroll())
+		fillProjectList(_lstResearch->getScroll());
+		int targetY = _lstResearch->getRowY(row - 1) + 4;
+		if (targetY < _lstResearch->getY())
 		{
-			SDL_WarpMouse(
-				action->getLeftBlackBand() + action->getXMouse(),
-				action->getTopBlackBand() + action->getYMouse()
-					- static_cast<Uint16>(8 * action->getYScale()));
+			_lstResearch->scrollUp(false, false, swapLines);
+			targetY = _lstResearch->getRowY(row - 1) + 4;
 		}
-		else
-		{
-			_lstResearch->scrollUp(false);
-		}
+		_game->warpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + static_cast<Uint16>(targetY * action->getYScale()));
+		return;
 	}
 	fillProjectList(_lstResearch->getScroll());
 }
@@ -437,18 +436,17 @@ void ResearchState::moveTopicDown(Action* action, unsigned int row, bool max)
 	}
 	else
 	{
+		int swapLines = _lstResearch->getNumTextLines(row + 1);
 		std::swap(topics[row], topics[row + 1]);
-		if (row != _lstResearch->getVisibleRows() - 1 + _lstResearch->getScroll())
+		fillProjectList(_lstResearch->getScroll());
+		int targetY = _lstResearch->getRowY(row + 1) + 4;
+		if (targetY + 4 > _lstResearch->getY() + _lstResearch->getHeight())
 		{
-			SDL_WarpMouse(
-				action->getLeftBlackBand() + action->getXMouse(),
-				action->getTopBlackBand() + action->getYMouse()
-					+ static_cast<Uint16>(8 * action->getYScale()));
+			_lstResearch->scrollDown(false, false, swapLines);
+			targetY = _lstResearch->getRowY(row + 1) + 4;
 		}
-		else
-		{
-			_lstResearch->scrollDown(false);
-		}
+		_game->warpMouse(action->getLeftBlackBand() + action->getXMouse(), action->getTopBlackBand() + static_cast<Uint16>(targetY * action->getYScale()));
+		return;
 	}
 	fillProjectList(_lstResearch->getScroll());
 }

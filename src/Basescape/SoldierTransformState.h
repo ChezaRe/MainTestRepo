@@ -72,6 +72,8 @@ public:
 	SoldierTransformState(Base* base, size_t soldier);
 	/// Cleans up the Soldier Transformation state.
 	~SoldierTransformState();
+	/// Refreshes the transformations list when returning from child screen.
+	void init() override;
 	/// Sorts the transformations list.
 	void sortList();
 	/// Updates the transformations list.

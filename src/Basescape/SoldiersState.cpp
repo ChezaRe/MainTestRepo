@@ -608,6 +608,14 @@ void SoldiersState::moveSoldierDown(Action *action, unsigned int row, bool max)
  */
 void SoldiersState::btnOkClick(Action *)
 {
+	if (_mainOffset > 0 && _cbxScreenActions->getSelected() > _mainOffset &&
+		_availableOptions.at(_cbxScreenActions->getSelected()) != "STR_AI_LISTBUTTON")
+	{
+		_cbxScreenActions->setSelected(_mainOffset);
+		initList(0);
+		_game->pushState(new SoldierTransformationListState(_base, _cbxScreenActions));
+		return;
+	}
 	_game->popState();
 }
 

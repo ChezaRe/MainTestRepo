@@ -33,10 +33,13 @@
 #include "../Mod/ArticleDefinition.h"
 #include "../Mod/Mod.h"
 #include "../Mod/RuleSoldierBonus.h"
+#include "../Mod/RuleSoldierTransformation.h"
 #include "../Savegame/Base.h"
+#include "../Savegame/SavedBattleGame.h"
 #include "../Savegame/SavedGame.h"
 #include "../Savegame/Soldier.h"
 #include "../Ufopaedia/StatsForNerdsState.h"
+#include "TechTreeViewerState.h"
 
 namespace OpenXcom
 {
@@ -102,7 +105,8 @@ SoldierBonusState::SoldierBonusState(Base *base, size_t soldier) : _base(base), 
 
 	fillBonusesList();
 
-	_lstBonuses->onMouseClick((ActionHandler)& SoldierBonusState::lstBonusesClick);
+	_lstBonuses->onMouseClick((ActionHandler)&SoldierBonusState::lstBonusesClick, SDL_BUTTON_LEFT);
+	_lstBonuses->onMouseClick((ActionHandler)&SoldierBonusState::lstBonusesClick, SDL_BUTTON_RIGHT);
 
 	_lstSummary->setColumns(2, 122, 20);
 	_lstSummary->setAlign(ALIGN_RIGHT, 1);
@@ -303,7 +307,9 @@ void SoldierBonusState::fillBonusesList()
 	Unicode::upperCase(searchString);
 
 	Soldier *s = _base ? _base->getSoldiers()->at(_soldier) : _game->getSavedGame()->getDeadSoldiers()->at(_soldier);
+	const auto& prevTransformations = s->getPreviousTransformations();
 	_bonuses.clear();
+	_bonusTransformations.clear();
 	_lstBonuses->clearList();
 	for (auto bonusRule : *s->getBonuses(nullptr))
 	{
@@ -354,16 +360,42 @@ void SoldierBonusState::fillBonusesList()
 		}
 		if (match)
 		{
+			std::string linkedTransformation;
+			for (const auto& prevTr : prevTransformations)
+			{
+				const auto* trRule = _game->getMod()->getSoldierTransformation(prevTr.first, false);
+				if (trRule && (trRule->getName() == bonusRule->getName() ||
+					(trRule->getSoldierBonus() && trRule->getSoldierBonus() == bonusRule)))
+				{
+					linkedTransformation = trRule->getName();
+					break;
+				}
+			}
 			_bonuses.push_back(bonusRule->getName());
+			_bonusTransformations.push_back(linkedTransformation);
+			size_t rowIdx = _bonuses.size() - 1;
 			_lstBonuses->addRow(1, tr(bonusRule->getName()).c_str());
 		}
 	}
 }
 
-void SoldierBonusState::lstBonusesClick(Action *)
+void SoldierBonusState::lstBonusesClick(Action *action)
 {
-	if (_lstBonuses->getSelectedRow() >= _bonuses.size()) return;
-	std::string articleId = _bonuses[_lstBonuses->getSelectedRow()];
+	size_t sel = _lstBonuses->getSelectedRow();
+	if (sel >= _bonuses.size()) return;
+
+	if (_game->isRightClick(action, true))
+	{
+		if (sel < _bonusTransformations.size() && !_bonusTransformations[sel].empty())
+		{
+			TechTreeViewerState *ttv = new TechTreeViewerState();
+			ttv->setSelectedTopic(_bonusTransformations[sel], TTV_TRANSFORMATIONS);
+			_game->pushState(ttv);
+		}
+		return;
+	}
+
+	std::string articleId = _bonuses[sel];
 	_game->pushState(new StatsForNerdsState(UFOPAEDIA_TYPE_UNKNOWN, articleId, false, false, false));
 }
 

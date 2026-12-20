@@ -539,6 +539,24 @@ void Game::setMouseActive(bool active)
 	_cursor->setVisible(active);
 }
 
+void Game::warpMouse(Uint16 x, Uint16 y)
+{
+	SDL_WarpMouse(x, y);
+	SDL_Event ev;
+	ev.type = SDL_MOUSEMOTION;
+	ev.motion.x = x;
+	ev.motion.y = y;
+	ev.motion.xrel = 0;
+	ev.motion.yrel = 0;
+	Action action = Action(&ev, _screen->getXScale(), _screen->getYScale(), _screen->getCursorTopBlackBand(), _screen->getCursorLeftBlackBand());
+	_screen->handle(&action);
+	_cursor->handle(&action);
+	if (!_states.empty())
+	{
+		_states.back()->handle(&action);
+	}
+}
+
 /**
  * Returns whether current state is *state
  * @param state The state to test against the stack state

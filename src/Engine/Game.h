@@ -97,6 +97,8 @@ public:
 	void loadMods();
 	/// Sets whether the mouse cursor is activated.
 	void setMouseActive(bool active);
+	/// Warps the OS and in-game cursor immediately.
+	void warpMouse(Uint16 x, Uint16 y);
 	/// Returns whether current state is the param state
 	bool isState(State *state) const;
 	/// Returns whether a UfopaediaStartState is in the background.

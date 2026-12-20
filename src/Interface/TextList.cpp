@@ -44,7 +44,8 @@ TextList::TextList(int width, int height, int x, int y) : InteractiveSurface(wid
 	_dot(false), _dotFirstColumn(false), _selectable(false), _condensed(false), _contrast(false), _wrap(false), _flooding(false), _ignoreSeparators(false),
 	_bg(0), _selector(0), _margin(0), _scrolling(true), _arrowPos(-1), _scrollPos(4), _arrowType(ARROW_VERTICAL),
 	_leftClick(0), _leftPress(0), _leftRelease(0), _rightClick(0), _rightPress(0), _rightRelease(0),
-	_arrowsLeftEdge(0), _arrowsRightEdge(0), _noScrollLeftEdge(0), _noScrollRightEdge(0), _comboBox(0)
+	_arrowsLeftEdge(0), _arrowsRightEdge(0), _noScrollLeftEdge(0), _noScrollRightEdge(0), _comboBox(0),
+	_lastMouseRelY(-1), _mouseInside(false)
 {
 	_up = new ArrowButton(ARROW_BIG_UP, 13, 14, getX() + getWidth() + _scrollPos, getY());
 	_up->setVisible(false);
@@ -1266,53 +1267,81 @@ void TextList::mouseClick(Action *action, State *state)
  * @param action Pointer to an action.
  * @param state State that the action handlers belong to.
  */
-void TextList::mouseOver(Action *action, State *state)
+void TextList::updateSelection()
 {
-	if (_selectable)
+	if (!_selectable || !_mouseInside)
 	{
-		int rowHeight = _font->getHeight() + _font->getSpacing(); //theoretical line height
-		_selRow = std::max(0, (int)(_scroll + (int)floor(action->getRelativeYMouse() / (rowHeight * action->getYScale()))));
-		if (_selRow < _rows.size())
+		return;
+	}
+	int rowHeight = _font->getHeight() + _font->getSpacing();
+	int relY = _lastMouseRelY;
+	_selRow = _rows.size();
+	if (!_rows.empty() && relY >= 0 && relY < getHeight())
+	{
+		int curY = 0;
+		for (int r = (int)_scroll; r > 0 && _rows[r] == _rows[r - 1]; --r)
+			curY -= rowHeight;
+		for (size_t i = _rows[_scroll]; i < _texts.size() && curY < getHeight(); ++i)
 		{
-			Text *selText = _texts[_rows[_selRow]].front();
-			int y = getY() + selText->getY();
-			int actualHeight = selText->getHeight() + _font->getSpacing(); //current line height
-			if (y < getY() || y + actualHeight > getY() + getHeight())
+			int h = (!_texts[i].empty() ? _texts[i].front()->getHeight() : _font->getHeight()) + _font->getSpacing();
+			if (relY >= curY && relY < curY + h)
 			{
-				actualHeight /= 2;
+				int off = std::max(0, (relY - curY) / rowHeight);
+				for (size_t r = _scroll; r < _rows.size(); ++r)
+					if (_rows[r] == i) { _selRow = std::min(r + (size_t)off, _rows.size() - 1); break; }
+				break;
 			}
-			if (y < getY())
-			{
-				y = getY();
-			}
-			if (_selector->getHeight() != actualHeight)
-			{
-				// resizing doesn't work, but recreating does, so let's do that!
-				delete _selector;
-				_selector = new Surface(getWidth(), actualHeight, getX(), y);
-				_selector->setPalette(getPalette());
-			}
-			_selector->setY(y);
-			_selector->copy(_bg);
-			if (_contrast)
-			{
-				_selector->offsetBlock(-5);
-			}
-			else if (_comboBox)
-			{
-				_selector->offset(+1, Palette::backPos);
-			}
-			else
-			{
-				_selector->offsetBlock(-10);
-			}
-			_selector->setVisible(true);
+			curY += h;
+		}
+	}
+	if (_selRow < _rows.size())
+	{
+		Text *selText = _texts[_rows[_selRow]].front();
+		int y = getY() + selText->getY();
+		int actualHeight = selText->getHeight() + _font->getSpacing();
+		if (y < getY())
+		{
+			actualHeight -= (getY() - y);
+			y = getY();
+		}
+		if (y + actualHeight > getY() + getHeight())
+		{
+			actualHeight = (getY() + getHeight()) - y;
+		}
+		actualHeight = std::max(1, actualHeight);
+		if (_selector->getHeight() != actualHeight)
+		{
+			delete _selector;
+			_selector = new Surface(getWidth(), actualHeight, getX(), y);
+			_selector->setPalette(getPalette());
+		}
+		_selector->setY(y);
+		_selector->copy(_bg);
+		if (_contrast)
+		{
+			_selector->offsetBlock(-5);
+		}
+		else if (_comboBox)
+		{
+			_selector->offset(+1, Palette::backPos);
 		}
 		else
 		{
-			_selector->setVisible(false);
+			_selector->offsetBlock(-10);
 		}
+		_selector->setVisible(true);
 	}
+	else
+	{
+		_selector->setVisible(false);
+	}
+}
+
+void TextList::mouseOver(Action *action, State *state)
+{
+	_mouseInside = true;
+	_lastMouseRelY = (int)floor(action->getRelativeYMouse() / action->getYScale());
+	updateSelection();
 
 	InteractiveSurface::mouseOver(action, state);
 }
@@ -1324,6 +1353,7 @@ void TextList::mouseOver(Action *action, State *state)
  */
 void TextList::mouseOut(Action *action, State *state)
 {
+	_mouseInside = false;
 	if (_selectable)
 	{
 		_selector->setVisible(false);
@@ -1354,6 +1384,7 @@ void TextList::scrollTo(size_t scroll)
 	_scroll = Clamp(scroll, (size_t)(0), _rows.size() - _visibleRows);
 	draw(); // can't just set _redraw here because reasons
 	updateArrows();
+	updateSelection();
 }
 
 /**

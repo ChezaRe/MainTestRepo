@@ -41,6 +41,7 @@ private:
 	Base *_base;
 	size_t _soldier;
 	std::vector<std::string> _bonuses;
+	std::vector<std::string> _bonusTransformations;
 
 	TextButton *_btnCancel;
 	ToggleTextButton *_btnSummary;
