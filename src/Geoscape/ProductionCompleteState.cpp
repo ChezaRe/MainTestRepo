@@ -33,6 +33,10 @@
 #include "../Engine/Options.h"
 #include "../Basescape/BasescapeState.h"
 #include "../Basescape/ManufactureState.h"
+#include "../Basescape/ManufactureDependenciesTreeState.h"
+#include "../Basescape/TechTreeViewerState.h"
+#include "../Ufopaedia/Ufopaedia.h"
+#include "../Mod/RuleItem.h"
 #include "../Savegame/Base.h"
 #include "../Savegame/ItemContainer.h"
 #include "../Savegame/SavedGame.h"
@@ -129,6 +133,7 @@ ProductionCompleteState::ProductionCompleteState(Base *base, const std::string &
 	_lstSummary->setMargin(8);
 	_lstSummary->setVisible(false);
 	_lstSummary->onMouseClick((ActionHandler)&ProductionCompleteState::lstSummaryClick, SDL_BUTTON_RIGHT);
+	_lstSummary->onMouseClick((ActionHandler)&ProductionCompleteState::lstSummaryMiddleClick, SDL_BUTTON_MIDDLE);
 
 	if (production && !production->getRules()->getRandomProducedItems().empty())
 	{
@@ -141,6 +146,8 @@ ProductionCompleteState::ProductionCompleteState(Base *base, const std::string &
 			ss << each.second;
 			_lstSummary->addRow(2, tr(each.first).c_str(), ss.str().c_str());
 			_index.push_back(each.first);
+			const RuleItem *rIt = _game->getMod()->getItem(each.first, false);
+			_storageSnapshot[each.first] = rIt ? _base->getStorageItems()->getItem(rIt) : 0;
 		}
 	}
 	else
@@ -237,6 +244,7 @@ static Production* keepWorkingTarget(const std::vector<Production*>& productions
 void ProductionCompleteState::init()
 {
 	State::init();
+	syncWithStorage();
 	const auto& productions = _base->getProductions();
 	const bool show = _btnKeepWorking->getVisible() && !productions.empty();
 	if (show)
@@ -324,48 +332,69 @@ void ProductionCompleteState::btnSummaryClick(Action *)
  * Sells the selected item(s)... unless they were sold, transferred or otherwise disposed of earlier already.
  * @param action Pointer to an action.
  */
+void ProductionCompleteState::syncWithStorage()
+{
+	if (_index.empty() || !_base) return;
+	bool changed = false;
+	for (auto it = _index.begin(); it != _index.end(); )
+	{
+		const std::string &name = *it;
+		auto *itemRule = _game->getMod()->getItem(name, false);
+		if (itemRule)
+		{
+			int now = _base->getStorageItems()->getItem(itemRule);
+			int lost = _storageSnapshot[name] - now;
+			_storageSnapshot[name] = now;
+			if (lost > 0) { _randomProductionInfo[name] = std::max(0, _randomProductionInfo[name] - lost); changed = true; }
+			if (_randomProductionInfo[name] <= 0) { _randomProductionInfo.erase(name); _storageSnapshot.erase(name); it = _index.erase(it); changed = true; continue; }
+		}
+		++it;
+	}
+	if (!changed) return;
+	auto scrollPos = _lstSummary->getScroll();
+	_lstSummary->clearList();
+	for (const auto& name : _index) { std::ostringstream ss; ss << _randomProductionInfo[name]; _lstSummary->addRow(2, tr(name).c_str(), ss.str().c_str()); }
+	_lstSummary->scrollTo(scrollPos);
+}
+
 void ProductionCompleteState::lstSummaryClick(Action *)
 {
-	// 1. remember stuff
-	auto scrollPos = _lstSummary->getScroll();
 	unsigned int sel = _lstSummary->getSelectedRow();
+	if (sel >= _index.size()) return;
 	std::string itemName = _index[sel];
-	int itemCount = _randomProductionInfo[itemName];
-
-	// 2. deal with it
 	auto* itemRule = _game->getMod()->getItem(itemName, false);
-	if (itemRule)
+	if (!itemRule) return;
+	if (!_game->isCtrlPressed(true))
 	{
-		// check if we sold something in the meantime
-		if (_base->getStorageItems()->getItem(itemRule) < itemCount)
-		{
-			itemCount = _base->getStorageItems()->getItem(itemRule);
-			_randomProductionInfo[itemName] -= itemCount; // just decrease amount by the maximum we can sell
-		}
-		else
-		{
-			// remove completely
-			_index.erase(_index.begin() + sel);
-		}
-
-		if (itemCount > 0)
-		{
-			int64_t adjustedSellValue = itemRule->getSellCostAdjusted(_base, _game->getSavedGame());
-			adjustedSellValue *= itemCount;
-			_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + adjustedSellValue);
-			_base->getStorageItems()->removeItem(itemRule, itemCount);
-		}
+		_game->pushState(new ManufactureDependenciesTreeState(itemRule->getType(), _base));
+		return;
 	}
-
-	// 3. refresh UI
+	auto scrollPos = _lstSummary->getScroll();
+	int itemCount = _randomProductionInfo[itemName];
+	if (_base->getStorageItems()->getItem(itemRule) < itemCount) { itemCount = _base->getStorageItems()->getItem(itemRule); _randomProductionInfo[itemName] -= itemCount; }
+	else { _randomProductionInfo.erase(itemName); _storageSnapshot.erase(itemName); _index.erase(_index.begin() + sel); }
+	if (itemCount > 0)
+	{
+		_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + (int64_t)itemRule->getSellCostAdjusted(_base, _game->getSavedGame()) * itemCount);
+		_base->getStorageItems()->removeItem(itemRule, itemCount);
+		if (_storageSnapshot.count(itemName)) _storageSnapshot[itemName] = _base->getStorageItems()->getItem(itemRule);
+	}
 	_lstSummary->clearList();
-	for (const auto& name : _index)
-	{
-		std::ostringstream ss;
-		ss << _randomProductionInfo[name];
-		_lstSummary->addRow(2, tr(name).c_str(), ss.str().c_str());
-	}
+	for (const auto& name : _index) { std::ostringstream ss; ss << _randomProductionInfo[name]; _lstSummary->addRow(2, tr(name).c_str(), ss.str().c_str()); }
 	_lstSummary->scrollTo(scrollPos);
+}
+
+void ProductionCompleteState::lstSummaryMiddleClick(Action *)
+{
+	unsigned int sel = _lstSummary->getSelectedRow();
+	if (sel >= _index.size()) return;
+	const RuleItem *rule = _game->getMod()->getItem(_index[sel], false);
+	if (!rule) return;
+	std::string articleId = rule->getUfopediaType();
+	const RuleResearch *topic = _game->getMod()->getResearch(articleId, false);
+	if (_game->isCtrlPressed(true)) { if (topic) Ufopaedia::openArticle(_game, articleId); }
+	else if (topic) { _game->pushState(new TechTreeViewerState(topic, 0)); }
+	else { auto *ttv = new TechTreeViewerState(); ttv->setSelectedTopic(rule->getType(), TTV_ITEMS); _game->pushState(ttv); }
 }
 
 }

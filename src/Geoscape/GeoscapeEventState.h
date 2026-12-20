@@ -46,8 +46,9 @@ private:
 	TextList *_lstTransfers;
 
 	std::map<std::string, int> _itemsRemoved;
-	std::map<std::string, int> _itemsDelivered;
+	std::map<std::string, int> _itemsDelivered, _storageSnapshot;
 	std::vector<std::string> _index;
+	void syncWithStorage();
 	std::string _researchName;
 	std::string _bonusResearchName;
 	const RuleEvent &_eventRule;
@@ -67,6 +68,7 @@ public:
 	void btnItemsArrivingClick(Action *action);
 	/// Handler for right-clicking the Transfers list.
 	void lstTransfersClick(Action *action);
+	void lstTransfersMiddleClick(Action *action);
 };
 
 }

@@ -43,8 +43,9 @@ private:
 	Base *_base;
 	GeoscapeState *_state;
 
-	std::map<std::string, int> _randomProductionInfo;
+	std::map<std::string, int> _randomProductionInfo, _storageSnapshot;
 	std::vector<std::string> _index;
+	void syncWithStorage();
 
 	TextButton *_btnOk, *_btnGotoBase, *_btnSummary, *_btnKeepWorking;
 	Window *_window;
@@ -68,6 +69,7 @@ public:
 	void btnSummaryClick(Action *action);
 	/// Handler for clicking the Summary list.
 	void lstSummaryClick(Action *action);
+	void lstSummaryMiddleClick(Action *action);
 };
 
 }

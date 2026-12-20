@@ -20,6 +20,9 @@
 #include "GeoscapeState.h"
 #include <map>
 #include "../Basescape/SellState.h"
+#include "../Basescape/ManufactureDependenciesTreeState.h"
+#include "../Basescape/TechTreeViewerState.h"
+#include "../Mod/RuleItem.h"
 #include "../Engine/Game.h"
 #include "../Engine/LocalizedText.h"
 #include "../Engine/RNG.h"
@@ -114,6 +117,7 @@ GeoscapeEventState::GeoscapeEventState(const RuleEvent& eventRule) : _eventRule(
 	_lstTransfers->setBackground(_window);
 	_lstTransfers->setMargin(2);
 	_lstTransfers->onMouseClick((ActionHandler)&GeoscapeEventState::lstTransfersClick, SDL_BUTTON_RIGHT);
+	_lstTransfers->onMouseClick((ActionHandler)&GeoscapeEventState::lstTransfersMiddleClick, SDL_BUTTON_MIDDLE);
 
 	eventLogic();
 
@@ -396,8 +400,10 @@ void GeoscapeEventState::eventLogic()
 		}
 		else if (Options::oxceGeoscapeEventsInstantDelivery)
 		{
-			hq->getStorageItems()->addItem(mod->getItem(ti.first, true), ti.second);
+			RuleItem *rIt = mod->getItem(ti.first, true);
+			hq->getStorageItems()->addItem(rIt, ti.second);
 			_itemsDelivered[ti.first] = ti.second;
+			_storageSnapshot[ti.first] = hq->getStorageItems()->getItem(rIt);
 			_index.push_back(ti.first);
 
 			std::ostringstream ss;
@@ -531,6 +537,7 @@ GeoscapeEventState::~GeoscapeEventState()
 void GeoscapeEventState::init()
 {
 	State::init();
+	syncWithStorage();
 
 	if (!_eventRule.getMusic().empty())
 	{
@@ -605,56 +612,75 @@ void GeoscapeEventState::btnItemsArrivingClick(Action *)
  * Sells the selected item(s) delivered by the event on right-click.
  * @param action Pointer to an action.
  */
+void GeoscapeEventState::syncWithStorage()
+{
+	if (_eventRule.getInvert() || !Options::oxceGeoscapeEventsInstantDelivery || _index.empty()) return;
+	Base *hq = _game->getSavedGame()->getBases()->front();
+	if (!hq) return;
+	bool changed = false;
+	for (auto it = _index.begin(); it != _index.end(); )
+	{
+		const std::string &name = *it;
+		auto *itemRule = _game->getMod()->getItem(name, false);
+		if (itemRule)
+		{
+			int now = hq->getStorageItems()->getItem(itemRule);
+			int lost = _storageSnapshot[name] - now;
+			_storageSnapshot[name] = now;
+			if (lost > 0) { _itemsDelivered[name] = std::max(0, _itemsDelivered[name] - lost); changed = true; }
+			if (_itemsDelivered[name] <= 0) { _itemsDelivered.erase(name); _storageSnapshot.erase(name); it = _index.erase(it); changed = true; continue; }
+		}
+		++it;
+	}
+	if (!changed) return;
+	auto scrollPos = _lstTransfers->getScroll();
+	_lstTransfers->clearList();
+	for (const auto &name : _index) { std::ostringstream ss; ss << _itemsDelivered[name]; _lstTransfers->addRow(2, tr(name).c_str(), ss.str().c_str()); }
+	_lstTransfers->scrollTo(scrollPos);
+}
+
 void GeoscapeEventState::lstTransfersClick(Action *)
 {
-	if (_eventRule.getInvert() || !Options::oxceGeoscapeEventsInstantDelivery)
-	{
-		return;
-	}
-
+	if (_eventRule.getInvert() || !Options::oxceGeoscapeEventsInstantDelivery) return;
 	unsigned int sel = _lstTransfers->getSelectedRow();
-	if (sel >= _index.size())
-	{
-		return;
-	}
-
-	auto scrollPos = _lstTransfers->getScroll();
+	if (sel >= _index.size()) return;
 	std::string itemName = _index[sel];
-	int itemCount = _itemsDelivered[itemName];
-
 	Base *hq = _game->getSavedGame()->getBases()->front();
 	auto *itemRule = _game->getMod()->getItem(itemName, false);
-	if (itemRule && hq)
+	if (!itemRule || !hq) return;
+	if (!_game->isCtrlPressed(true))
 	{
-		int stored = hq->getStorageItems()->getItem(itemRule);
-		if (stored < itemCount)
-		{
-			itemCount = stored;
-			_itemsDelivered[itemName] -= itemCount;
-		}
-		else
-		{
-			_itemsDelivered.erase(itemName);
-			_index.erase(_index.begin() + sel);
-		}
-
-		if (itemCount > 0)
-		{
-			int64_t adjustedSellValue = itemRule->getSellCostAdjusted(hq, _game->getSavedGame());
-			adjustedSellValue *= itemCount;
-			_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + adjustedSellValue);
-			hq->getStorageItems()->removeItem(itemRule, itemCount);
-		}
+		_game->pushState(new ManufactureDependenciesTreeState(itemRule->getType(), hq));
+		return;
 	}
-
+	auto scrollPos = _lstTransfers->getScroll();
+	int itemCount = _itemsDelivered[itemName];
+	int stored = hq->getStorageItems()->getItem(itemRule);
+	if (stored < itemCount) { itemCount = stored; _itemsDelivered[itemName] -= itemCount; }
+	else { _itemsDelivered.erase(itemName); _storageSnapshot.erase(itemName); _index.erase(_index.begin() + sel); }
+	if (itemCount > 0)
+	{
+		_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + (int64_t)itemRule->getSellCostAdjusted(hq, _game->getSavedGame()) * itemCount);
+		hq->getStorageItems()->removeItem(itemRule, itemCount);
+		if (_storageSnapshot.count(itemName)) _storageSnapshot[itemName] = hq->getStorageItems()->getItem(itemRule);
+	}
 	_lstTransfers->clearList();
-	for (const auto &name : _index)
-	{
-		std::ostringstream ss;
-		ss << _itemsDelivered[name];
-		_lstTransfers->addRow(2, tr(name).c_str(), ss.str().c_str());
-	}
+	for (const auto &name : _index) { std::ostringstream ss; ss << _itemsDelivered[name]; _lstTransfers->addRow(2, tr(name).c_str(), ss.str().c_str()); }
 	_lstTransfers->scrollTo(scrollPos);
+}
+
+void GeoscapeEventState::lstTransfersMiddleClick(Action *)
+{
+	if (_eventRule.getInvert() || !Options::oxceGeoscapeEventsInstantDelivery) return;
+	unsigned int sel = _lstTransfers->getSelectedRow();
+	if (sel >= _index.size()) return;
+	const RuleItem *rule = _game->getMod()->getItem(_index[sel], false);
+	if (!rule) return;
+	std::string articleId = rule->getUfopediaType();
+	const RuleResearch *topic = _game->getMod()->getResearch(articleId, false);
+	if (_game->isCtrlPressed(true)) { if (topic) Ufopaedia::openArticle(_game, articleId); }
+	else if (topic) { _game->pushState(new TechTreeViewerState(topic, 0)); }
+	else { auto *ttv = new TechTreeViewerState(); ttv->setSelectedTopic(rule->getType(), TTV_ITEMS); _game->pushState(ttv); }
 }
 
 }

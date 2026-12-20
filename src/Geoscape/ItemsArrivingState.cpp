@@ -224,10 +224,52 @@ void ItemsArrivingState::syncWithStorage()
 void ItemsArrivingState::lstTransfersClick(Action *)
 {
 	size_t sel = _lstTransfers->getSelectedRow();
-	if (sel < _rows.size() && _rows[sel].item != nullptr)
+	if (sel >= _rows.size() || _rows[sel].item == nullptr || _rows[sel].base == nullptr)
+	{
+		return;
+	}
+
+	if (!_game->isCtrlPressed(true))
 	{
 		_game->pushState(new ManufactureDependenciesTreeState(_rows[sel].item->getType(), _rows[sel].base));
+		return;
 	}
+
+	auto scrollPos = _lstTransfers->getScroll();
+	const RuleItem *itemRule = _rows[sel].item;
+	Base *destBase = _rows[sel].base;
+	int itemCount = _rows[sel].qty;
+	int stored = destBase->getStorageItems()->getItem(itemRule);
+
+	if (stored < itemCount)
+	{
+		itemCount = stored;
+		_rows[sel].qty -= itemCount;
+	}
+	else
+	{
+		_rows.erase(_rows.begin() + sel);
+	}
+
+	if (itemCount > 0)
+	{
+		int64_t sellValue = itemRule->getSellCostAdjusted(destBase, _game->getSavedGame()) * itemCount;
+		_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + sellValue);
+		destBase->getStorageItems()->removeItem(itemRule, itemCount);
+		if (sel < _rows.size() && _rows[sel].item == itemRule && _rows[sel].base == destBase)
+		{
+			_rows[sel].storageSnapshot = destBase->getStorageItems()->getItem(itemRule);
+		}
+	}
+
+	_lstTransfers->clearList();
+	for (const auto& r : _rows)
+	{
+		std::ostringstream ss;
+		ss << r.qty;
+		_lstTransfers->addRow(3, r.name.c_str(), ss.str().c_str(), r.base->getName().c_str());
+	}
+	_lstTransfers->scrollTo(scrollPos);
 }
 
 /**
