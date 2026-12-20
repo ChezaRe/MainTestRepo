@@ -1597,6 +1597,7 @@ void BattlescapeState::btnEndTurnClick(Action *)
 		_map->getCamera()->stopKeyScrolling();
 
 		_txtTooltip->setText("");
+		_map->setCursorType(CT_NONE);
 		_battleGame->requestEndTurn(false);
 	}
 }

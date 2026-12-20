@@ -699,7 +699,7 @@ void BattlescapeGame::endTurn()
 	checkForCasualties(nullptr, BattleActionAttack{ }, false, false);
 
 	// fires could have been started, stopped or smoke could reveal/conceal units.
-	_save->getTileEngine()->calculateLighting(LL_FIRE, TileEngine::invalid, 0, true);
+	_save->getTileEngine()->calculateLighting(LL_FIRE, TileEngine::invalid, 0, false);
 	_save->getTileEngine()->recalculateFOV();
 
 	// Calculate values
@@ -736,7 +736,10 @@ void BattlescapeGame::endTurn()
 	{
 		showInfoBoxQueue();
 
-		_parentState->updateSoldierInfo();
+		if (_save->getSide() == FACTION_PLAYER || _debugPlay)
+		{
+			_parentState->updateSoldierInfo(false);
+		}
 
 		if (playableUnitSelected())
 		{
@@ -1254,14 +1257,7 @@ void BattlescapeGame::statePushBack(BattleState *bs)
 	if (_states.empty())
 	{
 		_states.push_front(bs);
-		// end turn request?
-		if (_states.front() == 0)
-		{
-			_states.pop_front();
-			endTurn();
-			return;
-		}
-		else
+		if (bs != 0)
 		{
 			bs->init();
 		}
@@ -1409,7 +1405,10 @@ void BattlescapeGame::popState()
 		else
 			_save->selectNextPlayerUnit(true, true);
 	}
-	_parentState->updateSoldierInfo();
+	if (_save->getSide() == FACTION_PLAYER || _debugPlay)
+	{
+		_parentState->updateSoldierInfo();
+	}
 }
 
 /**

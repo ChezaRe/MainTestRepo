@@ -875,6 +875,7 @@ TileEngine::TileEngine(SavedBattleGame *save, Mod *mod) :
 	_enhancedLighting(mod->getEnhancedLighting())
 {
 	_blockVisibility.resize(save->getMapSizeXYZ());
+	_staticLightCache.resize(save->getMapSizeXYZ(), 0);
 	_cacheTilePos = invalid;
 
 	if (Options::oxceTogglePersonalLightType == 2)
@@ -952,7 +953,71 @@ const int unitFireLightPowerStunned = 10;
   */
 void TileEngine::calculateTerrainBackground(MapSubset gs)
 {
-	// add lighting of fire
+	const bool isFullMap = (gs.beg_x == 0 && gs.beg_y == 0 && gs.end_x == _save->getMapSizeX() && gs.end_y == _save->getMapSizeY());
+	if (!_staticLightCacheValid && isFullMap)
+	{
+		// Сначала рассчитываем только неизменный свет от ламп/объектов карты и сохраняем в кэш
+		iterateTiles(
+			_save,
+			gs,
+			[&](Tile* tile)
+			{
+				auto currLight = 0;
+				if (tile->getMapData(O_FLOOR))
+					currLight = std::max(currLight, tile->getMapData(O_FLOOR)->getLightSource());
+				if (tile->getMapData(O_OBJECT))
+					currLight = std::max(currLight, tile->getMapData(O_OBJECT)->getLightSource());
+				if (tile->getMapData(O_WESTWALL))
+					currLight = std::max(currLight, tile->getMapData(O_WESTWALL)->getLightSource());
+				if (tile->getMapData(O_NORTHWALL))
+					currLight = std::max(currLight, tile->getMapData(O_NORTHWALL)->getLightSource());
+
+				if (currLight >= getMaxStaticLightDistance())
+					currLight = getMaxStaticLightDistance() - 1;
+				addLight(gs, tile->getPosition(), currLight, LL_FIRE);
+			}
+		);
+		iterateTiles(
+			_save,
+			gs,
+			[&](Tile* tile)
+			{
+				_staticLightCache[_save->getTileIndex(tile->getPosition())] = tile->getLightMulti(LL_FIRE);
+			}
+		);
+		_staticLightCacheValid = true;
+	}
+
+	if (_staticLightCacheValid)
+	{
+		// Быстро восстанавливаем свет стационарных ламп из кэша
+		iterateTiles(
+			_save,
+			gs,
+			[&](Tile* tile)
+			{
+				Uint8 cached = _staticLightCache[_save->getTileIndex(tile->getPosition())];
+				if (cached > 0)
+					tile->addLight(cached, LL_FIRE);
+			}
+		);
+		// Трассируем только реальный огонь (если на карте есть горящие тайлы)
+		iterateTiles(
+			_save,
+			mapAreaExpand(gs, getMaxStaticLightDistance() - 1),
+			[&](Tile* tile)
+			{
+				if (tile->getFire())
+				{
+					int currLight = std::min(unitFireLightPower, getMaxStaticLightDistance() - 1);
+					addLight(gs, tile->getPosition(), currLight, LL_FIRE);
+				}
+			}
+		);
+		return;
+	}
+
+	// Fallback для локального обновления (взрыв/разрушение)
 	iterateTiles(
 		_save,
 		mapAreaExpand(gs, getMaxStaticLightDistance() - 1),
@@ -961,32 +1026,18 @@ void TileEngine::calculateTerrainBackground(MapSubset gs)
 			auto currLight = 0;
 
 			if (tile->getMapData(O_FLOOR))
-			{
 				currLight = std::max(currLight, tile->getMapData(O_FLOOR)->getLightSource());
-			}
 			if (tile->getMapData(O_OBJECT))
-			{
 				currLight = std::max(currLight, tile->getMapData(O_OBJECT)->getLightSource());
-			}
 			if (tile->getMapData(O_WESTWALL))
-			{
 				currLight = std::max(currLight, tile->getMapData(O_WESTWALL)->getLightSource());
-			}
 			if (tile->getMapData(O_NORTHWALL))
-			{
 				currLight = std::max(currLight, tile->getMapData(O_NORTHWALL)->getLightSource());
-			}
-
-			// fires
 			if (tile->getFire())
-			{
 				currLight = std::max(currLight, unitFireLightPower);
-			}
 
 			if (currLight >= getMaxStaticLightDistance())
-			{
 				currLight = getMaxStaticLightDistance() - 1;
-			}
 			addLight(gs, tile->getPosition(), currLight, LL_FIRE);
 		}
 	);
@@ -1081,8 +1132,18 @@ void TileEngine::calculateUnitLighting(MapSubset gs)
 		{
 			currLight = getMaxDynamicLightDistance() - 1;
 		}
+		if (currLight <= 0)
+		{
+			continue;
+		}
 		const auto size = unit->getArmor()->getSize();
 		const auto pos = unit->getPosition();
+		const int reach = currLight - 1;
+		if (pos.x + size - 1 + reach < gs.beg_x || pos.x - reach >= gs.end_x ||
+			pos.y + size - 1 + reach < gs.beg_y || pos.y - reach >= gs.end_y)
+		{
+			continue;
+		}
 		for (int x = 0; x < size; ++x)
 		{
 			for (int y = 0; y < size; ++y)
@@ -1104,8 +1165,26 @@ void TileEngine::calculateLighting(LightLayers layer, Position position, int eve
 		gsStatic = mapArea(position, eventRadius + getMaxStaticLightDistance());
 	}
 
-	if (terrianChanged)
+	if (!terrianChanged)
 	{
+		iterateTiles(
+			_save,
+			gsStatic,
+			[&](Tile* tile)
+			{
+				auto &cache = _blockVisibility[_save->getTileIndex(tile->getPosition())];
+				cache.blockDir &= ~(MaskFire | MaskSmoke);
+				addSmoke(cache, tile->getSmoke() > 0);
+				addFire(cache, tile->getFire() > 0);
+			}
+		);
+	}
+	else
+	{
+		if (position == invalid || layer <= LL_AMBIENT)
+		{
+			_staticLightCacheValid = false;
+		}
 		iterateTiles(
 			_save,
 			mapArea(position, position != invalid ? eventRadius + 1 : 1000),
@@ -1174,7 +1253,22 @@ void TileEngine::calculateLighting(LightLayers layer, Position position, int eve
 	);
 
 	if (layer <= LL_AMBIENT) calculateSunShading(gsStatic);
-	if (layer <= LL_FIRE) calculateTerrainBackground(gsStatic);
+	if (layer <= LL_FIRE)
+	{
+		if (terrianChanged && position != invalid && _staticLightCacheValid)
+		{
+			_staticLightCacheValid = false;
+			calculateTerrainBackground(gsStatic);
+			iterateTiles(_save, gsStatic, [&](Tile* tile) {
+				_staticLightCache[_save->getTileIndex(tile->getPosition())] = tile->getLightMulti(LL_FIRE);
+			});
+			_staticLightCacheValid = true;
+		}
+		else
+		{
+			calculateTerrainBackground(gsStatic);
+		}
+	}
 	if (layer <= LL_ITEMS) calculateTerrainItems(gsDynamic);
 	if (layer <= LL_UNITS) calculateUnitLighting(gsDynamic);
 }
@@ -1605,17 +1699,18 @@ void TileEngine::calculateTilesInFOV(BattleUnit* unit, const Position eventPos, 
 										_trajectory.pop_back();
 									}
 									// Reveal all tiles along line of vision. Note: needed due to width of bresenham stroke.
+									const bool isPlayerFaction = (unit->getFaction() == FACTION_PLAYER);
 									for (const auto& posVisited : _trajectory)
 									{
-										// Add tiles to the visible list only once. BUT we still need to calculate the whole trajectory as
-										//  this bresenham line's period might be different from the one that originally revealed the tile.
-										if (!unit->hasVisibleTile(_save->getTile(posVisited)))
+										Tile* tileVisited = _save->getTile(posVisited);
+										if (!tileVisited) continue;
+										if (!unit->hasVisibleTile(tileVisited))
 										{
-											unit->addToVisibleTiles(_save->getTile(posVisited));
-											if (unit->getFaction() == FACTION_PLAYER)
+											unit->addToVisibleTiles(tileVisited);
+											if (isPlayerFaction)
 											{
-												_save->getTile(posVisited)->setVisible(+1);
-												_save->getTile(posVisited)->setDiscovered(true, O_FLOOR);
+												tileVisited->setVisible(+1);
+												tileVisited->setDiscovered(true, O_FLOOR);
 
 												// walls to the east or south of a visible tile, we see that too
 												Tile* t = _save->getTile(Position(posVisited.x + 1, posVisited.y, posVisited.z));
@@ -6353,7 +6448,7 @@ void TileEngine::recalculateFOV()
 	{
 		if (bu->getTile() != 0)
 		{
-			calculateFOV(bu);
+			calculateFOV(bu, bu->getFaction() == FACTION_PLAYER, true);
 		}
 	}
 }

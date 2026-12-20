@@ -918,11 +918,6 @@ void Map::drawTerrain(Surface *surface)
 	if (movingUnit)
 	{
 		movingUnitPosition = movingUnit->getPosition();
-
-		//Update FOW if player unit moving
-		if (Options::oxceFOW)
-			if (movingUnit->getFaction() == FACTION_PLAYER)
-				_save->updateVisibleTiles();
 	}
 
 	surface->lock();
@@ -1251,6 +1246,7 @@ void Map::drawTerrain(Surface *surface)
 					}
 
 					//draw particle clouds
+					const bool hasVapor = !_vaporParticles[_camera->getMapSizeX() * itY + itX].empty();
 					int pixelMaskArray[] = { 0, 2, 1, 3 };
 					SurfaceRaw<int> pixelMask(pixelMaskArray, 2, 2);
 					const int vaporScreenOriginX = screenPosition.x + _spriteWidth / 2;
@@ -1258,6 +1254,7 @@ void Map::drawTerrain(Surface *surface)
 					const Uint8* const transparetPtr = _transparencies->data();
 
 					//draw particle clouds behind solder
+					if (hasVapor)
 					for (const Particle& p : getVaporParticle(tile, 0))
 					{
 						int vaporX = vaporScreenOriginX + p.getOffsetX();
@@ -1344,6 +1341,7 @@ void Map::drawTerrain(Surface *surface)
 					}
 
 					//draw particle clouds on front of solder
+					if (hasVapor)
 					for (const Particle& p : getVaporParticle(tile, topLayer ? 3 : 1))
 					{
 						int vaporX = vaporScreenOriginX + p.getOffsetX();
