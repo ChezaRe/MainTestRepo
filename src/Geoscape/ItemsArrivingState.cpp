@@ -18,6 +18,9 @@
  */
 #include "ItemsArrivingState.h"
 #include "../Basescape/BasescapeState.h"
+#include "../Basescape/ManufactureDependenciesTreeState.h"
+#include "../Basescape/TechTreeViewerState.h"
+#include "../Ufopaedia/Ufopaedia.h"
 #include "../Engine/Game.h"
 #include "../Engine/Options.h"
 #include "../Interface/Text.h"
@@ -27,6 +30,7 @@
 #include "../Mod/Mod.h"
 #include "../Mod/RuleItem.h"
 #include "../Savegame/Base.h"
+#include "../Savegame/ItemContainer.h"
 #include "../Savegame/Craft.h"
 #include "../Savegame/SavedGame.h"
 #include "../Savegame/Transfer.h"
@@ -95,6 +99,8 @@ ItemsArrivingState::ItemsArrivingState(GeoscapeState *state) : _state(state), _b
 	_lstTransfers->setSelectable(true);
 	_lstTransfers->setBackground(_window);
 	_lstTransfers->setMargin(2);
+	_lstTransfers->onMouseClick((ActionHandler)&ItemsArrivingState::lstTransfersClick, SDL_BUTTON_RIGHT);
+	_lstTransfers->onMouseClick((ActionHandler)&ItemsArrivingState::lstTransfersMiddleClick, SDL_BUTTON_MIDDLE);
 
 	for (auto *xbase : *_game->getSavedGame()->getBases())
 	{
@@ -105,10 +111,12 @@ ItemsArrivingState::ItemsArrivingState(GeoscapeState *state) : _state(state), _b
 			{
 				_base = xbase;
 
+				const RuleItem* rowItem = nullptr;
 				// Check if we have an automated use for an item
 				if (transfer->getType() == TRANSFER_ITEM)
 				{
 					const auto* item = transfer->getItems();
+					rowItem = item;
 					if (item->getBattleType() == BT_NONE)
 					{
 						for (auto *xcraft : *xbase->getCrafts())
@@ -119,9 +127,13 @@ ItemsArrivingState::ItemsArrivingState(GeoscapeState *state) : _state(state), _b
 				}
 
 				// Remove transfer
+				std::string rowName = transfer->getName(_game->getLanguage());
+				int qty = transfer->getQuantity();
+				int snap = rowItem ? xbase->getStorageItems()->getItem(rowItem) : 0;
 				std::ostringstream ss;
-				ss << transfer->getQuantity();
-				_lstTransfers->addRow(3, transfer->getName(_game->getLanguage()).c_str(), ss.str().c_str(), xbase->getName().c_str());
+				ss << qty;
+				_lstTransfers->addRow(3, rowName.c_str(), ss.str().c_str(), xbase->getName().c_str());
+				_rows.push_back({ rowItem, xbase, rowName, qty, snap });
 				delete transfer;
 				transferIt = xbase->getTransfers()->erase(transferIt);
 			}
@@ -158,6 +170,96 @@ void ItemsArrivingState::btnGotoBaseClick(Action *)
 	_state->timerReset();
 	_game->popState();
 	_game->pushState(new BasescapeState(_base, _state->getGlobe()));
+}
+
+void ItemsArrivingState::init()
+{
+	State::init();
+	syncWithStorage();
+}
+
+void ItemsArrivingState::syncWithStorage()
+{
+	bool changed = false;
+	for (auto it = _rows.begin(); it != _rows.end(); )
+	{
+		if (it->item != nullptr && it->base != nullptr)
+		{
+			int now = it->base->getStorageItems()->getItem(it->item);
+			int lost = it->storageSnapshot - now;
+			it->storageSnapshot = now;
+			if (lost > 0)
+			{
+				it->qty = std::max(0, it->qty - lost);
+				changed = true;
+			}
+			if (it->qty <= 0)
+			{
+				it = _rows.erase(it);
+				changed = true;
+				continue;
+			}
+		}
+		++it;
+	}
+	if (!changed)
+	{
+		return;
+	}
+	size_t scrollPos = _lstTransfers->getScroll();
+	_lstTransfers->clearList();
+	for (const auto& r : _rows)
+	{
+		std::ostringstream ss;
+		ss << r.qty;
+		_lstTransfers->addRow(3, r.name.c_str(), ss.str().c_str(), r.base->getName().c_str());
+	}
+	_lstTransfers->scrollTo(scrollPos);
+}
+
+/**
+ * Opens the manufacture dependencies window on right-click for arriving items.
+ * @param action Pointer to an action.
+ */
+void ItemsArrivingState::lstTransfersClick(Action *)
+{
+	size_t sel = _lstTransfers->getSelectedRow();
+	if (sel < _rows.size() && _rows[sel].item != nullptr)
+	{
+		_game->pushState(new ManufactureDependenciesTreeState(_rows[sel].item->getType(), _rows[sel].base));
+	}
+}
+
+/**
+ * Opens Ufopaedia article (with Ctrl) or TechTreeViewer (without Ctrl) on middle-click.
+ * @param action Pointer to an action.
+ */
+void ItemsArrivingState::lstTransfersMiddleClick(Action *)
+{
+	size_t sel = _lstTransfers->getSelectedRow();
+	if (sel < _rows.size() && _rows[sel].item != nullptr)
+	{
+		const RuleItem *rule = _rows[sel].item;
+		std::string articleId = rule->getUfopediaType();
+		const RuleResearch *selectedTopic = _game->getMod()->getResearch(articleId, false);
+		if (_game->isCtrlPressed(true))
+		{
+			if (selectedTopic)
+			{
+				Ufopaedia::openArticle(_game, articleId);
+			}
+		}
+		else if (selectedTopic)
+		{
+			_game->pushState(new TechTreeViewerState(selectedTopic, 0));
+		}
+		else
+		{
+			TechTreeViewerState *ttv = new TechTreeViewerState();
+			ttv->setSelectedTopic(rule->getType(), TTV_ITEMS);
+			_game->pushState(ttv);
+		}
+	}
 }
 
 }

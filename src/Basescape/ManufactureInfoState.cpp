@@ -445,6 +445,16 @@ void ManufactureInfoState::btnOkClick(Action *)
 				}
 				_production->reserveUnits(_base, _game->getSavedGame(), delta);
 			}
+			else if (delta < 0 && _production->isReserved())
+			{
+				int refundCount = -delta;
+				_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + (int64_t)_production->getRules()->getManufactureCost() * refundCount);
+				for (const auto& pair : _production->getRules()->getRequiredItems())
+				{
+					_base->getStorageItems()->addItem(pair.first, pair.second * refundCount);
+				}
+				_production->setReservedUnits(targetUnits);
+			}
 			else if (!_production->isReserved())
 			{
 				_production->setReservedUnits(alreadyPaidUnits);
@@ -793,6 +803,33 @@ void ManufactureInfoState::moreUnitClick(Action *action)
 		{
 			moreUnit(INT_MAX);
 		}
+		else if (_btnReserve && _btnReserve->getPressed())
+		{
+			int maxAdd = 999;
+			auto* manufRule = _production->getRules();
+			if (manufRule->getManufactureCost() > 0)
+			{
+				int64_t byFunds = _game->getSavedGame()->getFunds() / manufRule->getManufactureCost();
+				if (byFunds < 1000LL)
+				{
+					maxAdd = std::min(maxAdd, (int)byFunds);
+				}
+			}
+			for (const auto& item : manufRule->getRequiredItems())
+			{
+				maxAdd = std::min(maxAdd, _base->getStorageItems()->getItem(item.first) / item.second);
+			}
+			maxAdd = std::max(0, maxAdd);
+			int alreadyPaid = !_item
+				? (_production->isReserved() ? std::max(_production->getReservedUnits(), _production->getAmountProduced() + 1) : (_production->getAmountProduced() + 1))
+				: 0;
+			int targetTotal = std::max(_production->getAmountProduced() + 1, alreadyPaid + maxAdd);
+			if (targetTotal > _production->getAmountTotal())
+			{
+				_production->setAmountTotal(targetTotal);
+			}
+			setAssignedEngineer();
+		}
 		else
 		{
 			_production->setInfiniteAmount(true);
@@ -832,19 +869,8 @@ void ManufactureInfoState::lessUnit(int change)
 {
 	if (change <= 0) return;
 	int units = _production->getAmountTotal();
-	change = std::min(units-(_production->getAmountProduced()+1), change);
-	int newTotal = units - change;
-	_production->setAmountTotal(newTotal);
-	if (!_item && _production->isReserved() && _production->getReservedUnits() > newTotal)
-	{
-		int refundCount = _production->getReservedUnits() - newTotal;
-		_game->getSavedGame()->setFunds(_game->getSavedGame()->getFunds() + (int64_t)_production->getRules()->getManufactureCost() * refundCount);
-		for (const auto& pair : _production->getRules()->getRequiredItems())
-		{
-			_base->getStorageItems()->addItem(pair.first, pair.second * refundCount);
-		}
-		_production->setReservedUnits(newTotal);
-	}
+	change = std::min(units - (_production->getAmountProduced() + 1), change);
+	_production->setAmountTotal(units - change);
 	setAssignedEngineer();
 }
 
@@ -909,11 +935,18 @@ void ManufactureInfoState::lessUnitClick(Action *action)
 				}
 				productionPossible = std::max(0, productionPossible);
 
-				int newTotal = _production->getAmountProduced() + productionPossible;
+				int alreadyPaid = 0;
 				if (!_item)
 				{
-					newTotal += 1; // +1 for the item being produced currently
+					alreadyPaid = _production->isReserved()
+						? std::max(_production->getReservedUnits(), _production->getAmountProduced() + 1)
+						: (_production->getAmountProduced() + 1);
 				}
+				else
+				{
+					alreadyPaid = _production->getAmountProduced();
+				}
+				int newTotal = alreadyPaid + productionPossible;
 				_production->setAmountTotal(newTotal + _game->getScrollStep()); // +_game->getScrollStep() because of lessUnit(_game->getScrollStep()) call below
 			}
 			lessUnit(_game->getScrollStep());

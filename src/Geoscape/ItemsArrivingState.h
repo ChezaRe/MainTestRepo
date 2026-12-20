@@ -18,6 +18,8 @@
  * along with OpenXcom.  If not, see <http://www.gnu.org/licenses/>.
  */
 #include "../Engine/State.h"
+#include <vector>
+#include <string>
 
 namespace OpenXcom
 {
@@ -28,6 +30,7 @@ class Text;
 class TextList;
 class GeoscapeState;
 class Base;
+class RuleItem;
 
 /**
  * Items Arriving window that displays all
@@ -42,15 +45,31 @@ private:
 	Window *_window;
 	Text *_txtTitle, *_txtItem, *_txtQuantity, *_txtDestination;
 	TextList *_lstTransfers;
+	struct ArrivingRow
+	{
+		const RuleItem *item;
+		Base *base;
+		std::string name;
+		int qty;
+		int storageSnapshot;
+	};
+	std::vector<ArrivingRow> _rows;
+	void syncWithStorage();
 public:
 	/// Creates the ItemsArriving state.
 	ItemsArrivingState(GeoscapeState *state);
 	/// Cleans up the ItemsArriving state.
 	~ItemsArrivingState();
+	/// Updates list when returning from sub-screens.
+	void init() override;
 	/// Handler for clicking the OK button.
 	void btnOkClick(Action *action);
 	/// Handler for clicking the Go To Base button.
 	void btnGotoBaseClick(Action *action);
+	/// Handler for clicking the transfer list.
+	void lstTransfersClick(Action *action);
+	/// Handler for middle-clicking the transfer list.
+	void lstTransfersMiddleClick(Action *action);
 };
 
 }
