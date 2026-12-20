@@ -49,6 +49,8 @@ private:
 	std::map<int, RuleManufacture*> _clickableRecipes;
 	/// list row -> production of that recipe that already runs in _base (opens its settings)
 	std::map<int, Production*> _clickableProductions;
+	/// list row -> manufacture rule (for Ufopaedia lookup)
+	std::map<int, RuleManufacture*> _rowRules;
 	void initList();
 	/// Marks the given list row as clickable if the recipe can be started in _base.
 	void markRecipeRow(int row, const std::string &name);

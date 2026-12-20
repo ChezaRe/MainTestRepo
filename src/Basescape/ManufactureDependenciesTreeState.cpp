@@ -34,6 +34,7 @@
 #include "../Savegame/Base.h"
 #include "ManufactureStartState.h"
 #include "ManufactureInfoState.h"
+#include "../Ufopaedia/Ufopaedia.h"
 #include "../Savegame/Production.h"
 #include <unordered_map>
 #include <unordered_set>
@@ -84,6 +85,7 @@ ManufactureDependenciesTreeState::ManufactureDependenciesTreeState(const std::st
 	_lstTopics->setAlign(ALIGN_CENTER);
 	_lstTopics->setSelectable(true);
 	_lstTopics->onMouseClick((ActionHandler)&ManufactureDependenciesTreeState::lstTopicsClick);
+	_lstTopics->onMouseClick((ActionHandler)&ManufactureDependenciesTreeState::lstTopicsClick, SDL_BUTTON_MIDDLE);
 
 	if (Options::oxceDisableProductionDependencyTree)
 	{
@@ -142,12 +144,13 @@ void ManufactureDependenciesTreeState::btnShowAllClick(Action *)
  */
 void ManufactureDependenciesTreeState::markRecipeRow(int row, const std::string &name)
 {
-	if (!_base)
+	RuleManufacture *rule = _game->getMod()->getManufacture(name);
+	if (!rule)
 	{
 		return;
 	}
-	RuleManufacture *rule = _game->getMod()->getManufacture(name);
-	if (!rule)
+	_rowRules[row] = rule;
+	if (!_base)
 	{
 		return;
 	}
@@ -179,9 +182,31 @@ void ManufactureDependenciesTreeState::markRecipeRow(int row, const std::string 
  * is closed (start or cancel) the player is back on the very same position.
  * @param action Pointer to an action.
  */
-void ManufactureDependenciesTreeState::lstTopicsClick(Action *)
+void ManufactureDependenciesTreeState::lstTopicsClick(Action *action)
 {
-	auto prodIt = _clickableProductions.find(_lstTopics->getSelectedRow());
+	int selRow = _lstTopics->getSelectedRow();
+	if (action->getDetails()->button.button == SDL_BUTTON_MIDDLE)
+	{
+		if (_game->isCtrlPressed(true))
+		{
+			auto ruleIt = _rowRules.find(selRow);
+			if (ruleIt != _rowRules.end())
+			{
+				RuleManufacture *rule = ruleIt->second;
+				Ufopaedia::openArticle(_game, rule->getName());
+				if (rule->getProducedItems().size() == 1)
+				{
+					Ufopaedia::openArticle(_game, rule->getProducedItems().begin()->first->getType());
+				}
+				else if (rule->getProducedCraft())
+				{
+					Ufopaedia::openArticle(_game, rule->getProducedCraft()->getType());
+				}
+			}
+		}
+		return;
+	}
+	auto prodIt = _clickableProductions.find(selRow);
 	if (prodIt != _clickableProductions.end())
 	{
 		Production *production = prodIt->second;
@@ -209,6 +234,7 @@ void ManufactureDependenciesTreeState::initList()
 	_lstTopics->clearList();
 	_clickableRecipes.clear();
 	_clickableProductions.clear();
+	_rowRules.clear();
 
 	// dependency map (item -> vector of items that needs this item)
 	std::unordered_map< std::string, std::vector<std::string> > deps;
