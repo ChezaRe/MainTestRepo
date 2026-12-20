@@ -476,6 +476,7 @@ DogfightState::DogfightState(GeoscapeState *state, Craft *craft, Ufo *ufo, bool 
 	_preview->onMouseClick((ActionHandler)&DogfightState::previewClick);
 
 	_btnMinimize->onMouseClick((ActionHandler)&DogfightState::btnMinimizeClick);
+	_btnMinimize->onMouseClick((ActionHandler)&DogfightState::btnMinimizeRightClick, SDL_BUTTON_RIGHT);
 	_btnMinimize->setVisible(!_ufoIsAttacking);
 
 	_btnStandoff->copy(_window);
@@ -529,6 +530,7 @@ DogfightState::DogfightState(GeoscapeState *state, Craft *craft, Ufo *ufo, bool 
 	Surface *frame = set->getFrame(_craft->getSkinSprite());
 	frame->blitNShade(_btnMinimizedIcon, 0, 0);
 	_btnMinimizedIcon->onMouseClick((ActionHandler)&DogfightState::btnMinimizedIconClick);
+	_btnMinimizedIcon->onMouseClick((ActionHandler)&DogfightState::btnMinimizedIconRightClick, SDL_BUTTON_RIGHT);
 	_btnMinimizedIcon->setVisible(false);
 
 	// Draw correct number on the minimized dogfight icon.
@@ -2037,6 +2039,15 @@ void DogfightState::btnMinimizeClick(Action *)
 }
 
 /**
+ * Minimizes all dogfight windows on right-click.
+ * @param action Pointer to an action.
+ */
+void DogfightState::btnMinimizeRightClick(Action *)
+{
+	_state->minimizeAllDogfights();
+}
+
+/**
  * Switches to Standoff mode (maximum range).
  * @param action Pointer to an action.
  */
@@ -2533,6 +2544,15 @@ void DogfightState::btnMinimizedIconClick(Action *)
 	{
 		setMinimized(false);
 	}
+}
+
+/**
+ * Maximizes all minimized interception windows on right-click.
+ * @param action Pointer to an action.
+ */
+void DogfightState::btnMinimizedIconRightClick(Action *)
+{
+	_state->maximizeAllDogfights();
 }
 
 /**

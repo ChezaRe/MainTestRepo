@@ -171,6 +171,18 @@ InterceptState::InterceptState(Globe *globe, bool useCustomSound, Base *base, Ta
 
 	//clear list of selected crafts before creating a new wing
 	_selCrafts.clear();
+}
+
+/**
+ * Updates the crafts list after returning from CraftInfoState.
+ */
+void InterceptState::init()
+{
+	State::init();
+
+	size_t prevScroll = _lstCrafts->getScroll();
+	_crafts.clear();
+	_lstCrafts->clearList();
 
 	std::vector< std::tuple<Craft*, double, Base*> > craftList;
 	for (auto* xbase : *_game->getSavedGame()->getBases())
@@ -389,8 +401,16 @@ InterceptState::InterceptState(Globe *globe, bool useCustomSound, Base *base, Ta
 					}
 				}
 			}
+			if (std::find(_selCrafts.begin(), _selCrafts.end(), xcraft) != _selCrafts.end())
+			{
+				_lstCrafts->setCellColor(row, 0, _lstCrafts->getSecondaryColor());
+			}
 			row++;
 		}
+	}
+	if (prevScroll > 0)
+	{
+		_lstCrafts->scrollTo(prevScroll);
 	}
 }
 
@@ -499,8 +519,6 @@ void InterceptState::lstCraftsRightClick(Action *)
 	}
 	else
 	{
-		_game->popState();
-
 		bool found = false;
 		for (auto* xbase : *_game->getSavedGame()->getBases())
 		{

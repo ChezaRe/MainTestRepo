@@ -189,6 +189,10 @@ public:
 	void handleDogfightExperience();
 	/// Gets the number of minimized dogfights.
 	int minimizedDogfightsCount();
+	/// Maximizes all minimized dogfight windows.
+	void maximizeAllDogfights();
+	/// Minimizes all open dogfight windows.
+	void minimizeAllDogfights();
 	/// Starts a new dogfight.
 	void startDogfight();
 	/// Get first free dogfight slot.

@@ -3657,6 +3657,40 @@ int GeoscapeState::minimizedDogfightsCount()
 }
 
 /**
+ * Maximizes all minimized dogfight windows.
+ */
+void GeoscapeState::maximizeAllDogfights()
+{
+	for (auto* dfs : _dogfights)
+	{
+		if (dfs->isMinimized())
+		{
+			dfs->btnMinimizedIconClick(nullptr);
+		}
+	}
+	_minimizedDogfights = minimizedDogfightsCount();
+	if (_minimizedDogfights < _dogfights.size())
+	{
+		_globe->rotateStop();
+	}
+}
+
+/**
+ * Minimizes all open dogfight windows that can be minimized.
+ */
+void GeoscapeState::minimizeAllDogfights()
+{
+	for (auto* dfs : _dogfights)
+	{
+		if (!dfs->isMinimized())
+		{
+			dfs->btnMinimizeClick(nullptr);
+		}
+	}
+	_minimizedDogfights = minimizedDogfightsCount();
+}
+
+/**
  * Starts a new dogfight.
  */
 void GeoscapeState::startDogfight()

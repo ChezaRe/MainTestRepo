@@ -107,6 +107,8 @@ public:
 	void setStatus(const std::string &status);
 	/// Handler for clicking the Minimize button.
 	void btnMinimizeClick(Action *action);
+	/// Handler for right-clicking the Minimize button.
+	void btnMinimizeRightClick(Action *action);
 	/// Handler for pressing the Standoff button.
 	void btnStandoffPress(Action *action);
 	void btnStandoffRightPress(Action *action);
@@ -151,6 +153,8 @@ public:
 	void setMinimized(const bool minimized);
 	/// Handler for clicking the minimized interception window icon.
 	void btnMinimizedIconClick(Action *action);
+	/// Handler for right-clicking the minimized interception window icon.
+	void btnMinimizedIconRightClick(Action *action);
 	/// Gets interception number.
 	int getInterceptionNumber() const;
 	/// Sets interception number.
