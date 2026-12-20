@@ -193,15 +193,19 @@ void ManufactureDependenciesTreeState::lstTopicsClick(Action *action)
 			if (ruleIt != _rowRules.end())
 			{
 				RuleManufacture *rule = ruleIt->second;
-				Ufopaedia::openArticle(_game, rule->getName());
-				if (rule->getProducedItems().size() == 1)
+				std::string articleId = rule->getName();
+				if (!_game->getMod()->getUfopaediaArticle(articleId, false))
 				{
-					Ufopaedia::openArticle(_game, rule->getProducedItems().begin()->first->getType());
+					if (rule->getProducedItems().size() == 1)
+					{
+						articleId = rule->getProducedItems().begin()->first->getType();
+					}
+					else if (rule->getProducedCraft())
+					{
+						articleId = rule->getProducedCraft()->getType();
+					}
 				}
-				else if (rule->getProducedCraft())
-				{
-					Ufopaedia::openArticle(_game, rule->getProducedCraft()->getType());
-				}
+				Ufopaedia::openArticle(_game, articleId);
 			}
 		}
 		return;
