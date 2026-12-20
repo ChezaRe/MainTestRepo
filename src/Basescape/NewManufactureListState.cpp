@@ -127,9 +127,9 @@ NewManufactureListState::NewManufactureListState(Base *base, CannotReequipState 
 	{
 		_cbxFilter->setSelected((size_t)_stickyFilter);
 	}
-	else if (forceSuppliesOK || (Options::oxceManufactureFilterSuppliesOK && !_parent && !_preselectItem))
+	else
 	{
-		_cbxFilter->setSelected(MANU_FILTER_DEFAULT_SUPPLIES_OK);
+		_cbxFilter->setSelected(MANU_FILTER_DEFAULT);
 	}
 	_cbxFilter->onChange((ActionHandler)&NewManufactureListState::cbxFilterChange);
 

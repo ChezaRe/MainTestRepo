@@ -241,7 +241,7 @@ void ManufactureResourceState::btnManufactureClick(Action *)
 {
 	if (!_matchingRecipes.empty())
 	{
-		_game->pushState(new NewManufactureListState(_base, nullptr, _item, true));
+		_game->pushState(new NewManufactureListState(_base, nullptr, _item, false));
 	}
 }
 

@@ -2055,6 +2055,19 @@ for (auto* i : temp->getRequirements())
 				_leftTopics.push_back(forbT); _leftFlags.push_back(TTV_TRANSFORMATIONS); ++row;
 			}
 		}
+		if (!rule->getAllowedSoldierTypes().empty())
+		{
+			_lstLeft->addRow(1, tr("STR_SOLDIER_CLASS_TYPE").c_str());
+			_lstLeft->setRowColor(row, _blue);
+			_leftTopics.push_back("-"); _leftFlags.push_back(TTV_NONE); ++row;
+			for (const auto& sType : rule->getAllowedSoldierTypes())
+			{
+				std::string name = tr(sType); name.insert(0, "  ");
+				_lstLeft->addRow(1, name.c_str());
+				_lstLeft->setRowColor(row, _white);
+				_leftTopics.push_back("-"); _leftFlags.push_back(TTV_NONE); ++row;
+			}
+		}
 		if (!rule->getRequiredItems().empty())
 		{
 			_lstLeft->addRow(1, tr("STR_MATERIALS_REQUIRED").c_str());
@@ -2121,6 +2134,16 @@ for (auto* i : temp->getRequirements())
 				_lstRight->setRowColor(row, _gold);
 				_rightTopics.push_back(rem); _rightFlags.push_back(TTV_TRANSFORMATIONS); ++row;
 			}
+		}
+		if (!Mod::isEmptyRuleName(rule->getProducedSoldierType()))
+		{
+			_lstRight->addRow(1, tr("STR_SOLDIER_TYPE_PRODUSED").c_str());
+			_lstRight->setRowColor(row, _blue);
+			_rightTopics.push_back("-"); _rightFlags.push_back(TTV_NONE); ++row;
+			std::string name = tr(rule->getProducedSoldierType()); name.insert(0, "  ");
+			_lstRight->addRow(1, name.c_str());
+			_lstRight->setRowColor(row, _gold);
+			_rightTopics.push_back("-"); _rightFlags.push_back(TTV_NONE); ++row;
 		}
 		if (!Mod::isEmptyRuleName(rule->getProducedItem()))
 		{
