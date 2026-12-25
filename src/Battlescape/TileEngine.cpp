@@ -6989,22 +6989,21 @@ std::set<Tile*> TileEngine::visibleTilesFrom(BattleUnit* unit, Position pos, int
 
 void TileEngine::setVisibilityCache(Position from, Position to, bool visible)
 {
-	std::pair<int, int> key = std::make_pair(_save->getTileIndex(from), _save->getTileIndex(to));
-	_visibilityCache.insert({key, visible});
+	uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(_save->getTileIndex(from))) << 32) | static_cast<uint32_t>(_save->getTileIndex(to));
+	_visibilityCache[key] = visible;
 }
 
 bool TileEngine::getVisibilityCache(Position from, Position to)
 {
-	std::pair<int, int> key = std::make_pair(_save->getTileIndex(from), _save->getTileIndex(to));
-	return _visibilityCache[key];
+	uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(_save->getTileIndex(from))) << 32) | static_cast<uint32_t>(_save->getTileIndex(to));
+	auto it = _visibilityCache.find(key);
+	return it != _visibilityCache.end() ? it->second : false;
 }
 
 bool TileEngine::hasEntry(Position from, Position to)
 {
-	std::pair<int, int> key = std::make_pair(_save->getTileIndex(from), _save->getTileIndex(to));
-	if (_visibilityCache.find(key) != _visibilityCache.end())
-		return true;
-	return false;
+	uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(_save->getTileIndex(from))) << 32) | static_cast<uint32_t>(_save->getTileIndex(to));
+	return _visibilityCache.find(key) != _visibilityCache.end();
 }
 
 void TileEngine::resetVisibilityCache()

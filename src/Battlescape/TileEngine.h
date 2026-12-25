@@ -19,6 +19,7 @@
  */
 #include <vector>
 #include <set>
+#include <unordered_map>
 #include "Position.h"
 #include "BattlescapeGame.h"
 #include "../Mod/RuleItem.h"
@@ -124,7 +125,7 @@ private:
 	Position _eventVisibilitySectorL, _eventVisibilitySectorR, _eventVisibilityObserverPos;
 	std::vector<BattleUnit*> _movingUnitPrev;
 	BattleUnit* _movingUnit = nullptr;
-	std::map<std::pair<int, int>, bool> _visibilityCache;
+	std::unordered_map<uint64_t, bool> _visibilityCache;
 	mutable std::vector<Position> _trajectoryBuffer;
 
 	/// Add light source.

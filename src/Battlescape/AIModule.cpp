@@ -3189,7 +3189,7 @@ bool AIModule::visibleToAnyFriend(BattleUnit* target) const
 void AIModule::brutalThink(BattleAction* action)
 {
 	// Step 1: Check whether we wait for someone else on our team to move first
-	int myReachable = getReachableBy(_unit, _ranOutOfTUs, true).size();
+	int myReachable = getReachableBy(_unit, _ranOutOfTUs, _tuWhenChecking != _unit->getTimeUnits()).size();
 	float myDist = 0;
 	bool IAmMindControlled = false;
 	if (_unit->getFaction() != _unit->getOriginalFaction())
@@ -3721,6 +3721,9 @@ void AIModule::brutalThink(BattleAction* action)
 	}
 	Position travelTarget = myPos;
 	bool enemyHasHighGround = false;
+	std::vector<BattleUnit*> activeUnits;
+	activeUnits.reserve(_save->getUnits()->size());
+	for (BattleUnit* u : *(_save->getUnits())) if (!u->isOut()) activeUnits.push_back(u);
 	std::unordered_map<int, MoveEvaluation> moveMap;
 	if (unitToWalkTo != NULL)
 	{
@@ -3801,11 +3804,9 @@ void AIModule::brutalThink(BattleAction* action)
 			viewDistance = std::min(viewDistance, (float)(_save->getMod()->getMaxViewDistance() / (1.0 + maxSmoke / 3.0)));
 			float highestDamage = 0;
 			bool specialDoorCase = false;
-			for (BattleUnit* unit : *(_save->getUnits()))
+			for (BattleUnit* unit : activeUnits)
 			{
 				Position unitPosition = unit->getPosition();
-				if (unit->isOut())
-					continue;
 				if (!_unit->isCheatOnMovement() && unit->getFaction() != _unit->getFaction())
 					unitPosition = _save->getTileCoords(unit->getTileLastSpotted(_unit->getFaction()));
 				float unitDist = Position::distance(pos, unitPosition);
@@ -3861,18 +3862,23 @@ void AIModule::brutalThink(BattleAction* action)
 					{
 						if (!lineOfFire)
 						{
+							bool hasRoughSight = lineOfFireBeforeFriendCheck || hasTileSight(pos, unit->getPosition());
+							if (!hasRoughSight && !(originAction.weapon && originAction.weapon->getArcingShot(BA_SNAPSHOT)) && !_grenade)
+								continue;
 							originAction.target = unit->getPosition();
 							Position origin = _save->getTileEngine()->getOriginVoxel(originAction, tile);
 							if (originAction.weapon && originAction.weapon->getArcingShot(BA_SNAPSHOT))
 								lineOfFire = validateArcingShot(&originAction, tile);
 							else
 								lineOfFire = _save->getTileEngine()->canTargetUnit(&origin, unit->getTile(), nullptr, _unit, false);
-							BattleAction* throwAction = grenadeThrowAction(originAction.target);
-							if (throwAction)
+							if (!lineOfFire && _grenade && !_save->getTile(originAction.target)->getDangerous())
 							{
-								if (!lineOfFire && !_save->getTile(originAction.target)->getDangerous())
+								BattleAction* throwAction = grenadeThrowAction(originAction.target);
+								if (throwAction)
+								{
 									lineOfFire = validateArcingShot(throwAction, tile);
-								delete throwAction;
+									delete throwAction;
+								}
 							}
 							if (lineOfFire && Options::battleRealisticAccuracy)
 							{
