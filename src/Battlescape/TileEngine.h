@@ -125,6 +125,7 @@ private:
 	std::vector<BattleUnit*> _movingUnitPrev;
 	BattleUnit* _movingUnit = nullptr;
 	std::map<std::pair<int, int>, bool> _visibilityCache;
+	mutable std::vector<Position> _trajectoryBuffer;
 
 	/// Add light source.
 	void addLight(MapSubset gs, Position center, int power, LightLayers layer);

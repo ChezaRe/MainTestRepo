@@ -92,7 +92,9 @@ private:
 	Position _cacheCursorPosition;
 	int _cacheHasLOS; // -1 = unknown, 0 = no LOS, 1 = has LOS
 	int _cacheAccuracy; // -1 = unknown
-	int _cacheAccuracyTextColor = -1;
+	int _cacheAccuracyTextColor = -1, _cacheMaxVoxels = 0;
+	double _cacheMaxExposure = 0.0;
+	mutable std::vector<std::pair<Position, int>> _nvPlayerUnitsCache;
 	int _animFrame;
 	Projectile *_projectile;
 	bool _followProjectile;

@@ -3340,6 +3340,8 @@ void AIModule::brutalThink(BattleAction* action)
 	if (Options::strafe && wantToRun())
 		bam = BAM_RUN;
 	_allPathFindingNodes = _save->getPathfinding()->findReachablePathFindingNodes(_unit, BattleActionCost(), dummy, true, NULL, NULL, false, false, bam);
+	_allNodesGrid.assign(_save->getMapSizeXYZ(), nullptr);
+	for (auto* pn : _allPathFindingNodes) { int i = _save->getTileIndex(pn->getPosition()); if (i >= 0 && i < (int)_allNodesGrid.size()) _allNodesGrid[i] = pn; }
 	BattleUnit* unitToFaceTo = NULL;
 
 	float shortestDist = FLT_MAX;
@@ -4698,6 +4700,10 @@ int AIModule::tuCostToReachPosition(Position pos, const std::vector<PathfindingN
 		return tuCostToClosestNode;
 	if (actor == NULL)
 		actor = _unit;
+	if (!nodeVector.empty() && nodeVector.data() == _allPathFindingNodes.data()) {
+		int i = _save->getTileIndex(pos);
+		if (i >= 0 && i < (int)_allNodesGrid.size() && _allNodesGrid[i]) return _allNodesGrid[i]->getTUCost(false).time;
+	}
 	for (auto pn : nodeVector)
 	{
 		if (pos == pn->getPosition())
@@ -4884,15 +4890,8 @@ Position AIModule::closestToGoTowards(Position target, std::vector<PathfindingNo
 
 bool AIModule::isPathToPositionSave(Position target, bool &saveForProxies)
 {
-	PathfindingNode *targetNode = NULL;
-	for (auto pn : _allPathFindingNodes)
-	{
-		if (target == pn->getPosition())
-		{
-			targetNode = pn;
-			break;
-		}
-	}
+	int tIdx = _save->getTileIndex(target);
+	PathfindingNode *targetNode = (tIdx >= 0 && tIdx < (int)_allNodesGrid.size()) ? _allNodesGrid[tIdx] : nullptr;
 	bool save = true;
 	if (targetNode != NULL)
 	{
@@ -5777,9 +5776,11 @@ void AIModule::brutalGrenadeAction()
 		// We don't want to nade someone who's already been naded
 		if (target->getTile() && target->getTile()->getDangerous())
 			continue;
-		for (int x = 0; x < _save->getMapSizeX(); ++x)
+		int minX = std::max(0, target->getPosition().x - radius), maxX = std::min(_save->getMapSizeX() - 1, target->getPosition().x + radius);
+		int minY = std::max(0, target->getPosition().y - radius), maxY = std::min(_save->getMapSizeY() - 1, target->getPosition().y + radius);
+		for (int x = minX; x <= maxX; ++x)
 		{
-			for (int y = 0; y < _save->getMapSizeY(); ++y)
+			for (int y = minY; y <= maxY; ++y)
 			{
 				Position currentPosition(x, y, target->getPosition().z);
 				int dist = Position::distance2d(currentPosition, target->getPosition());
@@ -6082,18 +6083,9 @@ Position AIModule::closestPositionEnemyCouldReach(BattleUnit *enemy)
 		return _unit->getPosition();
 	PathfindingNode *targetNode = NULL;
 	int tu = 0;
-	for (auto pn : _allPathFindingNodes)
-	{
-		Position enemyPositon = _save->getTileCoords(enemy->getTileLastSpotted(_unit->getFaction()));
-		if (_unit->isCheatOnMovement())
-			enemyPositon = enemy->getPosition();
-		if (enemyPositon == pn->getPosition())
-		{
-			targetNode = pn;
-			tu = pn->getTUCost(false).time;
-			break;
-		}
-	}
+	Position enemyPositon = _unit->isCheatOnMovement() ? enemy->getPosition() : _save->getTileCoords(enemy->getTileLastSpotted(_unit->getFaction()));
+	int eIdx = _save->getTileIndex(enemyPositon);
+	if (eIdx >= 0 && eIdx < (int)_allNodesGrid.size() && _allNodesGrid[eIdx]) { targetNode = _allNodesGrid[eIdx]; tu = targetNode->getTUCost(false).time; }
 	tu -= getMaxTU(enemy);
 	if (targetNode != NULL)
 	{
@@ -6698,14 +6690,9 @@ int AIModule::requiredWayPointCount(Position to, const std::vector<PathfindingNo
 std::vector<Position> AIModule::getPositionsOnPathTo(Position target, const std::vector<PathfindingNode*> nodeVector)
 {
 	PathfindingNode* targetNode = NULL;
-	for (auto pn : nodeVector)
-	{
-		if (target == pn->getPosition())
-		{
-			targetNode = pn;
-			break;
-		}
-	}
+	if (!nodeVector.empty() && nodeVector.data() == _allPathFindingNodes.data()) {
+		int i = _save->getTileIndex(target); if (i >= 0 && i < (int)_allNodesGrid.size()) targetNode = _allNodesGrid[i];
+	} else { for (auto pn : nodeVector) if (target == pn->getPosition()) { targetNode = pn; break; } }
 	std::vector<Position> positions;
 	if (targetNode != NULL)
 	{

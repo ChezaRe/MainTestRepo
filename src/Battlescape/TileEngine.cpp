@@ -886,6 +886,7 @@ TileEngine::TileEngine(SavedBattleGame *save, Mod *mod) :
 {
 	_blockVisibility.resize(save->getMapSizeXYZ());
 	_staticLightCache.resize(save->getMapSizeXYZ(), 0);
+	_trajectoryBuffer.reserve(256);
 	_cacheTilePos = invalid;
 
 	if (Options::oxceTogglePersonalLightType == 2)
@@ -2086,7 +2087,7 @@ bool TileEngine::isTileInLOS(BattleAction *action, Tile *tile, bool drawing)
 
 	Position originVoxel = getOriginVoxel(tempAction, currentUnit->getTile());
 	Position scanVoxel;
-	std::vector<Position> _trajectory;
+	_trajectoryBuffer.clear(); auto& _trajectory = _trajectoryBuffer;
 	bool seen = false;
 
 	bool forceFire = Options::forceFire && _save->isCtrlPressed(true) && _save->getSide() == FACTION_PLAYER;
@@ -2244,7 +2245,7 @@ double TileEngine::checkVoxelExposure(Position *originVoxel, Tile *tile, BattleU
 	isDebug = isDebug && _save->getDebugMode();
 	if (excludeUnit && excludeUnit->isAIControlled()) isSimpleMode = true;
 
-	std::vector<Position> _trajectory;
+	_trajectoryBuffer.clear(); auto& _trajectory = _trajectoryBuffer;
 	Position scanVoxel;
 	BattleUnit *targetUnit = tile->getUnit();
 	if (targetUnit == nullptr) return 0; //no unit in this tile, even if it elevated and appearing in it.
@@ -2460,7 +2461,7 @@ double TileEngine::checkVoxelExposure(Position *originVoxel, Tile *tile, BattleU
  */
 bool TileEngine::canTargetUnit(Position *originVoxel, Tile *tile, Position *scanVoxel, BattleUnit *excludeUnit, bool rememberObstacles, BattleUnit *potentialUnit)
 {
-	std::vector<Position> _trajectory;
+	_trajectoryBuffer.clear(); auto& _trajectory = _trajectoryBuffer;
 
 	BattleUnit *targetUnit;
 	bool hypothetical = potentialUnit != 0;
@@ -2713,7 +2714,7 @@ bool TileEngine::canTargetTile(Position *originVoxel, Tile *tile, int part, Posi
 	static int northWallSpiral[14] = {7,0, 9,0, 6,0, 11,0, 4,0, 13,0, 2,0};
 
 	Position targetVoxel = Position((tile->getPosition().x * 16), (tile->getPosition().y * 16), tile->getPosition().z * 24);
-	std::vector<Position> _trajectory;
+	_trajectoryBuffer.clear(); auto& _trajectory = _trajectoryBuffer;
 
 	int *spiralArray;
 	int spiralCount;

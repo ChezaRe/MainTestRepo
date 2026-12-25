@@ -64,7 +64,7 @@ private:
 	Node *_fromNode, *_toNode;
 	bool _foundBaseModuleToDestroy;
 	std::vector<int> _reachable, _reachableWithAttack, _wasHitBy;
-	std::vector<PathfindingNode*> _allPathFindingNodes;
+	std::vector<PathfindingNode*> _allPathFindingNodes, _allNodesGrid;
 	Position _positionAtStartOfTurn;
 	int _tuCostToReachClosestPositionToBreakLos;
 	int _energyCostToReachClosestPositionToBreakLos;

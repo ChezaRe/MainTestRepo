@@ -920,6 +920,8 @@ void Map::drawTerrain(Surface *surface)
 		movingUnitPosition = movingUnit->getPosition();
 	}
 
+	_nvPlayerUnitsCache.clear();
+	if (_nvColor != 0) for (const auto* bu : *_save->getUnits()) if (bu->getFaction() == FACTION_PLAYER && !bu->isOut()) _nvPlayerUnitsCache.emplace_back(bu->getPosition(), bu->getMaxViewDistanceAtDarkSquared());
 	surface->lock();
 	const Position cameraPos = _camera->getMapOffset();
 	for (int itZ = beginZ; itZ <= endZ; itZ++)
@@ -1530,6 +1532,7 @@ void Map::drawTerrain(Surface *surface)
 										accuracyInteger = _cacheAccuracy;
 										_txtAccuracy->setColor(_cacheAccuracyTextColor);
 										targetSelf = _cacheTargetSelf;
+										maxVoxels = _cacheMaxVoxels; maxExposure = _cacheMaxExposure;
 									}
 									else
 									{
@@ -1698,6 +1701,7 @@ void Map::drawTerrain(Surface *surface)
 										_cacheAccuracy = accuracyInteger;
 										_cacheIsKneeled = isKneeled;
 										_cacheTargetSelf = targetSelf;
+										_cacheMaxVoxels = maxVoxels; _cacheMaxExposure = maxExposure;
 									}
 
 									if (isCtrlPressed && maxVoxels > 0)
@@ -2376,17 +2380,9 @@ int Map::reShade(Tile *tile) const
 		return tile->getShade();
 	}
 
-	// hybrid night vision (local)
-	for (const auto* bu : *_save->getUnits())
-	{
-		if (bu->getFaction() == FACTION_PLAYER && !bu->isOut())
-		{
-			if (Position::distance2dSq(tile->getPosition(), bu->getPosition()) <= bu->getMaxViewDistanceAtDarkSquared())
-			{
-				return tile->getShade() > _fadeShade ? _fadeShade : tile->getShade();
-			}
-		}
-	}
+	for (const auto& e : _nvPlayerUnitsCache)
+		if (Position::distance2dSq(tile->getPosition(), e.first) <= e.second)
+			return tile->getShade() > _fadeShade ? _fadeShade : tile->getShade();
 
 	// hybrid night vision (global)
 	return std::min(+NIGHT_VISION_MAX_SHADE, tile->getShade());
