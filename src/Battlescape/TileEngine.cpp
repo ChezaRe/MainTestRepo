@@ -2192,7 +2192,8 @@ bool TileEngine::isTileInLOS(BattleAction *action, Tile *tile, bool drawing)
 				}
 				else if (test == V_UNIT)
 				{
-					BattleUnit *hitUnit = _save->getTile(hitPos)->getUnit();
+					Tile *hitTile = _save->getTile(hitPos);
+					BattleUnit *hitUnit = hitTile ? hitTile->getOverlappingUnit(_save) : nullptr;
 					BattleUnit *targetUnit = drawing ? tile->getUnit() : tile->getOverlappingUnit(_save);
 					if (hitUnit != targetUnit)
 					{
