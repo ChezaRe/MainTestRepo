@@ -578,6 +578,7 @@ BattleItem *Inventory::getSelectedItem() const
  */
 void Inventory::setSelectedItem(BattleItem *item)
 {
+	_selfUsedInHand = false;
 	_selItem = (item && !item->getRules()->isFixed()) ? item : 0;
 	if (_selItem)
 	{
@@ -1918,10 +1919,19 @@ int Inventory::getSelfUseCost(int *m, int *u) const {
 	if (r->getBattleType() != BT_MEDIKIT || !r->getAllowTargetSelf()) return -1;
 	if (_selItem->getHealQuantity()<=0 && _selItem->getPainKillerQuantity()<=0 && _selItem->getStimulantQuantity()<=0) return -1;
 	int mc = 0;
-	if (_selItem->getSlot() && _selItem->getSlot()->getType() != INV_HAND) {
-		int cR = _inventorySlotRightHand ? _selItem->getMoveToCost(_inventorySlotRightHand) : -1;
-		int cL = _inventorySlotLeftHand ? _selItem->getMoveToCost(_inventorySlotLeftHand) : -1;
-		mc = (cR>=0 && cL>=0) ? std::min(cR,cL) : (cR>=0 ? cR : (cL>=0 ? cL : 0));
+	if (!_selfUsedInHand && _selItem->getSlot() && _selItem->getSlot()->getType() != INV_HAND) {
+		BattleItem *rw = _selUnit->getRightHandWeapon();
+		BattleItem *lw = _selUnit->getLeftHandWeapon();
+		bool freeR = _inventorySlotRightHand && r->canBePlacedIntoInventorySection(_inventorySlotRightHand)
+			&& !overlapItems(_selUnit, _selItem, _inventorySlotRightHand)
+			&& (!lw || !lw->getRules()->isBlockingBothHands());
+		bool freeL = _inventorySlotLeftHand && r->canBePlacedIntoInventorySection(_inventorySlotLeftHand)
+			&& !overlapItems(_selUnit, _selItem, _inventorySlotLeftHand)
+			&& (!rw || !rw->getRules()->isBlockingBothHands());
+		if (!freeR && !freeL) return -1;
+		int cR = freeR ? _selItem->getMoveToCost(_inventorySlotRightHand) : INT_MAX;
+		int cL = freeL ? _selItem->getMoveToCost(_inventorySlotLeftHand) : INT_MAX;
+		mc = std::min(cR, cL);
 	}
 	BattleAction a; a.actor = _selUnit; a.weapon = _selItem; a.type = BA_USE; a.updateTU();
 	if (m) *m = mc;
@@ -1942,6 +1952,7 @@ bool Inventory::useOnSelf() {
 	else if (pk>0 && _selUnit->getMorale()<100) act = BMA_PAINKILLER;
 	else if (h>0) act = BMA_HEAL; else if (st>0) act = BMA_STIMULANT; else act = BMA_PAINKILLER;
 	_selUnit->spendTimeUnits(tot);
+	_selfUsedInHand = true;
 	BattleAction a; a.actor=_selUnit; a.weapon=_selItem; a.type=BA_USE;
 	SavedBattleGame *sv = _game->getSavedGame()->getSavedBattle();
 	sv->getTileEngine()->medikitUse(&a, _selUnit, act, bp);

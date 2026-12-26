@@ -46,7 +46,7 @@ private:
 	WarningMessage *_warning;
 	BattleUnit *_selUnit;
 	BattleItem *_selItem;
-	bool _blockPaperdoll = false;
+	bool _blockPaperdoll = false, _selfUsedInHand = false;
 	bool _tu, _base;
 	BattleItem *_mouseOverItem;
 	int _groundOffset, _animFrame;
