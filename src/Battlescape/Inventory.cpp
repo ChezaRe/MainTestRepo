@@ -744,14 +744,75 @@ void Inventory::mouseClick(Action *action, State *state)
 								allowed = false;
 							}
 						}
+						bool didAction = false;
 						if (allowed)
 						{
 							_selItem = item; // don't worry, we'll unselect it later!
 							if (unload(quickUnload))
 							{
 								_game->getMod()->getSoundByDepth(_depth, Mod::ITEM_DROP)->play();
+								didAction = true;
 							}
 							_selItem = 0; // see, I told you!
+						}
+						if (!didAction && slot->getType() == INV_HAND && item->getPrevSlot() != nullptr)
+						{
+							const RuleInventory *prevS = item->getPrevSlot();
+							int px = item->getPrevSlotX();
+							int py = item->getPrevSlotY();
+							if (!item->getRules()->canBePlacedIntoInventorySection(prevS))
+							{
+								_warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION"));
+							}
+							else if (overlapItems(_selUnit, item, prevS, px, py) || !prevS->fitItemInSlot(item->getRules(), px, py))
+							{
+								_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_SPACE"));
+							}
+							else if (_tu && !_selUnit->spendTimeUnits(item->getMoveToCost(prevS)))
+							{
+								_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS"));
+							}
+							else
+							{
+								moveItem(item, prevS, px, py);
+								_game->getMod()->getSoundByDepth(_depth, Mod::ITEM_DROP)->play();
+								drawItems();
+							}
+						}
+						else if (!didAction && slot->getType() == INV_SLOT)
+						{
+							BattleItem *rw = _selUnit->getRightHandWeapon();
+							BattleItem *lw = _selUnit->getLeftHandWeapon();
+							const RuleItem *ir = item->getRules();
+							bool freeR = _inventorySlotRightHand && ir->canBePlacedIntoInventorySection(_inventorySlotRightHand)
+								&& !overlapItems(_selUnit, item, _inventorySlotRightHand)
+								&& (!lw || !lw->getRules()->isBlockingBothHands())
+								&& (!ir->isBlockingBothHands() || !lw);
+							bool freeL = _inventorySlotLeftHand && ir->canBePlacedIntoInventorySection(_inventorySlotLeftHand)
+								&& !overlapItems(_selUnit, item, _inventorySlotLeftHand)
+								&& (!rw || !rw->getRules()->isBlockingBothHands())
+								&& (!ir->isBlockingBothHands() || !rw);
+							if (!freeR && !freeL)
+							{
+								_warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION"));
+							}
+							else
+							{
+								int cR = freeR ? item->getMoveToCost(_inventorySlotRightHand) : INT_MAX;
+								int cL = freeL ? item->getMoveToCost(_inventorySlotLeftHand) : INT_MAX;
+								RuleInventory *destHand = (cR <= cL) ? _inventorySlotRightHand : _inventorySlotLeftHand;
+								int cost = std::min(cR, cL);
+								if (_tu && !_selUnit->spendTimeUnits(cost))
+								{
+									_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS"));
+								}
+								else
+								{
+									moveItem(item, destHand, 0, 0);
+									_game->getMod()->getSoundByDepth(_depth, Mod::ITEM_DROP)->play();
+									drawItems();
+								}
+							}
 						}
 					}
 					else if (item->getRules()->isFixed())
@@ -2003,14 +2064,6 @@ bool Inventory::trySwapItems(BattleItem *target)
 	const RuleItem *ruleA = _selItem->getRules();
 	const RuleItem *ruleB = target->getRules();
 
-	// 1. Check section restrictions
-	if (!ruleA->canBePlacedIntoInventorySection(slotB) || !ruleB->canBePlacedIntoInventorySection(slotA))
-	{
-		_warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION"));
-		return false;
-	}
-
-	// 2. Check two-handed / blockBothHands conflicts when swapping into hands
 	auto checkHandBlock = [&](const RuleInventory *destSlot, const RuleItem *movingRule, BattleItem *ignoredItem) -> bool
 	{
 		if (destSlot->getType() != INV_HAND) return true;
@@ -2024,20 +2077,7 @@ bool Inventory::trySwapItems(BattleItem *target)
 		}
 		return true;
 	};
-	if (!checkHandBlock(slotB, ruleA, target) || !checkHandBlock(slotA, ruleB, _selItem))
-	{
-		_warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION"));
-		return false;
-	}
 
-	// 3. Check grid fit
-	if (!slotB->fitItemInSlot(ruleA, xB, yB) || !slotA->fitItemInSlot(ruleB, xA, yA))
-	{
-		_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_SPACE"));
-		return false;
-	}
-
-	// 4. Check overlaps ignoring both swapped items
 	auto hasOtherOverlap = [&](BattleItem *movingItem, const RuleInventory *destSlot, int dx, int dy) -> bool
 	{
 		if (destSlot->getType() == INV_GROUND) return false;
@@ -2058,37 +2098,75 @@ bool Inventory::trySwapItems(BattleItem *target)
 		return false;
 	};
 
-	if (hasOtherOverlap(_selItem, slotB, xB, yB) || hasOtherOverlap(target, slotA, xA, yA))
+	if (!ruleA->canBePlacedIntoInventorySection(slotB) || !checkHandBlock(slotB, ruleA, target))
+	{
+		_warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION"));
+		return false;
+	}
+	if (!slotB->fitItemInSlot(ruleA, xB, yB) || hasOtherOverlap(_selItem, slotB, xB, yB))
 	{
 		_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_SPACE"));
 		return false;
 	}
 
-	// 5. Check and spend TU cost for both moves
-	int tuCost = _selItem->getMoveToCost(slotB) + target->getMoveToCost(slotA);
+	const RuleInventory *destB = slotA;
+	int destBX = xA;
+	int destBY = yA;
+	bool usePrev = false;
+
+	if (slotB->getType() == INV_HAND && target->getPrevSlot() != nullptr)
+	{
+		const RuleInventory *prevS = target->getPrevSlot();
+		int px = target->getPrevSlotX();
+		int py = target->getPrevSlotY();
+		if (ruleB->canBePlacedIntoInventorySection(prevS) &&
+			prevS->fitItemInSlot(ruleB, px, py) &&
+			!hasOtherOverlap(target, prevS, px, py))
+		{
+			destB = prevS;
+			destBX = px;
+			destBY = py;
+			usePrev = true;
+		}
+	}
+
+	if (!usePrev)
+	{
+		if (!ruleB->canBePlacedIntoInventorySection(destB) || !checkHandBlock(destB, ruleB, _selItem))
+		{
+			_warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION"));
+			return false;
+		}
+		if (!destB->fitItemInSlot(ruleB, destBX, destBY) || hasOtherOverlap(target, destB, destBX, destBY))
+		{
+			_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_SPACE"));
+			return false;
+		}
+	}
+
+	int tuCost = _selItem->getMoveToCost(slotB) + target->getMoveToCost(destB);
 	if (_tu && !_selUnit->spendTimeUnits(tuCost))
 	{
 		_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS"));
 		return false;
 	}
 
-	// 6. Perform swap
-	bool involvesGround = (slotA->getType() == INV_GROUND || slotB->getType() == INV_GROUND);
+	bool involvesGround = (slotA->getType() == INV_GROUND || slotB->getType() == INV_GROUND || destB->getType() == INV_GROUND);
 	if (slotB->getType() == INV_GROUND)
 	{
 		_stackLevel[target->getSlotX()][target->getSlotY()] -= 1;
 	}
 
 	moveItem(_selItem, slotB, xB, yB);
-	moveItem(target, slotA, xA, yA);
+	moveItem(target, destB, destBX, destBY);
 
 	if (slotB->getType() == INV_GROUND)
 	{
 		_stackLevel[xB][yB] += 1;
 	}
-	if (slotA->getType() == INV_GROUND)
+	if (destB->getType() == INV_GROUND)
 	{
-		_stackLevel[xA][yA] += 1;
+		_stackLevel[destBX][destBY] += 1;
 	}
 
 	setSelectedItem(0);

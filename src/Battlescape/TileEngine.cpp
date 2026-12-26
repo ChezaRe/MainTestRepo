@@ -36,6 +36,7 @@
 #include "../Mod/MapDataSet.h"
 #include "../Mod/Unit.h"
 #include "../Mod/Mod.h"
+#include "../Mod/RuleInventory.h"
 #include "../Mod/Armor.h"
 #include "../Mod/RuleSkill.h"
 #include "../Engine/Options.h"
@@ -5891,6 +5892,17 @@ void TileEngine::itemDropInventory(Tile *t, BattleUnit *unit, bool unprimeItems,
  */
 void TileEngine::itemMoveInventory(Tile *t, BattleUnit *unit, BattleItem *item, const RuleInventory *slot, int x, int y)
 {
+	if (item->getSlot() && slot && item->getSlot() != slot)
+	{
+		if (item->getSlot()->getType() == INV_SLOT && slot->getType() == INV_HAND)
+		{
+			item->setPrevSlot(item->getSlot(), item->getSlotX(), item->getSlotY());
+		}
+		else if (slot->getType() != INV_HAND)
+		{
+			item->setPrevSlot(nullptr);
+		}
+	}
 	// Handle dropping from/to ground.
 	if (slot != item->getSlot())
 	{

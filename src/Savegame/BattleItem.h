@@ -55,6 +55,8 @@ private:
 	int _inventoryMoveCostPercent = 0;
 	const RuleInventory *_inventorySlot;
 	int _inventoryX, _inventoryY;
+	const RuleInventory *_prevInventorySlot = nullptr;
+	int _prevInventoryX = 0, _prevInventoryY = 0;
 	BattleItem *_ammoItem[RuleItem::AmmoSlotMax] = { };
 	bool _ammoVisibility[RuleItem::AmmoSlotMax] = { };
 	int _fuseTimer, _ammoQuantity;
@@ -143,6 +145,10 @@ public:
 	int getSlotY() const;
 	/// Sets the item's inventory Y position.
 	void setSlotY(int y);
+	const RuleInventory *getPrevSlot() const { return _prevInventorySlot; }
+	int getPrevSlotX() const { return _prevInventoryX; }
+	int getPrevSlotY() const { return _prevInventoryY; }
+	void setPrevSlot(const RuleInventory *s, int x = 0, int y = 0) { _prevInventorySlot = s; _prevInventoryX = x; _prevInventoryY = y; }
 	/// Checks if the item is occupying a slot.
 	bool occupiesSlot(int x, int y, BattleItem *item = 0) const;
 	/// Gets the item's floor sprite.
