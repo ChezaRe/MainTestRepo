@@ -755,28 +755,84 @@ void Inventory::mouseClick(Action *action, State *state)
 							}
 							_selItem = 0; // see, I told you!
 						}
-						if (!didAction && slot->getType() == INV_HAND && item->getPrevSlot() != nullptr)
+						if (!didAction && slot->getType() == INV_HAND)
 						{
-							const RuleInventory *prevS = item->getPrevSlot();
-							int px = item->getPrevSlotX();
-							int py = item->getPrevSlotY();
-							if (!item->getRules()->canBePlacedIntoInventorySection(prevS))
+							bool stowed = false;
+							std::string stowWarning = "STR_NOT_ENOUGH_SPACE";
+							// 1. Try returning to previous slot if remembered
+							if (item->getPrevSlot() != nullptr)
 							{
-								_warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION"));
+								const RuleInventory *prevS = item->getPrevSlot();
+								int px = item->getPrevSlotX();
+								int py = item->getPrevSlotY();
+								if (item->getRules()->canBePlacedIntoInventorySection(prevS) &&
+									!overlapItems(_selUnit, item, prevS, px, py) &&
+									prevS->fitItemInSlot(item->getRules(), px, py))
+								{
+									if (!_tu || _selUnit->spendTimeUnits(item->getMoveToCost(prevS)))
+									{
+										moveItem(item, prevS, px, py);
+										_game->getMod()->getSoundByDepth(_depth, Mod::ITEM_DROP)->play();
+										drawItems();
+									}
+									else
+									{
+										_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS"));
+									}
+									stowed = true;
+								}
 							}
-							else if (overlapItems(_selUnit, item, prevS, px, py) || !prevS->fitItemInSlot(item->getRules(), px, py))
+							// 2. Otherwise find best suitable INV_SLOT (default slot -> category order -> lowest TU cost)
+							if (!stowed)
 							{
-								_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_SPACE"));
-							}
-							else if (_tu && !_selUnit->spendTimeUnits(item->getMoveToCost(prevS)))
-							{
-								_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS"));
-							}
-							else
-							{
-								moveItem(item, prevS, px, py);
-								_game->getMod()->getSoundByDepth(_depth, Mod::ITEM_DROP)->play();
-								drawItems();
+								const RuleInventory *defSlot = item->getRules()->getDefaultInventorySlot();
+								if (defSlot && defSlot->getType() == INV_SLOT)
+								{
+									stowed = fitItem(defSlot, item, stowWarning);
+								}
+								if (!stowed && stowWarning != "STR_NOT_ENOUGH_TIME_UNITS")
+								{
+									auto *cat = item->getRules()->getFirstCategoryWithInvOrder(_game->getMod());
+									if (cat)
+									{
+										for (const auto &sName : cat->getInvOrder())
+										{
+											RuleInventory *cSlot = _game->getMod()->getInventory(sName, false);
+											if (cSlot && cSlot->getType() == INV_SLOT)
+											{
+												stowed = fitItem(cSlot, item, stowWarning);
+												if (stowed || stowWarning == "STR_NOT_ENOUGH_TIME_UNITS") break;
+											}
+										}
+									}
+								}
+								if (!stowed && stowWarning != "STR_NOT_ENOUGH_TIME_UNITS")
+								{
+									const RuleInventory *bestSlot = nullptr;
+									int bestCost = INT_MAX;
+									std::string tmpWarn;
+									for (const auto &sName : _game->getMod()->getInvsList())
+									{
+										RuleInventory *cand = _game->getMod()->getInventory(sName, true);
+										if (cand && cand->getType() == INV_SLOT && fitItem(cand, item, tmpWarn, true))
+										{
+											int c = item->getMoveToCost(cand);
+											if (c < bestCost)
+											{
+												bestCost = c;
+												bestSlot = cand;
+											}
+										}
+									}
+									if (bestSlot)
+									{
+										stowed = fitItem(bestSlot, item, stowWarning);
+									}
+								}
+								if (!stowed)
+								{
+									_warning->showMessage(_game->getLanguage()->getString(stowWarning));
+								}
 							}
 						}
 						else if (!didAction && slot->getType() == INV_SLOT)
