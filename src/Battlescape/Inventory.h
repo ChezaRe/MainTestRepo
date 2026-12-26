@@ -46,6 +46,7 @@ private:
 	WarningMessage *_warning;
 	BattleUnit *_selUnit;
 	BattleItem *_selItem;
+	bool _blockPaperdoll = false;
 	bool _tu, _base;
 	BattleItem *_mouseOverItem;
 	int _groundOffset, _animFrame;
@@ -99,6 +100,9 @@ public:
 	BattleItem *getSelectedItem() const;
 	/// Sets the currently selected item.
 	void setSelectedItem(BattleItem *item);
+	int getSelfUseCost(int *m=0, int *u=0) const;
+	bool useOnSelf();
+	bool consumePaperdollBlock();
 	/// Sets the search string.
 	void setSearchString(const std::string &searchString);
 	/// Sets the hand filter (0 = all, 1 = twoHanded: false, 2 = twoHanded: true, 3 = blockBothHands: true).

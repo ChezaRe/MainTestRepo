@@ -787,6 +787,7 @@ void InventoryState::saveEquipmentLayout()
  */
 void InventoryState::btnArmorClick(Action *action)
 {
+	if (_inv->consumePaperdollBlock()) return;
 	// don't accept clicks when moving items
 	if (_inv->getSelectedItem() != 0)
 	{
@@ -1861,6 +1862,8 @@ void InventoryState::invClick(Action *act)
 {
 	updateStats();
 	_prev_key = 0, _key_repeats = 0;
+	if (_inv->getSelectedItem()) invMouseOver(act);
+	else if (_selfTip) { _txtItem->setText(""); _selfTip = false; }
 }
 
 /**
@@ -1970,12 +1973,25 @@ void InventoryState::calculateCurrentDamageTooltip()
  * Shows item info.
  * @param action Pointer to an action.
  */
-void InventoryState::invMouseOver(Action *)
+void InventoryState::invMouseOver(Action *act)
 {
 	if (_inv->getSelectedItem() != 0)
 	{
+		int mc=0, uc=0, tot=_inv->getSelfUseCost(&mc, &uc);
+		if (act && tot >= 0)
+		{
+			int mx=(int)floor(act->getAbsoluteXMouse())-_inv->getX(), my=(int)floor(act->getAbsoluteYMouse())-_inv->getY();
+			if (mx>=RuleInventory::PAPERDOLL_X && mx<RuleInventory::PAPERDOLL_X+RuleInventory::PAPERDOLL_W && my>=RuleInventory::PAPERDOLL_Y && my<RuleInventory::PAPERDOLL_Y+RuleInventory::PAPERDOLL_H)
+			{
+				std::ostringstream ss; ss << tr(_inv->getSelectedItem()->getRules()->getMedikitActionName()) << " (TU: " << tot;
+				if (mc > 0) ss << " = " << mc << "+" << uc;
+				ss << ")"; _txtItem->setText(ss.str()); _selfTip = true; return;
+			}
+		}
+		if (_selfTip) { _txtItem->setText(""); _selfTip = false; }
 		return;
 	}
+	_selfTip = false;
 
 	bool altPressed = _game->isAltPressed();
 	bool currentDamageTooltipItemChanged = false;

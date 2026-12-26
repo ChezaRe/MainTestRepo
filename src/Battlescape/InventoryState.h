@@ -67,7 +67,7 @@ private:
 	int _mouseHoverItemFrame = 0;
 	BattleItem *_mouseHoverItem = nullptr;
 	BattleItem *_currentDamageTooltipItem = nullptr;
-	bool _reloadUnit;
+	bool _reloadUnit, _selfTip = false;
 	int _globalLayoutIndex;
 	int _prev_key = 0, _key_repeats = 0;
 	/// Helper method for Create Template button

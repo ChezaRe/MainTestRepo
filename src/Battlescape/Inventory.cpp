@@ -49,6 +49,7 @@
 #include "../Engine/Screen.h"
 #include "../Engine/CrossPlatform.h"
 #include "TileEngine.h"
+#include "BattlescapeGame.h"
 
 namespace OpenXcom
 {
@@ -1114,6 +1115,10 @@ void Inventory::mouseClick(Action *action, State *state)
 			}
 			else
 			{
+				int mx=(int)floor(action->getAbsoluteXMouse())-getX(), my=(int)floor(action->getAbsoluteYMouse())-getY();
+				if(mx>=RuleInventory::PAPERDOLL_X && mx<RuleInventory::PAPERDOLL_X+RuleInventory::PAPERDOLL_W && my>=RuleInventory::PAPERDOLL_Y && my<RuleInventory::PAPERDOLL_Y+RuleInventory::PAPERDOLL_H){_blockPaperdoll = true; useOnSelf();}
+				else
+				{
 				// try again, using the position of the mouse cursor, not the item (slightly more intuitive for stacking)
 				x = (int)floor(action->getAbsoluteXMouse()) - getX();
 				y = (int)floor(action->getAbsoluteYMouse()) - getY();
@@ -1136,6 +1141,7 @@ void Inventory::mouseClick(Action *action, State *state)
 							_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS"));
 						}
 					}
+				}
 				}
 			}
 		}
@@ -1905,4 +1911,45 @@ void Inventory::playSound(int sound)
 	}
 }
 
+
+int Inventory::getSelfUseCost(int *m, int *u) const {
+	if (!_selItem || !_selUnit || !_tu) return -1;
+	const RuleItem *r = _selItem->getRules();
+	if (r->getBattleType() != BT_MEDIKIT || !r->getAllowTargetSelf()) return -1;
+	if (_selItem->getHealQuantity()<=0 && _selItem->getPainKillerQuantity()<=0 && _selItem->getStimulantQuantity()<=0) return -1;
+	int mc = 0;
+	if (_selItem->getSlot() && _selItem->getSlot()->getType() != INV_HAND) {
+		int cR = _inventorySlotRightHand ? _selItem->getMoveToCost(_inventorySlotRightHand) : -1;
+		int cL = _inventorySlotLeftHand ? _selItem->getMoveToCost(_inventorySlotLeftHand) : -1;
+		mc = (cR>=0 && cL>=0) ? std::min(cR,cL) : (cR>=0 ? cR : (cL>=0 ? cL : 0));
+	}
+	BattleAction a; a.actor = _selUnit; a.weapon = _selItem; a.type = BA_USE; a.updateTU();
+	if (m) *m = mc;
+	if (u) *u = a.Time;
+	return mc + a.Time;
+}
+bool Inventory::consumePaperdollBlock() { bool b = _blockPaperdoll; _blockPaperdoll = false; return b; }
+bool Inventory::useOnSelf() {
+	if (!_selItem || !_selUnit) return false;
+	int mc=0, uc=0, tot=getSelfUseCost(&mc, &uc);
+	if (tot < 0) { _warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION")); return false; }
+	if (_selUnit->getTimeUnits() < tot) { _warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS")); return false; }
+	int h=_selItem->getHealQuantity(), pk=_selItem->getPainKillerQuantity(), st=_selItem->getStimulantQuantity();
+	BattleMediKitAction act = BMA_HEAL; UnitBodyPart bp = BODYPART_TORSO;
+	if (h>0 && (_selUnit->getFatalWounds()>0 || _selUnit->getHealth()<_selUnit->getBaseStats()->health)) {
+		int mw=0; for(int i=0;i<BODYPART_MAX;++i){ int w=_selUnit->getFatalWound((UnitBodyPart)i); if(w>mw){mw=w;bp=(UnitBodyPart)i;} }
+	} else if (st>0 && (_selUnit->getStunlevel()>0 || _selUnit->getEnergy()<_selUnit->getBaseStats()->stamina || _selUnit->getMana()<_selUnit->getBaseStats()->mana)) act = BMA_STIMULANT;
+	else if (pk>0 && _selUnit->getMorale()<100) act = BMA_PAINKILLER;
+	else if (h>0) act = BMA_HEAL; else if (st>0) act = BMA_STIMULANT; else act = BMA_PAINKILLER;
+	_selUnit->spendTimeUnits(tot);
+	BattleAction a; a.actor=_selUnit; a.weapon=_selItem; a.type=BA_USE;
+	SavedBattleGame *sv = _game->getSavedGame()->getSavedBattle();
+	sv->getTileEngine()->medikitUse(&a, _selUnit, act, bp);
+	BattleItem *it = _selItem; bool gr = (it->getSlot() && it->getSlot()->getType()==INV_GROUND);
+	sv->getTileEngine()->medikitRemoveIfEmpty(&a);
+	bool ex = std::find(sv->getItems()->begin(), sv->getItems()->end(), it) != sv->getItems()->end();
+	if (!ex) { _selItem=0; _selection->clear(); if(gr) arrangeGround(); else drawItems(); if(_tu) drawGridLabels(!Options::oxceDisableInventoryTuCost); }
+	else { drawSelectedItem(); drawItems(); }
+	return true;
+}
 }
