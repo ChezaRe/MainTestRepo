@@ -102,6 +102,7 @@ public:
 	void setSelectedItem(BattleItem *item);
 	int getSelfUseCost(int *m=0, int *u=0) const;
 	bool useOnSelf();
+	bool trySwapItems(BattleItem *targetItem);
 	bool consumePaperdollBlock();
 	/// Sets the search string.
 	void setSearchString(const std::string &searchString);
