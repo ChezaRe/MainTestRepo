@@ -431,17 +431,6 @@ void Map::drawTileFrame(Surface *surface, int x, int y, Uint8 color)
 void Map::setPalette(const SDL_Color *colors, int firstcolor, int ncolors)
 {
 	Surface::setPalette(colors, firstcolor, ncolors);
-	if (colors && ncolors > 1) {
-		int bestIdx = _moveIndicatorColor, bestDist = 1000000000;
-		for (int i = 1; i < ncolors; ++i) {
-			int idx = firstcolor + i;
-			if (idx == 0 || idx >= 240) continue;
-			int dr = (int)colors[i].r - 255, dg = (int)colors[i].g - 215, db = (int)colors[i].b;
-			int dist = dr * dr + dg * dg + db * db;
-			if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
-		}
-		_moveIndicatorColor = (Uint8)bestIdx;
-	}
 	for (auto* mds : *_save->getMapDataSets())
 	{
 		mds->getSurfaceset()->setPalette(colors, firstcolor, ncolors);
@@ -1055,9 +1044,14 @@ void Map::drawTerrain(Surface *surface)
 
 					bool hasLoot = false;
 					if (_isAltPressed && Options::battleLootHighlight && tile->isDiscovered(O_FLOOR) && !tile->getInventory()->empty()) {
+						auto* floorSet = _game->getMod()->getSurfaceSet("FLOOROB.PCK");
 						for (const auto* invItem : *tile->getInventory()) {
-							if (!invItem->getUnit() && !invItem->getOwner() && !invItem->getRules()->isFixed() && invItem->getRules()->isRecoverable() && invItem->getRules()->getBattleType() != BT_CORPSE && invItem->getRules()->getFloorSprite() > 0 && invItem->getRules()->getInventoryWidth() > 0 && invItem->getRules()->getInventoryHeight() > 0) {
-								hasLoot = true; break;
+							const auto* r = invItem->getRules();
+							if (!invItem->getUnit() && !invItem->getOwner() && !r->isFixed() && r->getBattleType() != BT_CORPSE && r->getInventoryWidth() > 0 && r->getInventoryHeight() > 0 && r->getFloorSprite() >= 0) {
+								auto* frame = floorSet ? floorSet->getFrame(r->getFloorSprite()) : nullptr;
+								if (frame && frame->getWidth() > 0 && frame->getHeight() > 0 && r->getBigSprite() >= 0) {
+									hasLoot = true; break;
+								}
 							}
 						}
 					}
@@ -1989,7 +1983,7 @@ void Map::drawTerrain(Surface *surface)
 
 								if (canRun || canStrafe)
 								{
-									_txtAccuracy->setColor(_moveIndicatorColor);
+									_txtAccuracy->setColor(TXT_YELLOW);
 									_txtAccuracy->setText(canRun ? ">>" : ">");
 									_txtAccuracy->draw();
 									int xOff = (_spriteWidth / 2) - (canRun ? 5 : 2);
