@@ -452,6 +452,7 @@ private:
 	int _turretType;
 	int _aiUseDelay, _aiMeleeHitCount;
 	bool _recover, _recoverCorpse, _ignoreInBaseDefense, _ignoreInCraftEquip, _liveAlien;
+	int _safeToSell = -1;
 	int _liveAlienPrisonType;
 	int _attraction;
 	RuleItemUseFlatRule _flatUse, _flatThrow, _flatPrime, _flatUnprime;
@@ -904,6 +905,7 @@ public:
 	int getAIMeleeHitCount() const;
 	/// Checks if this a live alien.
 	bool isAlien() const;
+	int getSafeToSell() const { return _safeToSell; }
 	/// Returns to which type of prison does the live alien belong.
 	int getPrisonType() const;
 

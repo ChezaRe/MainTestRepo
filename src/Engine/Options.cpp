@@ -663,6 +663,7 @@ void createAdvancedOptionsCHEZARE()
 {
 	// General
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "changeValueByMouseWheelWithCtrl", &changeValueByMouseWheelWithCtrl, 0, "STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL", "STR_GENERAL"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceHighlightSafeToSell", &oxceHighlightSafeToSell, true, "STR_HIGHLIGHT_SAFE_TO_SELL", "STR_GENERAL"));
 
 	// Basescape
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceHighlightLowManaSoldiersMode", &oxceHighlightLowManaSoldiersMode, 2, "STR_HIGHLIGHT_LOW_MANA_SOLDIERS", "STR_BASESCAPE"));
@@ -676,6 +677,7 @@ void createAdvancedOptionsCHEZARE()
 	// Battlescape
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceEnemyMarkers", &oxceEnemyMarkers, true, "STR_ENEMY_MARKERS", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "battleCursorMoveIndicator", &battleCursorMoveIndicator, true, "STR_BATTLE_CURSOR_MOVE_INDICATOR", "STR_BATTLESCAPE"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "battleLootHighlight", &battleLootHighlight, true, "STR_BATTLE_LOOT_HIGHLIGHT", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "battleWoundedIndicatorsFirst", &battleWoundedIndicatorsFirst, true, "STR_BATTLE_WOUNDED_INDICATORS_FIRST", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "noNonPlayerPanicMessages", &noNonPlayerPanicMessages, false, "STR_NO_NON_PLAYER_PANIC_MESSAGES", "STR_BATTLESCAPE"));
 }

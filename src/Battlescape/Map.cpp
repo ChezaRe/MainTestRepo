@@ -105,7 +105,7 @@ namespace OpenXcom
  * @param visibleMapHeight Current visible map height.
  */
 Map::Map(Game *game, int width, int height, int x, int y, int visibleMapHeight) : InteractiveSurface(width, height, x, y),
-	_game(game), _isTFTD(false), _arrow(0), _anyIndicator(false), _isAltPressed(false), _isCtrlPressed(false),
+	_game(game), _isTFTD(false), _arrow(0), _lootIcon(0), _anyIndicator(false), _isAltPressed(false), _isCtrlPressed(false),
 	_selectorX(0), _selectorY(0), _mouseX(0), _mouseY(0), _cursorType(CT_NORMAL), _cursorSize(1), _animFrame(0),
 	_projectile(0), _followProjectile(true), _projectileInFOV(false), _explosionInFOV(false), _launch(false), _visibleMapHeight(visibleMapHeight),
 	_unitDying(false), _smoothingEngaged(false), _flashScreen(false), _bgColor(15), _projectileSet(0), _showObstacles(false), _showInfoOnCursor(false)
@@ -132,6 +132,16 @@ Map::Map(Game *game, int width, int height, int x, int y, int visibleMapHeight) 
 	_hostileBarColor = itf->color;
 	_neutralBarColor = itf->color2;
 	_borderBarColor = itf->border;
+	_moveIndicatorColor = Palette::blockOffset(Pathfinding::yellow - 1) - 1;
+	_lootFrameColor = Palette::blockOffset(Pathfinding::yellow) + 2;
+	_lootIconColor = Palette::blockOffset(Pathfinding::yellow);
+	_lootIconBorderColor = 15;
+	try {
+		auto* lootItf = _game->getMod()->getInterface("battlescape")->getElement("lootHighlight");
+		if (lootItf->color >= 0) _lootFrameColor = lootItf->color;
+		if (lootItf->color2 >= 0) _lootIconColor = lootItf->color2;
+		if (lootItf->border >= 0) _lootIconBorderColor = lootItf->border;
+	} catch (Exception&) {}
 
 	PathPreview previewSetting = Options::battleNewPreviewPath;
 	_smoothCamera = Options::battleSmoothCamera;
@@ -254,6 +264,7 @@ Map::~Map()
 	delete _fadeTimer;
 	delete _obstacleTimer;
 	delete _arrow;
+	delete _lootIcon;
 	delete _message;
 	delete _camera;
 	delete _txtAccuracy;
@@ -285,6 +296,16 @@ void Map::init()
 		for (int x = 0; x < 9; ++x)
 			_arrow->setPixel(x, y, pixels[x+(y*9)]);
 	_arrow->unlock();
+	Uint8 lf = _lootIconColor, lb = _lootIconBorderColor;
+	Uint8 lootPixels[49] = {
+		0,0,0,lb,0,0,0, 0,0,lb,lf,lb,0,0, 0,lb,lf,lf,lf,lb,0,
+		lb,lf,lf,1,lf,lf,lb, 0,lb,lf,lf,lf,lb,0, 0,0,lb,lf,lb,0,0, 0,0,0,lb,0,0,0
+	};
+	_lootIcon = new Surface(7, 7);
+	_lootIcon->setPalette(this->getPalette());
+	_lootIcon->lock();
+	for (int y = 0; y < 7; ++y) for (int x = 0; x < 7; ++x) _lootIcon->setPixel(x, y, lootPixels[x + y * 7]);
+	_lootIcon->unlock();
 	// number drawn above the units that the selected unit sees directly
 	delete _numUnitMarker;
 	_numUnitMarker = new NumberText(16, 10, 0, 0);
@@ -390,6 +411,17 @@ void Map::refreshAIProgress(int progress)
 	_message->setProgressValue(progress);
 }
 
+void Map::drawTileFrame(Surface *surface, int x, int y, Uint8 color)
+{
+	for (int i = 0; i < 16; ++i) {
+		int dy = i / 2;
+		surface->setPixel(x + 15 - i, y + 24 + dy, color);
+		surface->setPixel(x + 16 + i, y + 24 + dy, color);
+		surface->setPixel(x + 15 - i, y + 39 - dy, color);
+		surface->setPixel(x + 16 + i, y + 39 - dy, color);
+	}
+}
+
 /**
  * Replaces a certain amount of colors in the surface's palette.
  * @param colors Pointer to the set of colors.
@@ -399,6 +431,17 @@ void Map::refreshAIProgress(int progress)
 void Map::setPalette(const SDL_Color *colors, int firstcolor, int ncolors)
 {
 	Surface::setPalette(colors, firstcolor, ncolors);
+	if (colors && ncolors > 1) {
+		int bestIdx = _moveIndicatorColor, bestDist = 1000000000;
+		for (int i = 1; i < ncolors; ++i) {
+			int idx = firstcolor + i;
+			if (idx == 0 || idx >= 240) continue;
+			int dr = (int)colors[i].r - 255, dg = (int)colors[i].g - 215, db = (int)colors[i].b;
+			int dist = dr * dr + dg * dg + db * db;
+			if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+		}
+		_moveIndicatorColor = (Uint8)bestIdx;
+	}
 	for (auto* mds : *_save->getMapDataSets())
 	{
 		mds->getSurfaceset()->setPalette(colors, firstcolor, ncolors);
@@ -782,6 +825,7 @@ void Map::drawTerrain(Surface *surface)
 	const int halfAnimFrameRest = (_animFrame % 2);
 
 	NumberText *_numWaypid = 0;
+	std::vector<std::pair<Position, int>> lootIconsToDraw;
 
 	// if we got bullet, get the highest x and y tiles to draw it on
 	if (_projectile && _explosions.empty())
@@ -1009,6 +1053,14 @@ void Map::drawTerrain(Surface *surface)
 					} 
 					tileColor = tile->getMarkerColor();
 
+					bool hasLoot = false;
+					if (_isAltPressed && Options::battleLootHighlight && tile->isDiscovered(O_FLOOR) && !tile->getInventory()->empty()) {
+						for (const auto* invItem : *tile->getInventory()) {
+							if (!invItem->getUnit() && !invItem->getOwner() && !invItem->getRules()->isFixed() && invItem->getRules()->getBattleType() != BT_CORPSE && invItem->getRules()->getFloorSprite() >= 0) {
+								hasLoot = true; break;
+							}
+						}
+					}
 					// Draw floor
 					tmpSurface = tile->getSprite(O_FLOOR);
 					if (tmpSurface)
@@ -1021,6 +1073,7 @@ void Map::drawTerrain(Surface *surface)
 
 					auto* unit = tile->getUnit();
 
+					if (hasLoot) drawTileFrame(surface, screenPosition.x, screenPosition.y + tile->getTerrainLevel(), _lootFrameColor);
 					// Draw cursor back
 					if (_cursorType != CT_NONE && _selectorX > itX - _cursorSize && _selectorY > itY - _cursorSize && _selectorX < itX+1 && _selectorY < itY+1 && !_save->getBattleState()->getMouseOverIcons())
 					{
@@ -1936,7 +1989,7 @@ void Map::drawTerrain(Surface *surface)
 
 								if (canRun || canStrafe)
 								{
-									_txtAccuracy->setColor(TXT_YELLOW);
+									_txtAccuracy->setColor(_moveIndicatorColor);
 									_txtAccuracy->setText(canRun ? ">>" : ">");
 									_txtAccuracy->draw();
 									int xOff = (_spriteWidth / 2) - (canRun ? 5 : 2);
@@ -1947,6 +2000,14 @@ void Map::drawTerrain(Surface *surface)
 						}
 					}
 
+					if (hasLoot && _lootIcon) {
+						bool covered = false;
+						for (int z = itZ + 1; z <= endZ; ++z) {
+							Tile *ab = _save->getTile(Position(itX, itY, z));
+							if (ab && ab->isDiscovered(O_FLOOR) && !ab->hasNoFloor(_save)) { covered = true; break; }
+						}
+						if (!covered) lootIconsToDraw.emplace_back(screenPosition, tile->getTerrainLevel());
+					}
 					// Draw waypoints if any on this tile
 					int waypid = 1;
 					int waypXOff = 2;
@@ -2197,6 +2258,11 @@ void Map::drawTerrain(Surface *surface)
 	}
 	delete _numWaypid;
 
+	if (!lootIconsToDraw.empty() && _lootIcon) {
+		int bob = getArrowBobForFrame(_animFrame);
+		for (const auto& e : lootIconsToDraw)
+			_lootIcon->blitNShade(surface, e.first.x + (_spriteWidth / 2) - 3, e.first.y + e.second + 12 + bob, 0);
+	}
 	// Draw craft deployment preview arrows
 	if (_isAltPressed && _save->isPreview() && this->getCursorType() != CT_NONE)
 	{

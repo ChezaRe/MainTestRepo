@@ -77,7 +77,7 @@ private:
 	Game *_game;
 	SavedBattleGame *_save;
 	bool _isTFTD;
-	Surface *_arrow;
+	Surface *_arrow, *_lootIcon;
 	Surface *_stunIndicator, *_woundIndicator, *_burnIndicator, *_shockIndicator;
 	bool _anyIndicator, _isAltPressed, _isCtrlPressed;
 	int _spriteWidth, _spriteHeight;
@@ -118,10 +118,12 @@ private:
 
 	void drawUnit(UnitSprite &unitSprite, Tile *unitTile, Tile *currTile, Position tileScreenPosition, bool topLayer, BattleUnit* movingUnit = nullptr);
 	void drawTerrain(Surface *surface);
+	void drawTileFrame(Surface *surface, int x, int y, Uint8 color);
 	int getTerrainLevel(const Position& pos, int size) const;
 	int getWallShade(TilePart part, Tile* tileFrot);
 	int _iconHeight, _iconWidth, _messageColor;
 	int _hostileBarColor, _neutralBarColor, _borderBarColor;
+	Uint8 _lootFrameColor, _lootIconColor, _lootIconBorderColor, _moveIndicatorColor;
 	const std::vector<Uint8> *_transparencies;
 	bool _showObstacles;
 	bool _showInfoOnCursor;

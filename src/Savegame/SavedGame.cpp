@@ -1751,6 +1751,31 @@ bool SavedGame::isResearchable(const RuleItem* item, const Mod* mod) const
 	return false;
 }
 
+bool SavedGame::isSafeToSell(const RuleItem* item, const Mod* mod) const
+{
+	if (!item || !mod) return false;
+	if (item->getSafeToSell() == 0) return false;
+	if (item->getSafeToSell() == 1) return true;
+	BattleType bt = item->getBattleType();
+	if (bt != BT_NONE && bt != BT_CORPSE) return false;
+	if (mod->isArmorStorageItem(item) || mod->isCraftWeaponStorageItem(item) || item->getVehicleUnit() != nullptr) return false;
+	if (item->getSize() < 0 || item->getMonthlySalary() != 0 || item->getMonthlyMaintenance() != 0) return false;
+	if (isResearchable(item, mod)) return false;
+	for (const auto* base : _bases)
+		for (const auto* r : base->getResearch())
+			if (r->getRules() && r->getRules()->needItem() && r->getRules()->getNeededItem() == item) return false;
+	for (const auto& mName : mod->getManufactureList())
+		if (const auto* m = mod->getManufacture(mName, false))
+			if (m->getRequiredItems().count(item)) return false;
+	for (const auto& tName : mod->getSoldierTransformationList())
+		if (const auto* t = mod->getSoldierTransformation(tName, false))
+			if (t->getRequiredItems().count(item->getType())) return false;
+	for (const auto& fName : mod->getBaseFacilitiesList())
+		if (const auto* f = mod->getBaseFacility(fName, false))
+			if (f->getBuildCostItems().count(item->getType())) return false;
+	return true;
+}
+
 /**
  * Get the list of RuleResearch which can be researched in a Base.
  * @param projects the list of ResearchProject which are available.

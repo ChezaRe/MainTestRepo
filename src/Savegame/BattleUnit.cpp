@@ -5197,6 +5197,24 @@ void BattleUnit::setEnergy(int energy)
 }
 
 /**
+ * Set a specific amount of health.
+ * @param health.
+ */
+void BattleUnit::setHealth(int health)
+{
+	_health = Clamp(health, -UnitStats::OverkillMultipler * _stats.health, (int)_stats.health);
+}
+
+/**
+ * Set a specific amount of mana.
+ * @param mana.
+ */
+void BattleUnit::setMana(int mana)
+{
+	_mana = Clamp(mana, 0, (int)_stats.mana);
+}
+
+/**
  * Get the faction the unit was killed by.
  * @return faction
  */

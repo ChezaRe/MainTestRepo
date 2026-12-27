@@ -61,7 +61,7 @@ private:
 	int64_t _total;
 	double _spaceChange;
 	Timer *_timerInc, *_timerDec;
-	Uint8 _ammoColor;
+	Uint8 _ammoColor, _sellSafeItemColor;
 	OptionsOrigin _origin;
 	bool _reset;
 	bool _sellAllButOne;
@@ -70,6 +70,8 @@ private:
 	/// storage amounts as last seen (to detect changes made by screens opened on top of this one)
 	std::map<const RuleItem*, int> _storageSnapshot;
 	std::map<const RuleItem*, int> _initialQty;
+	mutable std::map<const RuleItem*, bool> _safeToSellCache;
+	bool isItemSafeToSell(const RuleItem* rule) const;
 
 	/// Gets the category of the current selection.
 	std::string getCategory(int sel) const;

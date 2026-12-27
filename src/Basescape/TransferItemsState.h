@@ -61,12 +61,14 @@ private:
 	std::map<int,int> _tCQty;	// map of crafts to transfers, as different types must be considered separate
 	double _iQty;
 	double _distance;
-	Uint8 _ammoColor;
+	Uint8 _ammoColor, _sellSafeItemColor;
 	Timer *_timerInc, *_timerDec;
 	TransferSortDirection _previousSort, _currentSort;
 	bool _errorShown;
 	const RuleItem *_preselectItem;
 	std::map<const RuleItem*, int> _storageSnapshotFrom, _storageSnapshotTo;
+	mutable std::map<const RuleItem*, bool> _safeToSellCache;
+	bool isItemSafeToSell(const RuleItem* rule) const;
 
 	/// Gets the category of the current selection.
 	std::string getCategory(int sel) const;
