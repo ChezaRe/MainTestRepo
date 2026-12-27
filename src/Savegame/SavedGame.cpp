@@ -1759,14 +1759,45 @@ bool SavedGame::isSafeToSell(const RuleItem* item, const Mod* mod) const
 	BattleType bt = item->getBattleType();
 	if (bt != BT_NONE && bt != BT_CORPSE)
 	{
-		if (bt != BT_FLARE || !item->belongsToCategory("STR_BAT_CAT_DOCUMENT"))
+		bool isResearchTrophy = false;
+		if (bt == BT_FLARE && item->getFuseTimerType() == BFT_NONE && item->getPower() == 0 && !item->isDamageTypeSet() && item->getSpecialType() == -1)
 		{
-			return false;
+			for (const auto& pair : mod->getResearchMap())
+			{
+				if (pair.second->needItem() && pair.second->getNeededItem() == item)
+				{
+					isResearchTrophy = true;
+					break;
+				}
+			}
 		}
+		if (!isResearchTrophy) return false;
 	}
 	if (mod->isArmorStorageItem(item) || mod->isCraftWeaponStorageItem(item) || item->getVehicleUnit() != nullptr) return false;
 	if (item->getSize() < 0 || item->getMonthlySalary() != 0 || item->getMonthlyMaintenance() != 0) return false;
-	if (isResearchable(item, mod)) return false;
+	for (const auto& pair : mod->getResearchMap())
+	{
+		const RuleResearch *r = pair.second;
+		if (r->needItem() && r->getNeededItem() == item)
+		{
+			if (isResearchRuleStatusDisabled(pair.first)) continue;
+			bool hasRewards = !r->getGetOneFree().empty() || !r->getGetOneFreeProtected().empty() || !r->getUnlocked().empty();
+			bool rewardsLeft = hasUndiscoveredGetOneFree(r, false) || hasUndiscoveredProtectedUnlock(r);
+			if (isResearched(r, false))
+			{
+				if (rewardsLeft) return false;
+			}
+			else
+			{
+				// Если сам топик не изучен, но это чистый контейнер getOneFree/unlocked, где всё уже открыто другим путём
+				if (hasRewards && !rewardsLeft && r->getSpawnedItem().empty() && r->getSpawnedItemList().empty() && r->getSpawnedEvent().empty() && r->getIncreaseCounter().empty() && r->getDecreaseCounter().empty())
+				{
+					continue;
+				}
+				return false;
+			}
+		}
+	}
 	for (const auto* base : _bases)
 		for (const auto* r : base->getResearch())
 			if (r->getRules() && r->getRules()->needItem() && r->getRules()->getNeededItem() == item) return false;
