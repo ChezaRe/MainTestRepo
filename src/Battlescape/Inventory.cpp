@@ -2077,7 +2077,38 @@ bool Inventory::useOnSelf() {
 	if (!_selItem || !_selUnit) return false;
 	int mc=0, uc=0, tot=getSelfUseCost(&mc, &uc);
 	if (tot < 0) { _warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION")); return false; }
-	if (_selUnit->getTimeUnits() < tot) { _warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS")); return false; }
+
+	BattleAction a;
+	a.actor = _selUnit;
+	a.weapon = _selItem;
+	a.type = BA_USE;
+	a.updateTU();
+	a.Time += mc;
+
+	if (!a.spendTU(&a.result)) {
+		if (!a.result.empty()) {
+			_warning->showMessage(_game->getLanguage()->getString(a.result));
+		}
+		return false;
+	}
+
+	if (a.Health < 0 && _selUnit->getHealth() > _selUnit->getBaseStats()->health) {
+		_selUnit->setHealth(_selUnit->getBaseStats()->health);
+	}
+	if (a.Energy < 0 && _selUnit->getEnergy() > _selUnit->getBaseStats()->stamina) {
+		_selUnit->setEnergy(_selUnit->getBaseStats()->stamina);
+	}
+	if (a.Morale < 0) {
+		_selUnit->moraleChange(0);
+	}
+	if (a.Mana < 0 && _selUnit->getMana() > _selUnit->getBaseStats()->mana) {
+		_selUnit->setMana(_selUnit->getBaseStats()->mana);
+	}
+	if (a.Stun < 0 && _selUnit->getStunlevel() < 0) {
+		_selUnit->healStun(0);
+	}
+
+	_selfUsedInHand = true;
 	int h=_selItem->getHealQuantity(), pk=_selItem->getPainKillerQuantity(), st=_selItem->getStimulantQuantity();
 	BattleMediKitAction act = BMA_HEAL; UnitBodyPart bp = BODYPART_TORSO;
 	if (h>0 && (_selUnit->getFatalWounds()>0 || _selUnit->getHealth()<_selUnit->getBaseStats()->health)) {
@@ -2085,9 +2116,7 @@ bool Inventory::useOnSelf() {
 	} else if (st>0 && (_selUnit->getStunlevel()>0 || _selUnit->getEnergy()<_selUnit->getBaseStats()->stamina || _selUnit->getMana()<_selUnit->getBaseStats()->mana)) act = BMA_STIMULANT;
 	else if (pk>0 && _selUnit->getMorale()<100) act = BMA_PAINKILLER;
 	else if (h>0) act = BMA_HEAL; else if (st>0) act = BMA_STIMULANT; else act = BMA_PAINKILLER;
-	_selUnit->spendTimeUnits(tot);
-	_selfUsedInHand = true;
-	BattleAction a; a.actor=_selUnit; a.weapon=_selItem; a.type=BA_USE;
+
 	SavedBattleGame *sv = _game->getSavedGame()->getSavedBattle();
 	sv->getTileEngine()->medikitUse(&a, _selUnit, act, bp);
 	BattleItem *it = _selItem; bool gr = (it->getSlot() && it->getSlot()->getType()==INV_GROUND);

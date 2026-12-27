@@ -740,6 +740,10 @@ public:
 	void setTimeUnits(int tu);
 	/// Sets the unit's energy.
 	void setEnergy(int energy);
+	/// Sets the unit's health.
+	void setHealth(int health);
+	/// Sets the unit's mana.
+	void setMana(int mana);
 	/// Get the faction that killed this unit.
 	UnitFaction killedBy() const;
 	/// Set the faction that killed this unit.
