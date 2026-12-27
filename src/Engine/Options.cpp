@@ -680,6 +680,7 @@ void createAdvancedOptionsCHEZARE()
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "battleLootHighlight", &battleLootHighlight, true, "STR_BATTLE_LOOT_HIGHLIGHT", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "battleWoundedIndicatorsFirst", &battleWoundedIndicatorsFirst, true, "STR_BATTLE_WOUNDED_INDICATORS_FIRST", "STR_BATTLESCAPE"));
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "noNonPlayerPanicMessages", &noNonPlayerPanicMessages, false, "STR_NO_NON_PLAYER_PANIC_MESSAGES", "STR_BATTLESCAPE"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "battleCursorExtendedInfo", &battleCursorExtendedInfo, 1, "STR_BATTLE_CURSOR_EXTENDED_INFO", "STR_BATTLESCAPE"));
 }
 
 void createControlsCHEZARE()

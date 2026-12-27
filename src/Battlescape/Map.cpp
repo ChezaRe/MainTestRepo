@@ -184,7 +184,7 @@ Map::Map(Game *game, int width, int height, int x, int y, int visibleMapHeight) 
 	_showInfoOnCursor = (Options::oxceShowAccuracyOnCrosshair == 1 && Options::battleUFOExtenderAccuracy) || Options::oxceShowAccuracyOnCrosshair == 2;
 	_numUnitMarker = 0;
 	clearUnitMarkers();
-	_txtAccuracy = new Text(96, 27, 0, 0);
+	_txtAccuracy = new Text(96, 72, 0, 0);
 	_txtAccuracy->setSmall();
 	_txtAccuracy->setPalette(_game->getScreen()->getPalette());
 	_txtAccuracy->setHighContrast(true);
@@ -815,6 +815,8 @@ void Map::drawTerrain(Surface *surface)
 
 	NumberText *_numWaypid = 0;
 	std::vector<std::pair<Position, int>> lootIconsToDraw;
+	bool drawAccuracyText = false;
+	Position accuracyScreenPos;
 
 	// if we got bullet, get the highest x and y tiles to draw it on
 	if (_projectile && _explosions.empty())
@@ -1473,6 +1475,7 @@ void Map::drawTerrain(Surface *surface)
 							// Display adjusted accuracy value on crosshair in real-time.
 							if (_cursorType >= CT_AIM && _showInfoOnCursor && (_cursorType != CT_THROW || !Options::oxceDisableInfoOnThrowCursor))
 							{
+								_txtAccuracy->setColor(TXT_GREEN);
 								BattleAction *action = _save->getBattleGame()->getCurrentAction();
 								const RuleItem *weapon = action->weapon->getRules();
 								std::ostringstream ss;
@@ -1771,8 +1774,29 @@ void Map::drawTerrain(Surface *surface)
 									}
 								}
 
-								if (_isAltPressed && !ss.str().empty() && action->actor)
+								if (Options::battleCursorExtendedInfo > 0 && _isAltPressed && action->actor)
 								{
+									auto getShortLabel = [&](const std::string& key, const std::string& fallbackKey) -> std::string
+									{
+										std::string s = _game->getLanguage()->getString(key);
+										if (s == key && !fallbackKey.empty())
+										{
+											s = _game->getLanguage()->getString(fallbackKey);
+										}
+										return s;
+									};
+									auto appendStatLine = [&](const std::string& label, int costVal, int remainVal)
+									{
+										if (!ss.str().empty()) ss << "\n";
+										ss << label << " ";
+										if (costVal < 0)
+											ss << "+" << (-costVal);
+										else
+											ss << costVal;
+										ss << " (" << remainVal << ")";
+									};
+
+									// 1. TU (всегда отображается при Alt)
 									int tuCost = action->Time;
 									Position targetPos(itX, itY, itZ);
 									if (action->actor->getPosition() != targetPos)
@@ -1786,8 +1810,43 @@ void Map::drawTerrain(Surface *surface)
 											tuCost += diff * turnCost;
 										}
 									}
-									int tuRemain = action->actor->getTimeUnits() - tuCost;
-									ss << "\n" << tuCost << " (" << tuRemain << ")";
+									int tuRemain = std::min((int)action->actor->getBaseStats()->tu, action->actor->getTimeUnits() - tuCost);
+									appendStatLine(getShortLabel("STR_TIME_UNITS_ABBREVIATION", ""), tuCost, tuRemain);
+
+									// 2. Energy (выносливость)
+									if (action->Energy != 0)
+									{
+										int enRemain = std::min((int)action->actor->getBaseStats()->stamina, action->actor->getEnergy() - action->Energy);
+										appendStatLine(getShortLabel("STR_STAMINA_ABBREVIATION", ""), action->Energy, enRemain);
+									}
+
+									// 3. Health (здоровье)
+									if (action->Health != 0)
+									{
+										int hpRemain = std::min((int)action->actor->getBaseStats()->health, action->actor->getHealth() - action->Health);
+										appendStatLine(getShortLabel("STR_HEALTH_ABBREVIATION", ""), action->Health, hpRemain);
+									}
+
+									// 4. Morale (мораль)
+									if (action->Morale != 0)
+									{
+										int mrRemain = std::min(100, action->actor->getMorale() - action->Morale);
+										appendStatLine(getShortLabel("STR_MORALE_ABBREVIATION", "STR_MORALE"), action->Morale, mrRemain);
+									}
+
+									// 5. Mana (мана)
+									if (action->Mana != 0)
+									{
+										int mnRemain = std::min((int)action->actor->getBaseStats()->mana, action->actor->getMana() - action->Mana);
+										appendStatLine(getShortLabel("STR_MANA_ABBREVIATION", "STR_MANA"), action->Mana, mnRemain);
+									}
+
+									// 6. Stun (оглушение: > 0 добавляет оглушение, < 0 снимает)
+									if (action->Stun != 0)
+									{
+										int stRemain = std::max(0, action->actor->getStunlevel() + action->Stun);
+										appendStatLine(getShortLabel("STR_STUN_ABBREVIATION", "STR_STUN"), action->Stun, stRemain);
+									}
 								}
 
 								//TODO: merge this code with `InventoryState::calculateCurrentDamageTooltip` as 90% is same or should be same
@@ -1848,6 +1907,7 @@ void Map::drawTerrain(Surface *surface)
 											float dis = Position::distance(action->actor->getPosition().toVoxel(), Position(itX, itY, itZ).toVoxel());
 											int min = attackStrength - defenseStrength - rule->getPsiAccuracyRangeReduction(dis);
 											int max = min + 55;
+											if (!ss.str().empty()) ss << "\n";
 											if (max <= 0)
 											{
 												ss << "0%";
@@ -1882,13 +1942,14 @@ void Map::drawTerrain(Surface *surface)
 									}
 									else
 									{
-										ss << "\n?-?";
+										if (Options::battleCursorExtendedInfo == 0 || !ss.str().empty()) ss << "\n";
+										ss << "?-?";
 									}
 								}
 
 								_txtAccuracy->setText(ss.str());
-								_txtAccuracy->draw();
-								_txtAccuracy->blitNShade(surface, screenPosition.x, screenPosition.y, 0);
+								drawAccuracyText = true;
+								accuracyScreenPos = screenPosition;
 							}
 						}
 						else if (_camera->getViewLevel() > itZ)
@@ -1910,8 +1971,8 @@ void Map::drawTerrain(Surface *surface)
 									ignore = true;
 									_txtAccuracy->setColor(Palette::blockOffset(Pathfinding::red - 1) - 1);
 									_txtAccuracy->setText("0%");
-									_txtAccuracy->draw();
-									_txtAccuracy->blitNShade(surface, screenPosition.x, screenPosition.y, 0);
+									drawAccuracyText = true;
+									accuracyScreenPos = screenPosition;
 								}
 							}
 							if (!ignore)
@@ -2319,6 +2380,22 @@ void Map::drawTerrain(Surface *surface)
 				}
 			}
 		}
+	}
+
+	if (drawAccuracyText)
+	{
+		_txtAccuracy->draw();
+		int drawX = accuracyScreenPos.x;
+		if (Options::battleCursorExtendedInfo == 2)
+		{
+			int textW = _txtAccuracy->getTextWidth();
+			drawX = accuracyScreenPos.x + _spriteWidth;
+			if (drawX + textW > surface->getWidth() - 2)
+			{
+				drawX = std::max(2, accuracyScreenPos.x - textW);
+			}
+		}
+		_txtAccuracy->blitNShade(surface, drawX, accuracyScreenPos.y, 0);
 	}
 
 	surface->unlock();

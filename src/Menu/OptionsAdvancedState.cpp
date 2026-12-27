@@ -487,7 +487,7 @@ void OptionsAdvancedState::lstOptionsClick(Action *action)
 			min = 1;
 			max = 10;
 		}
-		else if (i == &Options::oxceInterceptGuiMaintenanceTime || i == &Options::oxceShowETAMode || i == &Options::oxceShowAccuracyOnCrosshair || i == &Options::oxceCrashedOrLanded || i == &Options::oxceHighlightLowManaSoldiersMode)
+		else if (i == &Options::oxceInterceptGuiMaintenanceTime || i == &Options::oxceShowETAMode || i == &Options::oxceShowAccuracyOnCrosshair || i == &Options::oxceCrashedOrLanded || i == &Options::oxceHighlightLowManaSoldiersMode || i == &Options::battleCursorExtendedInfo)
 		{
 			min = 0;
 			max = 2;

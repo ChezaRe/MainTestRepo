@@ -51,6 +51,7 @@ OPT bool oxceHighlightSafeToSell;
 OPT bool battleCursorMoveIndicator;
 OPT bool battleWoundedIndicatorsFirst;
 OPT bool battleLootHighlight;
+OPT int battleCursorExtendedInfo;
 OPT int aiCheatMode, brutalAI, brutalCivilians;
 OPT bool autoCombatEachCombat, autoCombatEachTurn, autoCombatControlPerUnit;
 OPT bool autoCombatDefaultSoldier, autoCombatDefaultHWP, autoCombatDefaultMindControl, autoCombatDefaultRemain;

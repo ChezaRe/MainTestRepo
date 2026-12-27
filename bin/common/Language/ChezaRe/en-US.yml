@@ -25,3 +25,5 @@ en-US:
   STR_HIGHLIGHT_SAFE_TO_SELL: "Highlight researched unused items"
   STR_HIGHLIGHT_SAFE_TO_SELL_DESC: "Highlights fully researched items in Sell and Transfer screens that are not used in crafting/transformations and are not weapons, armor, or equipment."
   STR_FILTER_SAFE_TO_SELL: "Trash"
+  STR_BATTLE_CURSOR_EXTENDED_INFO: "Extended crosshair info (Alt)"
+  STR_BATTLE_CURSOR_EXTENDED_INFO_DESC: "Controls crosshair info when holding Alt while aiming.{NEWLINE}0 - disabled (standard info);{NEWLINE}1 - extended info over crosshair;{NEWLINE}2 - extended info to the right of crosshair."
