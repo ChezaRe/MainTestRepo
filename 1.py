@@ -1,75 +1,72 @@
 import re
 from pathlib import Path
 
-NEW_METHOD = """bool SavedGame::isSafeToSell(const RuleItem* item, const Mod* mod) const
-{
-\tif (!item || !mod) return false;
-\tif (item->getSafeToSell() == 0) return false;
-\tif (item->getSafeToSell() == 1) return true;
-\tBattleType bt = item->getBattleType();
-\tif (bt != BT_NONE && bt != BT_CORPSE)
-\t{
-\t\tif (bt != BT_FLARE || item->getFuseTimerType() != BFT_NONE || item->getPower() != 0 || item->isDamageTypeSet() || item->getSpecialType() != -1)
-\t\t{
-\t\t\treturn false;
-\t\t}
-\t}
-\tif (mod->isArmorStorageItem(item) || mod->isCraftWeaponStorageItem(item) || item->getVehicleUnit() != nullptr) return false;
-\tif (item->getSize() < 0 || item->getMonthlySalary() != 0 || item->getMonthlyMaintenance() != 0) return false;
-\tif (isResearchable(item, mod)) return false;
-\tfor (const auto* base : _bases)
-\t\tfor (const auto* r : base->getResearch())
-\t\t\tif (r->getRules() && r->getRules()->needItem() && r->getRules()->getNeededItem() == item) return false;
-\tfor (const auto& mName : mod->getManufactureList())
-\t\tif (const auto* m = mod->getManufacture(mName, false))
-\t\t\tif (m->getRequiredItems().count(item)) return false;
-\tfor (const auto& tName : mod->getSoldierTransformationList())
-\t\tif (const auto* t = mod->getSoldierTransformation(tName, false))
-\t\t\tif (t->getRequiredItems().count(item->getType())) return false;
-\tfor (const auto& fName : mod->getBaseFacilitiesList())
-\t\tif (const auto* f = mod->getBaseFacility(fName, false))
-\t\t\tif (f->getBuildCostItems().count(item->getType())) return false;
-\treturn true;
-}"""
-
-def find_saved_game_cpp(start_dir: Path) -> Path:
-    candidates = [
-        start_dir / "src" / "Savegame" / "SavedGame.cpp",
-        start_dir / "SavedGame.cpp",
-        start_dir.parent / "src" / "Savegame" / "SavedGame.cpp",
-    ]
-    for path in candidates:
-        if path.is_file():
-            return path
-    raise FileNotFoundError("Не удалось найти src/Savegame/SavedGame.cpp. Запустите скрипт из корня репозитория или папки src/Savegame.")
-
 def main():
-    script_dir = Path(__file__).resolve().parent
-    target_file = find_saved_game_cpp(script_dir)
-    print(f"Найден файл: {target_file}")
+    root = Path(__file__).resolve().parent
+    for d in [root, root.parent, root.parent.parent]:
+        h_path = d / "src/Basescape/TransferItemsState.h"
+        cpp_path = d / "src/Basescape/TransferItemsState.cpp"
+        if h_path.is_file() and cpp_path.is_file():
+            break
+    else:
+        raise FileNotFoundError("Не найдены TransferItemsState.h / TransferItemsState.cpp")
 
-    content = target_file.read_text(encoding="utf-8")
-    newline = "\r\n" if "\r\n" in content else "\n"
+    # 1. Чистим TransferItemsState.h
+    h_text = h_path.read_text(encoding="utf-8")
+    h_text = re.sub(r"\r?\n\tvoid keyBaseClick\(Action \*action\);", "", h_text)
+    h_path.write_text(h_text, encoding="utf-8")
 
-    pattern = re.compile(
-        r"bool SavedGame::isSafeToSell\(const RuleItem\*\s*item,\s*const Mod\*\s*mod\)\s*const\s*\{.*?\n\}",
-        re.DOTALL
+    # 2. Чистим TransferItemsState.cpp
+    cpp_text = cpp_path.read_text(encoding="utf-8")
+    nl = "\r\n" if "\r\n" in cpp_text else "\n"
+
+    # Удаляем namespace с s_tCat, если остался
+    cpp_text = re.sub(
+        r"namespace\s*\{[^{}]*s_tCat[^{}]*\}\r?\n",
+        "",
+        cpp_text,
+        flags=re.DOTALL
     )
 
-    if not pattern.search(content):
-        raise RuntimeError("Не найден метод SavedGame::isSafeToSell в SavedGame.cpp.")
+    # Возвращаем стандартный заголовок
+    cpp_text = re.sub(
+        r'\t_txtTitle->setText\([^\n]*_baseFrom->getName\(\)[^\n]*\);',
+        '\t_txtTitle->setText(tr("STR_TRANSFER"));',
+        cpp_text
+    )
 
-    backup_file = target_file.with_suffix(".cpp.bak")
-    backup_file.write_text(content, encoding="utf-8")
+    # Восстанавливаем блок от btnQuickSearchToggle до _timerInc = new Timer(250);
+    cpp_text = re.sub(
+        r'(\t_btnOk->onKeyboardRelease\(\(ActionHandler\)&TransferItemsState::btnQuickSearchToggle, Options::keyToggleQuickSearch\);).*?(\t_timerInc = new Timer\(250\);)',
+        (
+            r'\1' + nl + nl +
+            '\tfor (const auto& row : _items)' + nl +
+            '\t{' + nl +
+            '\t\tif (row.type == TRANSFER_ITEM)' + nl +
+            '\t\t{' + nl +
+            '\t\t\tconst RuleItem *rule = (const RuleItem*)row.rule;' + nl +
+            '\t\t\t_storageSnapshotFrom[rule] = _baseFrom->getStorageItems()->getItem(rule);' + nl +
+            '\t\t\t_storageSnapshotTo[rule] = _baseTo->getStorageItems()->getItem(rule);' + nl +
+            '\t\t}' + nl +
+            '\t}' + nl + nl +
+            '\tupdateList();' + nl + nl +
+            r'\2'
+        ),
+        cpp_text,
+        count=1,
+        flags=re.DOTALL
+    )
 
-    formatted_method = NEW_METHOD.replace("\n", newline)
-    updated_content, count = pattern.subn(lambda _: formatted_method, content, count=1)
+    # Удаляем метод TransferItemsState::keyBaseClick в конце файла, если остался
+    cpp_text = re.sub(
+        r"\r?\nvoid TransferItemsState::keyBaseClick\(Action \*action\).*?\n\}\r?\n",
+        "\n",
+        cpp_text,
+        flags=re.DOTALL
+    )
 
-    if count == 1:
-        target_file.write_text(updated_content, encoding="utf-8")
-        print(f"[OK] SavedGame::isSafeToSell успешно обновлён. Бэкап: {backup_file.name}")
-    else:
-        print("[!] Замена не выполнена.")
+    cpp_path.write_text(cpp_text, encoding="utf-8")
+    print("[OK] TransferItemsState.h и TransferItemsState.cpp полностью очищены и восстановлены")
 
 if __name__ == "__main__":
     main()

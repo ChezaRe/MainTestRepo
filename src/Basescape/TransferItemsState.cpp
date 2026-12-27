@@ -1288,4 +1288,5 @@ void TransferItemsState::cbxCategoryChange(Action *)
 	updateList();
 }
 
+
 }

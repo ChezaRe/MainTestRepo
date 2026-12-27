@@ -146,7 +146,20 @@ BasescapeState::BasescapeState(Base *base, Globe *globe) : _base(base), _globe(g
 	_mini->onMouseClick((ActionHandler)&BasescapeState::miniLeftClick, SDL_BUTTON_LEFT);
 	_mini->onMouseClick((ActionHandler)&BasescapeState::miniRightClick, SDL_BUTTON_RIGHT);
 	_mini->onMouseClick((ActionHandler)&BasescapeState::miniMiddleClick, SDL_BUTTON_MIDDLE);
-	_mini->onKeyboardPress((ActionHandler)&BasescapeState::handleKeyPress);
+	{
+		SDLKey baseKeys[] = {
+			Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4,
+			Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8
+		};
+		for (int i = 0; i < 8; ++i)
+		{
+			_btnGeoscape->onKeyboardPress((ActionHandler)&BasescapeState::handleKeyPress, (SDLKey)(SDLK_1 + i));
+			if (baseKeys[i] != SDLK_UNKNOWN)
+			{
+				_btnGeoscape->onKeyboardPress((ActionHandler)&BasescapeState::handleKeyPress, baseKeys[i]);
+			}
+		}
+	}
 
 	_edtBase->setBig();
 	_edtBase->onChange((ActionHandler)&BasescapeState::edtBaseChange);
@@ -221,10 +234,38 @@ BasescapeState::~BasescapeState()
  * The player can change the selected base
  * or change info on other screens.
  */
+void BasescapeState::handle(Action *action)
+{
+	if (!_modal && action->getDetails()->type == SDL_KEYDOWN)
+	{
+		SDLKey baseKeys[] = {
+			Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4,
+			Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8
+		};
+		SDLKey kpKeys[] = {
+			SDLK_KP1, SDLK_KP2, SDLK_KP3, SDLK_KP4,
+			SDLK_KP5, SDLK_KP6, SDLK_KP7, SDLK_KP8
+		};
+		int key = action->getDetails()->key.keysym.sym;
+		size_t maxBases = std::min(_game->getSavedGame()->getBases()->size(), (size_t)8);
+		for (size_t i = 0; i < maxBases; ++i)
+		{
+			if ((baseKeys[i] != SDLK_UNKNOWN && key == baseKeys[i]) || key == (SDLK_1 + (int)i) || key == kpKeys[i])
+			{
+				_game->getSavedGame()->setSelectedBase(i);
+				_base = _game->getSavedGame()->getBases()->at(i);
+				init();
+				return;
+			}
+		}
+	}
+	State::handle(action);
+}
+
 void BasescapeState::init()
 {
 	State::init();
-
+	if (Base *s = _game->getSavedGame()->getSelectedBase()) if (s != _base) _base = s;
 	setBase(_base);
 	_view->setBase(_base);		
 	updateArrows();	
@@ -631,7 +672,9 @@ void BasescapeState::miniLeftClick(Action *)
 	size_t base = _mini->getHoveredBase();
 	if (base < _game->getSavedGame()->getBases()->size())
 	{
-		_base = _game->getSavedGame()->getBases()->at(base + _mini->getVisibleBasesIndex());
+		size_t idx = base + _mini->getVisibleBasesIndex();
+		_game->getSavedGame()->setSelectedBase(idx);
+		_base = _game->getSavedGame()->getBases()->at(idx);
 		init();
 	}
 }
@@ -692,7 +735,7 @@ void BasescapeState::miniMiddleClick(Action *)
  */
 void BasescapeState::handleKeyPress(Action *action)
 {
-	if (action->getDetails()->type == SDL_KEYDOWN)
+	if (!_modal)
 	{
 		SDLKey baseKeys[] = {
 			Options::keyBaseSelect1,
@@ -705,9 +748,10 @@ void BasescapeState::handleKeyPress(Action *action)
 			Options::keyBaseSelect8
 		};
 		int key = action->getDetails()->key.keysym.sym;
-		for (size_t i = 0; i < _game->getSavedGame()->getBases()->size(); ++i)
+		size_t maxBases = std::min(_game->getSavedGame()->getBases()->size(), (size_t)8);
+		for (size_t i = 0; i < maxBases; ++i)
 		{
-			if (key == baseKeys[i])
+			if ((baseKeys[i] != SDLK_UNKNOWN && key == baseKeys[i]) || key == (SDLK_1 + (int)i))
 			{
 				_base = _game->getSavedGame()->getBases()->at(i);
 				init();

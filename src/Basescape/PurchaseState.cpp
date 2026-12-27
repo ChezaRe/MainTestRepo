@@ -76,6 +76,7 @@ inline constexpr auto allOf(Functions... funcs)
  * @param game Pointer to the core game.
  * @param base Pointer to the base to get info from.
  */
+namespace { std::string s_pCat, s_pSrch; bool s_pRest = false; }
 PurchaseState::PurchaseState(Base *base, CannotReequipState *parent, const RuleItem *preselectItem, const std::map<const RuleItem*, int> &missingItems) : _base(base), _parent(parent), _preselectItem(preselectItem), _sel(0), _total(0), _pQty(0), _iQty(0.0), _ammoColor(0)
 {
 	_autoBuyDone = false;
@@ -154,7 +155,7 @@ PurchaseState::PurchaseState(Base *base, CannotReequipState *parent, const RuleI
 
 	_txtTitle->setBig();
 	_txtTitle->setAlign(ALIGN_CENTER);
-	_txtTitle->setText(tr("STR_PURCHASE_HIRE_PERSONNEL"));
+	_txtTitle->setText(_game->getSavedGame()->getBases()->size() > 1 ? std::string(tr("STR_PURCHASE_HIRE_PERSONNEL")) + " - " + _base->getName() : std::string(tr("STR_PURCHASE_HIRE_PERSONNEL")));
 
 	_txtFunds->setText(tr("STR_CURRENT_FUNDS").arg(Unicode::formatFunding(_game->getSavedGame()->getFunds())));
 
@@ -364,7 +365,9 @@ PurchaseState::PurchaseState(Base *base, CannotReequipState *parent, const RuleI
 	_btnQuickSearch->setVisible(Options::oxceQuickSearchButton || (_preselectItem != nullptr && _missingItemsMap.empty()));
 
 	_btnOk->onKeyboardRelease((ActionHandler)&PurchaseState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
+	if (!_parent) for (int idx = 0; idx < 8; ++idx) { SDLKey ks[] = {Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4, Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8}; if (ks[idx] != SDLK_UNKNOWN) _btnCancel->onKeyboardPress((ActionHandler)&PurchaseState::keyBaseClick, ks[idx]); _btnCancel->onKeyboardPress((ActionHandler)&PurchaseState::keyBaseClick, (SDLKey)(SDLK_1 + idx)); } //(ActionHandler)&PurchaseState::keyBaseClick, k);
 
+	if (s_pRest) { s_pRest = false; auto it = std::find(_cats.begin(), _cats.end(), s_pCat); if (it != _cats.end()) _cbxCategory->setSelected(std::distance(_cats.begin(), it)); if (!s_pSrch.empty()) { _btnQuickSearch->setText(s_pSrch); _btnQuickSearch->setVisible(true); } }
 	updateList();
 
 	_autoBuyDone = true;
@@ -1415,4 +1418,17 @@ void PurchaseState::cbxCategoryChange(Action *)
 	updateList();
 }
 
+
+void PurchaseState::keyBaseClick(Action *action)
+{
+	if (_parent != nullptr || (_btnQuickSearch->isFocused() || _btnQuickSearch->getVisible())) return;
+	SDLKey keys[] = {Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4, Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8};
+	int key = action->getDetails()->key.keysym.sym;
+	auto *bases = _game->getSavedGame()->getBases();
+	for (size_t i = 0; i < bases->size() && i < 8; ++i) if (((keys[i] != SDLK_UNKNOWN && key == keys[i]) || key == (SDLK_1 + (int)i)) && bases->at(i) != _base)
+	{
+		s_pCat = _cats[_cbxCategory->getSelected()]; s_pSrch = _btnQuickSearch->getText(); s_pRest = true;
+		_game->getSavedGame()->setSelectedBase(i); _game->popState(); _game->pushState(new PurchaseState(bases->at(i), nullptr, _preselectItem)); return;
+	}
+}
 }

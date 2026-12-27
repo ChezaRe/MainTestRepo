@@ -1759,7 +1759,7 @@ bool SavedGame::isSafeToSell(const RuleItem* item, const Mod* mod) const
 	BattleType bt = item->getBattleType();
 	if (bt != BT_NONE && bt != BT_CORPSE)
 	{
-		if (bt != BT_FLARE || item->getFuseTimerType() != BFT_NONE || item->getPower() != 0 || item->isDamageTypeSet() || item->getSpecialType() != -1)
+		if (bt != BT_FLARE || !item->belongsToCategory("STR_BAT_CAT_DOCUMENT"))
 		{
 			return false;
 		}
