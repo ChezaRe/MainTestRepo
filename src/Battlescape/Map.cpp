@@ -1811,41 +1811,41 @@ void Map::drawTerrain(Surface *surface)
 										}
 									}
 									int tuRemain = std::min((int)action->actor->getBaseStats()->tu, action->actor->getTimeUnits() - tuCost);
-									appendStatLine(getShortLabel("STR_TIME_UNITS_ABBREVIATION", ""), tuCost, tuRemain);
+									appendStatLine(getShortLabel("STR_CURSOR_TIME_UNITS", "STR_TIME_UNITS_ABBREVIATION"), tuCost, tuRemain);
 
 									// 2. Energy (выносливость)
 									if (action->Energy != 0)
 									{
 										int enRemain = std::min((int)action->actor->getBaseStats()->stamina, action->actor->getEnergy() - action->Energy);
-										appendStatLine(getShortLabel("STR_STAMINA_ABBREVIATION", ""), action->Energy, enRemain);
+										appendStatLine(getShortLabel("STR_CURSOR_STAMINA", "STR_STAMINA_ABBREVIATION"), action->Energy, enRemain);
 									}
 
 									// 3. Health (здоровье)
 									if (action->Health != 0)
 									{
 										int hpRemain = std::min((int)action->actor->getBaseStats()->health, action->actor->getHealth() - action->Health);
-										appendStatLine(getShortLabel("STR_HEALTH_ABBREVIATION", ""), action->Health, hpRemain);
+										appendStatLine(getShortLabel("STR_CURSOR_HEALTH", "STR_HEALTH_ABBREVIATION"), action->Health, hpRemain);
 									}
 
 									// 4. Morale (мораль)
 									if (action->Morale != 0)
 									{
 										int mrRemain = std::min(100, action->actor->getMorale() - action->Morale);
-										appendStatLine(getShortLabel("STR_MORALE_ABBREVIATION", "STR_MORALE"), action->Morale, mrRemain);
+										appendStatLine(getShortLabel("STR_CURSOR_MORALE", "STR_MORALE"), action->Morale, mrRemain);
 									}
 
 									// 5. Mana (мана)
 									if (action->Mana != 0)
 									{
 										int mnRemain = std::min((int)action->actor->getBaseStats()->mana, action->actor->getMana() - action->Mana);
-										appendStatLine(getShortLabel("STR_MANA_ABBREVIATION", "STR_MANA"), action->Mana, mnRemain);
+										appendStatLine(getShortLabel("STR_CURSOR_MANA", "STR_MANA"), action->Mana, mnRemain);
 									}
 
 									// 6. Stun (оглушение: > 0 добавляет оглушение, < 0 снимает)
 									if (action->Stun != 0)
 									{
 										int stRemain = std::max(0, action->actor->getStunlevel() + action->Stun);
-										appendStatLine(getShortLabel("STR_STUN_ABBREVIATION", "STR_STUN"), action->Stun, stRemain);
+										appendStatLine(getShortLabel("STR_CURSOR_STUN", "STR_STUN"), action->Stun, stRemain);
 									}
 								}
 
