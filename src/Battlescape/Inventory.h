@@ -30,6 +30,7 @@ class Game;
 class WarningMessage;
 class BattleItem;
 class BattleUnit;
+class Tile;
 class NumberText;
 class Timer;
 
@@ -50,6 +51,7 @@ private:
 	bool _tu, _base;
 	BattleItem *_mouseOverItem;
 	int _groundOffset, _animFrame;
+	Tile *_lastGroundTile = nullptr;
 	std::map<int, std::map<int, int> > _stackLevel;
 	std::vector<std::vector<char>> _occupiedSlotsCache;
 	Surface *_stunIndicator, *_woundIndicator, *_burnIndicator, *_shockIndicator;

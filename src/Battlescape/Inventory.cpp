@@ -173,11 +173,17 @@ BattleUnit *Inventory::getSelectedUnit() const
 void Inventory::setSelectedUnit(BattleUnit *unit, bool resetGroundOffset)
 {
 	_selUnit = unit;
-	if (resetGroundOffset)
+	Tile *currTile = unit ? unit->getTile() : nullptr;
+	if (resetGroundOffset && currTile != _lastGroundTile)
 	{
 		_groundOffset = 9999;
 		arrangeGround(1);
 	}
+	else
+	{
+		arrangeGround(0);
+	}
+	_lastGroundTile = currTile;
 }
 
 /**
@@ -1906,6 +1912,13 @@ void Inventory::arrangeGround(int alterOffset)
 			{
 				_groundOffset += slotsX;
 			}
+		}
+	}
+	else
+	{
+		while (_groundOffset > 0 && _groundOffset >= _xMax)
+		{
+			_groundOffset = std::max(0, _groundOffset - slotsX);
 		}
 	}
 	drawItems();
