@@ -24,4 +24,4 @@ en-US:
   STR_FLOAT_UNIT_BOBBING_DESC: "Smoothly bob hovering units up and down in the Battlescape."
   STR_HIGHLIGHT_SAFE_TO_SELL: "Highlight researched unused items"
   STR_HIGHLIGHT_SAFE_TO_SELL_DESC: "Highlights fully researched items in Sell and Transfer screens that are not used in crafting/transformations and are not weapons, armor, or equipment."
-  STR_FILTER_SAFE_TO_SELL: "Safe to sell (researched)"
+  STR_FILTER_SAFE_TO_SELL: "Trash"
