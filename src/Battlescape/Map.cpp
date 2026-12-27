@@ -1056,7 +1056,7 @@ void Map::drawTerrain(Surface *surface)
 					bool hasLoot = false;
 					if (_isAltPressed && Options::battleLootHighlight && tile->isDiscovered(O_FLOOR) && !tile->getInventory()->empty()) {
 						for (const auto* invItem : *tile->getInventory()) {
-							if (!invItem->getUnit() && !invItem->getOwner() && !invItem->getRules()->isFixed() && invItem->getRules()->getBattleType() != BT_CORPSE && invItem->getRules()->getFloorSprite() >= 0) {
+							if (!invItem->getUnit() && !invItem->getOwner() && !invItem->getRules()->isFixed() && invItem->getRules()->isRecoverable() && invItem->getRules()->getBattleType() != BT_CORPSE && invItem->getRules()->getFloorSprite() > 0 && invItem->getRules()->getInventoryWidth() > 0 && invItem->getRules()->getInventoryHeight() > 0) {
 								hasLoot = true; break;
 							}
 						}
