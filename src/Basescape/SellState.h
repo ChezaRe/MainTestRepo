@@ -61,7 +61,7 @@ private:
 	int64_t _total;
 	double _spaceChange;
 	Timer *_timerInc, *_timerDec;
-	Uint8 _ammoColor;
+	Uint8 _ammoColor, _sellSafeItemColor;
 	OptionsOrigin _origin;
 	bool _reset;
 	bool _sellAllButOne;

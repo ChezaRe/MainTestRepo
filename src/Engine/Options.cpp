@@ -663,6 +663,7 @@ void createAdvancedOptionsCHEZARE()
 {
 	// General
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "changeValueByMouseWheelWithCtrl", &changeValueByMouseWheelWithCtrl, 0, "STR_CHANGE_VALUE_BY_MOUSE_WHEEL_CTRL", "STR_GENERAL"));
+	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceHighlightSafeToSell", &oxceHighlightSafeToSell, true, "STR_HIGHLIGHT_SAFE_TO_SELL", "STR_GENERAL"));
 
 	// Basescape
 	_info.push_back(OptionInfo(OPTION_CHEZARE, "oxceHighlightLowManaSoldiersMode", &oxceHighlightLowManaSoldiersMode, 2, "STR_HIGHLIGHT_LOW_MANA_SOLDIERS", "STR_BASESCAPE"));

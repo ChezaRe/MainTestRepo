@@ -47,6 +47,7 @@ keyBattleCenterEnemy9, keyBattleCenterEnemy10, keyBattleVoxelView, keyBattleZero
 OPT bool sneakyAI, ignoreDelay, allowPreprime, autoCombat, aiPerformanceOptimization, avoidMines;
 OPT bool oxceEnemyMarkers;
 OPT bool noNonPlayerPanicMessages;
+OPT bool oxceHighlightSafeToSell;
 OPT bool battleCursorMoveIndicator;
 OPT bool battleWoundedIndicatorsFirst;
 OPT int aiCheatMode, brutalAI, brutalCivilians;

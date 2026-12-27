@@ -604,6 +604,7 @@ void RuleItem::load(const YAML::YamlNodeReader& node, Mod *mod, const ModScript&
 	reader.tryRead("ignoreInBaseDefense", _ignoreInBaseDefense);
 	reader.tryRead("ignoreInCraftEquip", _ignoreInCraftEquip);
 	reader.tryRead("liveAlien", _liveAlien);
+	if (reader["safeToSell"]) { _safeToSell = reader["safeToSell"].readVal<bool>() ? 1 : 0; }
 	reader.tryRead("prisonType", _liveAlienPrisonType);
 	reader.tryRead("attraction", _attraction);
 	reader.tryRead("arcingShot", _arcingShot);

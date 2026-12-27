@@ -83,6 +83,8 @@ TransferItemsState::TransferItemsState(Base *baseFrom, Base *baseTo, DebriefingS
 	setInterface("transferMenu");
 
 	_ammoColor = _game->getMod()->getInterface("transferMenu")->getElement("ammoColor")->color;
+	_sellSafeItemColor = _game->getMod()->getInterface("transferMenu")->getElement("list")->color;
+	try { _sellSafeItemColor = _game->getMod()->getInterface("transferMenu")->getElement("sellSafeItemColor")->color; } catch (...) {}
 
 	add(_window, "window", "transferMenu");
 	add(_btnQuickSearch, "button", "transferMenu");
@@ -145,6 +147,10 @@ TransferItemsState::TransferItemsState(Base *baseFrom, Base *baseTo, DebriefingS
 
 	_cats.push_back("STR_ALL_ITEMS");
 	_cats.push_back("STR_ITEMS_AT_DESTINATION");
+	if (Options::oxceHighlightSafeToSell)
+	{
+		_cats.push_back("STR_FILTER_SAFE_TO_SELL");
+	}
 	if (Options::oxceBaseFilterResearchable)
 	{
 		_cats.push_back("STR_FILTER_RESEARCHED");
@@ -250,6 +256,10 @@ TransferItemsState::TransferItemsState(Base *baseFrom, Base *baseTo, DebriefingS
 			_cats.clear();
 			_cats.push_back("STR_ALL_ITEMS");
 			_cats.push_back("STR_ITEMS_AT_DESTINATION");
+			if (Options::oxceHighlightSafeToSell)
+			{
+				_cats.push_back("STR_FILTER_SAFE_TO_SELL");
+			}
 			if (Options::oxceBaseFilterResearchable)
 			{
 				_cats.push_back("STR_FILTER_RESEARCHED");
@@ -513,6 +523,7 @@ void TransferItemsState::updateList()
 	const std::string cat = _cats[selCategory];
 	bool allItems = (cat == "STR_ALL_ITEMS");
 	bool onlyItemsAtDestination = (cat == "STR_ITEMS_AT_DESTINATION");
+	bool categorySafeToSell = (cat == "STR_FILTER_SAFE_TO_SELL");
 	bool categoryResearched = (cat == "STR_FILTER_RESEARCHED");
 	bool categoryResearchable = (cat == "STR_FILTER_RESEARCHABLE");
 	bool categoryUnassigned = (cat == "STR_UNASSIGNED");
@@ -538,7 +549,14 @@ void TransferItemsState::updateList()
 		}
 
 		// filter
-		if (categoryResearched || categoryResearchable)
+		if (categorySafeToSell)
+		{
+			if (_items[i].type != TRANSFER_ITEM || !_game->getSavedGame()->isSafeToSell((const RuleItem*)_items[i].rule, _game->getMod()))
+			{
+				continue;
+			}
+		}
+		else if (categoryResearched || categoryResearchable)
 		{
 			if (_items[i].type == TRANSFER_ITEM)
 			{
@@ -613,6 +631,10 @@ void TransferItemsState::updateList()
 		if (_items[i].amount > 0)
 		{
 			_lstItems->setRowColor(_rows.size() - 1, _lstItems->getSecondaryColor());
+		}
+		else if (Options::oxceHighlightSafeToSell && _items[i].type == TRANSFER_ITEM && _game->getSavedGame()->isSafeToSell((const RuleItem*)_items[i].rule, _game->getMod()))
+		{
+			_lstItems->setRowColor(_rows.size() - 1, _sellSafeItemColor);
 		}
 		else if (ammo)
 		{
@@ -1182,7 +1204,8 @@ void TransferItemsState::updateItemStrings()
 		if (getRow().type == TRANSFER_ITEM)
 		{
 			RuleItem *rule = (RuleItem*)getRow().rule;
-			if (rule->getBattleType() == BT_AMMO || (rule->getBattleType() == BT_NONE && rule->getClipSize() > 0))
+			if (Options::oxceHighlightSafeToSell && _game->getSavedGame()->isSafeToSell(rule, _game->getMod())) { _lstItems->setRowColor(_sel, _sellSafeItemColor); }
+			else if (rule->getBattleType() == BT_AMMO || (rule->getBattleType() == BT_NONE && rule->getClipSize() > 0))
 			{
 				_lstItems->setRowColor(_sel, _ammoColor);
 			}

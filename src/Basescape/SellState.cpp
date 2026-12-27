@@ -113,6 +113,8 @@ void SellState::delayedInit()
 	setInterface("sellMenu");
 
 	_ammoColor = _game->getMod()->getInterface("sellMenu")->getElement("ammoColor")->color;
+	_sellSafeItemColor = _game->getMod()->getInterface("sellMenu")->getElement("list")->color;
+	try { _sellSafeItemColor = _game->getMod()->getInterface("sellMenu")->getElement("sellSafeItemColor")->color; } catch (...) {}
 
 	add(_window, "window", "sellMenu");
 	add(_btnQuickSearch, "button", "sellMenu");
@@ -192,6 +194,10 @@ void SellState::delayedInit()
 
 	_cats.push_back("STR_ALL_ITEMS");
 	_cats.push_back("STR_FILTER_HIDDEN");
+	if (Options::oxceHighlightSafeToSell)
+	{
+		_cats.push_back("STR_FILTER_SAFE_TO_SELL");
+	}
 	if (Options::oxceBaseFilterResearchable)
 	{
 		_cats.push_back("STR_FILTER_RESEARCHED");
@@ -325,6 +331,10 @@ void SellState::delayedInit()
 			_cats.clear();
 			_cats.push_back("STR_ALL_ITEMS");
 			_cats.push_back("STR_FILTER_HIDDEN");
+			if (Options::oxceHighlightSafeToSell)
+			{
+				_cats.push_back("STR_FILTER_SAFE_TO_SELL");
+			}
 			if (Options::oxceBaseFilterResearchable)
 			{
 				_cats.push_back("STR_FILTER_RESEARCHED");
@@ -655,6 +665,7 @@ void SellState::updateList()
 	bool categoryFilterEnabled = (selectedCategory != "STR_ALL_ITEMS");
 	bool categoryUnassigned = (selectedCategory == "STR_UNASSIGNED");
 	bool categoryHidden = (selectedCategory == "STR_FILTER_HIDDEN");
+	bool categorySafeToSell = (selectedCategory == "STR_FILTER_SAFE_TO_SELL");
 	bool categoryResearched = (selectedCategory == "STR_FILTER_RESEARCHED");
 	bool categoryResearchable = (selectedCategory == "STR_FILTER_RESEARCHABLE");
 
@@ -682,6 +693,13 @@ void SellState::updateList()
 		{
 			bool hidden = isHidden(i);
 			if (!hidden)
+			{
+				continue;
+			}
+		}
+		else if (categorySafeToSell)
+		{
+			if (_items[i].type != TRANSFER_ITEM || !_game->getSavedGame()->isSafeToSell((const RuleItem*)_items[i].rule, _game->getMod()))
 			{
 				continue;
 			}
@@ -755,6 +773,10 @@ void SellState::updateList()
 		if (_items[i].amount > 0)
 		{
 			_lstItems->setRowColor(_rows.size() - 1, _lstItems->getSecondaryColor());
+		}
+		else if (Options::oxceHighlightSafeToSell && _items[i].type == TRANSFER_ITEM && _game->getSavedGame()->isSafeToSell((const RuleItem*)_items[i].rule, _game->getMod()))
+		{
+			_lstItems->setRowColor(_rows.size() - 1, _sellSafeItemColor);
 		}
 		else if (ammo)
 		{
@@ -1377,7 +1399,8 @@ void SellState::updateItemStrings()
 		if (getRow().type == TRANSFER_ITEM)
 		{
 			RuleItem *rule = (RuleItem*)getRow().rule;
-			if (rule->getBattleType() == BT_AMMO || (rule->getBattleType() == BT_NONE && rule->getClipSize() > 0))
+			if (Options::oxceHighlightSafeToSell && _game->getSavedGame()->isSafeToSell(rule, _game->getMod())) { _lstItems->setRowColor(_sel, _sellSafeItemColor); }
+			else if (rule->getBattleType() == BT_AMMO || (rule->getBattleType() == BT_NONE && rule->getClipSize() > 0))
 			{
 				_lstItems->setRowColor(_sel, _ammoColor);
 			}

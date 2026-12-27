@@ -1038,6 +1038,7 @@ interfaces:
       - id: errorMessage
         color: 239   # bright green
   - type: sellMenu
+    # safeToSell
     backgroundImage: BACK13.SCR
     palette: PAL_BASESCAPE
     elements:
@@ -1053,6 +1054,8 @@ interfaces:
         color2: 208  # white
       - id: ammoColor
         color: 246   # purple
+      - id: sellSafeItemColor
+        color: 213
       - id: button
         color: 218   # blue
       - id: button2
@@ -1107,6 +1110,8 @@ interfaces:
         color2: 208  # white
       - id: ammoColor
         color: 246   # purple
+      - id: sellSafeItemColor
+        color: 213
       - id: button
         color: 218   # blue
       - id: button2
