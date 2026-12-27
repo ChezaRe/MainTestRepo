@@ -1757,7 +1757,13 @@ bool SavedGame::isSafeToSell(const RuleItem* item, const Mod* mod) const
 	if (item->getSafeToSell() == 0) return false;
 	if (item->getSafeToSell() == 1) return true;
 	BattleType bt = item->getBattleType();
-	if (bt != BT_NONE && bt != BT_CORPSE) return false;
+	if (bt != BT_NONE && bt != BT_CORPSE)
+	{
+		if (bt != BT_FLARE || item->getFuseTimerType() != BFT_NONE || item->getPower() != 0 || item->isDamageTypeSet() || item->getSpecialType() != -1)
+		{
+			return false;
+		}
+	}
 	if (mod->isArmorStorageItem(item) || mod->isCraftWeaponStorageItem(item) || item->getVehicleUnit() != nullptr) return false;
 	if (item->getSize() < 0 || item->getMonthlySalary() != 0 || item->getMonthlyMaintenance() != 0) return false;
 	if (isResearchable(item, mod)) return false;

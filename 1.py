@@ -1,91 +1,75 @@
-def patch(path, pairs):
-    with open(path, "r", encoding="utf-8") as f:
-        txt = f.read()
-    for old, new in pairs:
-        if new in txt:
-            continue
-        if old not in txt:
-            raise RuntimeError(f"Not found in {path}:\n{old}")
-        txt = txt.replace(old, new, 1)
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(txt)
-    print(f"OK: {path}")
+import re
+from pathlib import Path
 
-# 1. src/Battlescape/Inventory.h
-patch("src/Battlescape/Inventory.h", [
-    (
-        "class BattleUnit;",
-        "class BattleUnit;\nclass Tile;"
-    ),
-    (
-        "int _groundOffset, _animFrame;",
-        "int _groundOffset, _animFrame;\n\tTile *_lastGroundTile = nullptr;"
-    )
-])
+NEW_METHOD = """bool SavedGame::isSafeToSell(const RuleItem* item, const Mod* mod) const
+{
+\tif (!item || !mod) return false;
+\tif (item->getSafeToSell() == 0) return false;
+\tif (item->getSafeToSell() == 1) return true;
+\tBattleType bt = item->getBattleType();
+\tif (bt != BT_NONE && bt != BT_CORPSE)
+\t{
+\t\tif (bt != BT_FLARE || item->getFuseTimerType() != BFT_NONE || item->getPower() != 0 || item->isDamageTypeSet() || item->getSpecialType() != -1)
+\t\t{
+\t\t\treturn false;
+\t\t}
+\t}
+\tif (mod->isArmorStorageItem(item) || mod->isCraftWeaponStorageItem(item) || item->getVehicleUnit() != nullptr) return false;
+\tif (item->getSize() < 0 || item->getMonthlySalary() != 0 || item->getMonthlyMaintenance() != 0) return false;
+\tif (isResearchable(item, mod)) return false;
+\tfor (const auto* base : _bases)
+\t\tfor (const auto* r : base->getResearch())
+\t\t\tif (r->getRules() && r->getRules()->needItem() && r->getRules()->getNeededItem() == item) return false;
+\tfor (const auto& mName : mod->getManufactureList())
+\t\tif (const auto* m = mod->getManufacture(mName, false))
+\t\t\tif (m->getRequiredItems().count(item)) return false;
+\tfor (const auto& tName : mod->getSoldierTransformationList())
+\t\tif (const auto* t = mod->getSoldierTransformation(tName, false))
+\t\t\tif (t->getRequiredItems().count(item->getType())) return false;
+\tfor (const auto& fName : mod->getBaseFacilitiesList())
+\t\tif (const auto* f = mod->getBaseFacility(fName, false))
+\t\t\tif (f->getBuildCostItems().count(item->getType())) return false;
+\treturn true;
+}"""
 
-# 2. src/Battlescape/Inventory.cpp
-patch("src/Battlescape/Inventory.cpp", [
-    (
-        "void Inventory::setSelectedUnit(BattleUnit *unit, bool resetGroundOffset)\n"
-        "{\n"
-        "\t_selUnit = unit;\n"
-        "\tif (resetGroundOffset)\n"
-        "\t{\n"
-        "\t\t_groundOffset = 9999;\n"
-        "\t\tarrangeGround(1);\n"
-        "\t}\n"
-        "}",
-        "void Inventory::setSelectedUnit(BattleUnit *unit, bool resetGroundOffset)\n"
-        "{\n"
-        "\t_selUnit = unit;\n"
-        "\tTile *currTile = unit ? unit->getTile() : nullptr;\n"
-        "\tif (resetGroundOffset && currTile != _lastGroundTile)\n"
-        "\t{\n"
-        "\t\t_groundOffset = 9999;\n"
-        "\t\tarrangeGround(1);\n"
-        "\t}\n"
-        "\telse\n"
-        "\t{\n"
-        "\t\tarrangeGround(0);\n"
-        "\t}\n"
-        "\t_lastGroundTile = currTile;\n"
-        "}"
-    ),
-    (
-        "\telse if (alterOffset < 0)\n"
-        "\t{\n"
-        "\t\t// one step back\n"
-        "\t\t_groundOffset -= slotsX;\n"
-        "\n"
-        "\t\t// if too much, as many steps forward as possible\n"
-        "\t\tif (_groundOffset < 0)\n"
-        "\t\t{\n"
-        "\t\t\twhile (_xMax >= _groundOffset + slotsX)\n"
-        "\t\t\t{\n"
-        "\t\t\t\t_groundOffset += slotsX;\n"
-        "\t\t\t}\n"
-        "\t\t}\n"
-        "\t}",
-        "\telse if (alterOffset < 0)\n"
-        "\t{\n"
-        "\t\t// one step back\n"
-        "\t\t_groundOffset -= slotsX;\n"
-        "\n"
-        "\t\t// if too much, as many steps forward as possible\n"
-        "\t\tif (_groundOffset < 0)\n"
-        "\t\t{\n"
-        "\t\t\twhile (_xMax >= _groundOffset + slotsX)\n"
-        "\t\t\t{\n"
-        "\t\t\t\t_groundOffset += slotsX;\n"
-        "\t\t\t}\n"
-        "\t\t}\n"
-        "\t}\n"
-        "\telse\n"
-        "\t{\n"
-        "\t\twhile (_groundOffset > 0 && _groundOffset >= _xMax)\n"
-        "\t\t{\n"
-        "\t\t\t_groundOffset = std::max(0, _groundOffset - slotsX);\n"
-        "\t\t}\n"
-        "\t}"
+def find_saved_game_cpp(start_dir: Path) -> Path:
+    candidates = [
+        start_dir / "src" / "Savegame" / "SavedGame.cpp",
+        start_dir / "SavedGame.cpp",
+        start_dir.parent / "src" / "Savegame" / "SavedGame.cpp",
+    ]
+    for path in candidates:
+        if path.is_file():
+            return path
+    raise FileNotFoundError("Не удалось найти src/Savegame/SavedGame.cpp. Запустите скрипт из корня репозитория или папки src/Savegame.")
+
+def main():
+    script_dir = Path(__file__).resolve().parent
+    target_file = find_saved_game_cpp(script_dir)
+    print(f"Найден файл: {target_file}")
+
+    content = target_file.read_text(encoding="utf-8")
+    newline = "\r\n" if "\r\n" in content else "\n"
+
+    pattern = re.compile(
+        r"bool SavedGame::isSafeToSell\(const RuleItem\*\s*item,\s*const Mod\*\s*mod\)\s*const\s*\{.*?\n\}",
+        re.DOTALL
     )
-])
+
+    if not pattern.search(content):
+        raise RuntimeError("Не найден метод SavedGame::isSafeToSell в SavedGame.cpp.")
+
+    backup_file = target_file.with_suffix(".cpp.bak")
+    backup_file.write_text(content, encoding="utf-8")
+
+    formatted_method = NEW_METHOD.replace("\n", newline)
+    updated_content, count = pattern.subn(lambda _: formatted_method, content, count=1)
+
+    if count == 1:
+        target_file.write_text(updated_content, encoding="utf-8")
+        print(f"[OK] SavedGame::isSafeToSell успешно обновлён. Бэкап: {backup_file.name}")
+    else:
+        print("[!] Замена не выполнена.")
+
+if __name__ == "__main__":
+    main()
