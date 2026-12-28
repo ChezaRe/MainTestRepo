@@ -135,7 +135,6 @@ public:
 	void updateItemStrings();
 	/// Handler for changing the category filter.
 	void cbxCategoryChange(Action *action);
-	void keyBaseClick(Action *action);
 };
 
 }

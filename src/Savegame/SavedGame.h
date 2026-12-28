@@ -178,6 +178,9 @@ private:
 	bool _disableSoldierEquipment;
 	bool _alienContainmentChecked;
 	ScriptValues<SavedGame> _scriptValues;
+	mutable const Mod *_safeToSellMod = nullptr;
+	mutable size_t _safeToSellDisc = (size_t)-1, _safeToSellHash = (size_t)-1;
+	mutable std::set<const RuleItem*> _safeToSellUnsafe, _safeToSellTrophies;
 
 	static SaveInfo getSaveInfo(const std::string &file, Language *lang);
 public:

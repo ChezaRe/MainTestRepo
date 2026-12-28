@@ -1756,10 +1756,6 @@ bool SavedGame::isSafeToSell(const RuleItem* item, const Mod* mod) const
 	if (!item || !mod) return false;
 	if (item->getSafeToSell() == 0) return false;
 	if (item->getSafeToSell() == 1) return true;
-	static const SavedGame *s_sg = nullptr;
-	static const Mod *s_mod = nullptr;
-	static size_t s_disc = (size_t)-1, s_hash = (size_t)-1;
-	static std::set<const RuleItem*> s_unsafe, s_trophies;
 	size_t h = 0;
 	for (const auto* d : _discovered)
 		h ^= std::hash<const void*>{}(d) + 0x9e3779b9 + (h << 6) + (h >> 2);
@@ -1767,30 +1763,55 @@ bool SavedGame::isSafeToSell(const RuleItem* item, const Mod* mod) const
 		for (const auto* r : b->getResearch())
 			if (r->getRules() && r->getRules()->needItem() && r->getRules()->getNeededItem())
 				h ^= std::hash<const void*>{}(r->getRules()->getNeededItem()) + 0x9e3779b9 + (h << 6) + (h >> 2);
-	if (s_sg != this || s_mod != mod || s_disc != _discovered.size() || s_hash != h) {
-		s_sg = this; s_mod = mod; s_disc = _discovered.size(); s_hash = h; s_unsafe.clear(); s_trophies.clear();
-		for (const auto& p : mod->getResearchMap()) {
+	for (const auto& st : _researchRuleStatus)
+		if (st.second == RuleResearch::RESEARCH_STATUS_DISABLED)
+			h ^= std::hash<std::string>{}(st.first) + 0x9e3779b9 + (h << 6) + (h >> 2);
+	if (_safeToSellMod != mod || _safeToSellDisc != _discovered.size() || _safeToSellHash != h)
+	{
+		_safeToSellMod = mod;
+		_safeToSellDisc = _discovered.size();
+		_safeToSellHash = h;
+		_safeToSellUnsafe.clear();
+		_safeToSellTrophies.clear();
+		for (const auto& p : mod->getResearchMap())
+		{
 			const RuleResearch *r = p.second;
-			if (r->needItem() && r->getNeededItem()) {
+			if (r->needItem() && r->getNeededItem())
+			{
 				const RuleItem *it = r->getNeededItem();
-				if (r->destroyItem()) s_trophies.insert(it);
+				if (r->destroyItem()) _safeToSellTrophies.insert(it);
 				if (isResearchRuleStatusDisabled(p.first)) continue;
 				bool hasR = !r->getGetOneFree().empty() || !r->getGetOneFreeProtected().empty() || !r->getUnlocked().empty();
 				bool left = hasUndiscoveredGetOneFree(r, false) || hasUndiscoveredProtectedUnlock(r);
-				if (isResearched(r, false)) { if (left) s_unsafe.insert(it); }
-				else if (!(hasR && !left && r->getSpawnedItem().empty() && r->getSpawnedItemList().empty() && r->getSpawnedEvent().empty() && r->getIncreaseCounter().empty() && r->getDecreaseCounter().empty())) s_unsafe.insert(it);
+				if (isResearched(r, false)) { if (left) _safeToSellUnsafe.insert(it); }
+				else if (!(hasR && !left && r->getSpawnedItem().empty() && r->getSpawnedItemList().empty() && r->getSpawnedEvent().empty() && r->getIncreaseCounter().empty() && r->getDecreaseCounter().empty()))
+					_safeToSellUnsafe.insert(it);
 			}
 		}
-		for (const auto* b : _bases) for (const auto* r : b->getResearch()) if (r->getRules() && r->getRules()->needItem() && r->getRules()->getNeededItem()) s_unsafe.insert(r->getRules()->getNeededItem());
-		for (const auto& m : mod->getManufactureList()) if (const auto* x = mod->getManufacture(m, false)) for (const auto& q : x->getRequiredItems()) s_unsafe.insert(q.first);
-		for (const auto& t : mod->getSoldierTransformationList()) if (const auto* x = mod->getSoldierTransformation(t, false)) for (const auto& q : x->getRequiredItems()) if (const auto* it = mod->getItem(q.first, false)) s_unsafe.insert(it);
-		for (const auto& f : mod->getBaseFacilitiesList()) if (const auto* x = mod->getBaseFacility(f, false)) for (const auto& q : x->getBuildCostItems()) if (const auto* it = mod->getItem(q.first, false)) s_unsafe.insert(it);
+		for (const auto* b : _bases)
+			for (const auto* r : b->getResearch())
+				if (r->getRules() && r->getRules()->needItem() && r->getRules()->getNeededItem())
+					_safeToSellUnsafe.insert(r->getRules()->getNeededItem());
+		for (const auto& m : mod->getManufactureList())
+			if (const auto* x = mod->getManufacture(m, false))
+				for (const auto& q : x->getRequiredItems())
+					_safeToSellUnsafe.insert(q.first);
+		for (const auto& t : mod->getSoldierTransformationList())
+			if (const auto* x = mod->getSoldierTransformation(t, false))
+				for (const auto& q : x->getRequiredItems())
+					if (const auto* it = mod->getItem(q.first, false))
+						_safeToSellUnsafe.insert(it);
+		for (const auto& f : mod->getBaseFacilitiesList())
+			if (const auto* x = mod->getBaseFacility(f, false))
+				for (const auto& q : x->getBuildCostItems())
+					if (const auto* it = mod->getItem(q.first, false))
+						_safeToSellUnsafe.insert(it);
 	}
 	BattleType bt = item->getBattleType();
-	if (bt != BT_NONE && bt != BT_CORPSE && !(bt == BT_FLARE && item->getFuseTimerType() == BFT_NONE && item->getPower() == 0 && !item->isDamageTypeSet() && item->getSpecialType() == -1 && s_trophies.count(item) && item->getRequirements().empty())) return false;
+	if (bt != BT_NONE && bt != BT_CORPSE && !(bt == BT_FLARE && item->getFuseTimerType() == BFT_NONE && item->getPower() == 0 && !item->isDamageTypeSet() && item->getSpecialType() == -1 && _safeToSellTrophies.count(item) && item->getRequirements().empty())) return false;
 	if (mod->isArmorStorageItem(item) || mod->isCraftWeaponStorageItem(item) || item->getVehicleUnit() != nullptr) return false;
 	if (item->getSize() < 0 || item->getMonthlySalary() != 0 || item->getMonthlyMaintenance() != 0) return false;
-	return s_unsafe.count(item) == 0;
+	return _safeToSellUnsafe.count(item) == 0;
 }
 
 /**

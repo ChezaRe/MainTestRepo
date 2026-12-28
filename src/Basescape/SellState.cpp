@@ -369,7 +369,6 @@ void SellState::delayedInit()
 
 	// OK button is not always visible, so bind it here
 	_cbxCategory->onKeyboardRelease((ActionHandler)&SellState::btnQuickSearchToggle, Options::keyToggleQuickSearch);
-	if (_debriefingState == 0) for (int idx = 0; idx < 8; ++idx) { SDLKey ks[] = {Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4, Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8}; if (ks[idx] != SDLK_UNKNOWN) _btnCancel->onKeyboardPress((ActionHandler)&SellState::keyBaseClick, ks[idx]); _btnCancel->onKeyboardPress((ActionHandler)&SellState::keyBaseClick, (SDLKey)(SDLK_1 + idx)); } //(ActionHandler)&SellState::keyBaseClick, k);
 
 	for (auto& row : _items)
 	{
@@ -381,7 +380,6 @@ void SellState::delayedInit()
 		}
 	}
 
-	if (s_sRest) { s_sRest = false; auto it = std::find(_cats.begin(), _cats.end(), s_sCat); if (it != _cats.end()) _cbxCategory->setSelected(std::distance(_cats.begin(), it)); if (!s_sSrch.empty()) { _btnQuickSearch->setText(s_sSrch); _btnQuickSearch->setVisible(true); } _currentSort = s_sSort; }
 	if (s_sRest) { s_sRest = false; auto it = std::find(_cats.begin(), _cats.end(), s_sCat); if (it != _cats.end()) _cbxCategory->setSelected(std::distance(_cats.begin(), it)); if (!s_sSrch.empty()) { _btnQuickSearch->setText(s_sSrch); _btnQuickSearch->setVisible(true); } _currentSort = s_sSort; }
 	updateList();
 }
@@ -398,14 +396,33 @@ SellState::~SellState()
 /**
 * Resets stuff when coming back from other screens.
 */
-void SellState::handle(Action *action) {
-	if (!_btnQuickSearch->isFocused() && _debriefingState == 0 && action->getDetails()->type == SDL_KEYDOWN) {
-		SDLKey bk[] = {Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4, Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8}, kp[] = {SDLK_KP1, SDLK_KP2, SDLK_KP3, SDLK_KP4, SDLK_KP5, SDLK_KP6, SDLK_KP7, SDLK_KP8};
+void SellState::handle(Action *action)
+{
+	if (!_btnQuickSearch->isFocused() && _debriefingState == 0 && action->getDetails()->type == SDL_KEYDOWN)
+	{
+		SDLKey bk[] = {Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4, Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8};
+		SDLKey kp[] = {SDLK_KP1, SDLK_KP2, SDLK_KP3, SDLK_KP4, SDLK_KP5, SDLK_KP6, SDLK_KP7, SDLK_KP8};
 		int key = action->getDetails()->key.keysym.sym;
 		auto *bases = _game->getSavedGame()->getBases();
-		for (size_t i = 0; i < std::min(bases->size(), (size_t)8); ++i) if ((bk[i] != SDLK_UNKNOWN && key == bk[i]) || key == (SDLK_1 + (int)i) || key == kp[i]) {
-			if (bases->at(i) != _base) { s_sCat = _cats[_cbxCategory->getSelected()]; s_sSrch = _btnQuickSearch->getText(); s_sSort = _currentSort; s_sRest = true; _game->getSavedGame()->setSelectedBase(i); _game->popState(); _game->pushState(new SellState(bases->at(i), nullptr, _origin)); }
-			return;
+		for (size_t i = 0; i < std::min(bases->size(), (size_t)8); ++i)
+		{
+			if ((bk[i] != SDLK_UNKNOWN && key == bk[i]) || key == (SDLK_1 + (int)i) || key == kp[i])
+			{
+				if (bases->at(i) != _base)
+				{
+					s_sCat = _cats[_cbxCategory->getSelected()];
+					s_sSrch = _btnQuickSearch->getText();
+					s_sSort = _currentSort;
+					s_sRest = true;
+					Game *g = _game;
+					Base *b = bases->at(i);
+					OptionsOrigin orig = _origin;
+					g->getSavedGame()->setSelectedBase(i);
+					g->popState();
+					g->pushState(new SellState(b, nullptr, orig));
+				}
+				return;
+			}
 		}
 	}
 	TouchState::handle(action);
@@ -1472,19 +1489,5 @@ void SellState::cbxCategoryChange(Action *)
 	}
 
 	updateList();
-}
-
-
-void SellState::keyBaseClick(Action *action)
-{
-	if (_debriefingState != 0 || (_btnQuickSearch->isFocused() || _btnQuickSearch->getVisible())) return;
-	SDLKey keys[] = {Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4, Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8};
-	int key = action->getDetails()->key.keysym.sym;
-	auto *bases = _game->getSavedGame()->getBases();
-	for (size_t i = 0; i < bases->size() && i < 8; ++i) if (((keys[i] != SDLK_UNKNOWN && key == keys[i]) || key == (SDLK_1 + (int)i)) && bases->at(i) != _base)
-	{
-		s_sCat = _cats[_cbxCategory->getSelected()]; s_sSrch = _btnQuickSearch->getText(); s_sSort = _currentSort; s_sRest = true;
-		_game->getSavedGame()->setSelectedBase(i); _game->popState(); _game->pushState(new SellState(bases->at(i), nullptr, _origin)); return;
-	}
 }
 }
