@@ -87,3 +87,5 @@ bin/user
 bin/Win32/stderr.txt
 /makefile
 --------------
+
+.vs/
