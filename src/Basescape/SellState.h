@@ -89,6 +89,7 @@ public:
 	~SellState();
 	/// Resets state.
 	void init() override;
+	void handle(Action *action) override;
 	/// Runs the timers.
 	void think() override;
 	/// Updates the item list.

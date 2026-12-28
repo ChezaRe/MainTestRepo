@@ -382,6 +382,7 @@ void SellState::delayedInit()
 	}
 
 	if (s_sRest) { s_sRest = false; auto it = std::find(_cats.begin(), _cats.end(), s_sCat); if (it != _cats.end()) _cbxCategory->setSelected(std::distance(_cats.begin(), it)); if (!s_sSrch.empty()) { _btnQuickSearch->setText(s_sSrch); _btnQuickSearch->setVisible(true); } _currentSort = s_sSort; }
+	if (s_sRest) { s_sRest = false; auto it = std::find(_cats.begin(), _cats.end(), s_sCat); if (it != _cats.end()) _cbxCategory->setSelected(std::distance(_cats.begin(), it)); if (!s_sSrch.empty()) { _btnQuickSearch->setText(s_sSrch); _btnQuickSearch->setVisible(true); } _currentSort = s_sSort; }
 	updateList();
 }
 
@@ -397,6 +398,19 @@ SellState::~SellState()
 /**
 * Resets stuff when coming back from other screens.
 */
+void SellState::handle(Action *action) {
+	if (!_btnQuickSearch->isFocused() && _debriefingState == 0 && action->getDetails()->type == SDL_KEYDOWN) {
+		SDLKey bk[] = {Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4, Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8}, kp[] = {SDLK_KP1, SDLK_KP2, SDLK_KP3, SDLK_KP4, SDLK_KP5, SDLK_KP6, SDLK_KP7, SDLK_KP8};
+		int key = action->getDetails()->key.keysym.sym;
+		auto *bases = _game->getSavedGame()->getBases();
+		for (size_t i = 0; i < std::min(bases->size(), (size_t)8); ++i) if ((bk[i] != SDLK_UNKNOWN && key == bk[i]) || key == (SDLK_1 + (int)i) || key == kp[i]) {
+			if (bases->at(i) != _base) { s_sCat = _cats[_cbxCategory->getSelected()]; s_sSrch = _btnQuickSearch->getText(); s_sSort = _currentSort; s_sRest = true; _game->getSavedGame()->setSelectedBase(i); _game->popState(); _game->pushState(new SellState(bases->at(i), nullptr, _origin)); }
+			return;
+		}
+	}
+	TouchState::handle(action);
+}
+
 void SellState::init()
 {
 	delayedInit();
@@ -649,6 +663,7 @@ void SellState::btnQuickSearchToggle(Action *action)
 */
 void SellState::btnQuickSearchApply(Action *)
 {
+	if (_btnQuickSearch->isFocused()) _btnQuickSearch->setFocus(false);
 	updateList();
 }
 
@@ -1070,6 +1085,7 @@ void SellState::btnSellAllButOneClick(Action *)
  */
 void SellState::lstItemsLeftArrowPress(Action *action)
 {
+	if (_btnQuickSearch->isFocused()) _btnQuickSearch->setFocus(false);
 	_sel = _lstItems->getSelectedRow();
 	if (_game->isLeftClick(action, true) && !_timerInc->isRunning()) _timerInc->start();
 }
@@ -1108,6 +1124,7 @@ void SellState::lstItemsLeftArrowClick(Action *action)
  */
 void SellState::lstItemsRightArrowPress(Action *action)
 {
+	if (_btnQuickSearch->isFocused()) _btnQuickSearch->setFocus(false);
 	_sel = _lstItems->getSelectedRow();
 	if (_game->isLeftClick(action, true) && !_timerDec->isRunning()) _timerDec->start();
 }
@@ -1146,6 +1163,7 @@ void SellState::lstItemsRightArrowClick(Action *action)
  */
 void SellState::lstItemsMousePress(Action *action)
 {
+	if (_btnQuickSearch->isFocused()) _btnQuickSearch->setFocus(false);
 	_sel = _lstItems->getSelectedRow();
 	int changeValue = _game->isCtrlPressed() ? Options::changeValueByMouseWheelWithCtrl : Options::changeValueByMouseWheel;
 	if (action->getDetails()->button.button == SDL_BUTTON_WHEELUP)
@@ -1437,6 +1455,7 @@ void SellState::updateItemStrings()
 */
 void SellState::cbxCategoryChange(Action *)
 {
+	if (_btnQuickSearch->isFocused()) _btnQuickSearch->setFocus(false);
 	_previousSort = _currentSort;
 
 	if (_game->isCtrlPressed(true))
