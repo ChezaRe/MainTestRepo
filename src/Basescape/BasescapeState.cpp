@@ -146,20 +146,7 @@ BasescapeState::BasescapeState(Base *base, Globe *globe) : _base(base), _globe(g
 	_mini->onMouseClick((ActionHandler)&BasescapeState::miniLeftClick, SDL_BUTTON_LEFT);
 	_mini->onMouseClick((ActionHandler)&BasescapeState::miniRightClick, SDL_BUTTON_RIGHT);
 	_mini->onMouseClick((ActionHandler)&BasescapeState::miniMiddleClick, SDL_BUTTON_MIDDLE);
-	{
-		SDLKey baseKeys[] = {
-			Options::keyBaseSelect1, Options::keyBaseSelect2, Options::keyBaseSelect3, Options::keyBaseSelect4,
-			Options::keyBaseSelect5, Options::keyBaseSelect6, Options::keyBaseSelect7, Options::keyBaseSelect8
-		};
-		for (int i = 0; i < 8; ++i)
-		{
-			_btnGeoscape->onKeyboardPress((ActionHandler)&BasescapeState::handleKeyPress, (SDLKey)(SDLK_1 + i));
-			if (baseKeys[i] != SDLK_UNKNOWN)
-			{
-				_btnGeoscape->onKeyboardPress((ActionHandler)&BasescapeState::handleKeyPress, baseKeys[i]);
-			}
-		}
-	}
+	_mini->onKeyboardPress((ActionHandler)&BasescapeState::handleKeyPress);
 
 	_edtBase->setBig();
 	_edtBase->onChange((ActionHandler)&BasescapeState::edtBaseChange);

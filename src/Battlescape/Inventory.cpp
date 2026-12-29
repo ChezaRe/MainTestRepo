@@ -771,7 +771,8 @@ void Inventory::mouseClick(Action *action, State *state)
 								const RuleInventory *prevS = item->getPrevSlot();
 								int px = item->getPrevSlotX();
 								int py = item->getPrevSlotY();
-								if (item->getRules()->canBePlacedIntoInventorySection(prevS) &&
+								if (prevS->getType() == INV_SLOT &&
+									item->getRules()->canBePlacedIntoInventorySection(prevS) &&
 									!overlapItems(_selUnit, item, prevS, px, py) &&
 									prevS->fitItemInSlot(item->getRules(), px, py))
 								{
@@ -2071,10 +2072,10 @@ int Inventory::getSelfUseCost(int *m, int *u) const {
 		BattleItem *lw = _selUnit->getLeftHandWeapon();
 		bool freeR = _inventorySlotRightHand && r->canBePlacedIntoInventorySection(_inventorySlotRightHand)
 			&& !overlapItems(_selUnit, _selItem, _inventorySlotRightHand)
-			&& (!lw || !lw->getRules()->isBlockingBothHands());
+			&& (!lw || (!lw->getRules()->isBlockingBothHands() && !r->isBlockingBothHands()));
 		bool freeL = _inventorySlotLeftHand && r->canBePlacedIntoInventorySection(_inventorySlotLeftHand)
 			&& !overlapItems(_selUnit, _selItem, _inventorySlotLeftHand)
-			&& (!rw || !rw->getRules()->isBlockingBothHands());
+			&& (!rw || (!rw->getRules()->isBlockingBothHands() && !r->isBlockingBothHands()));
 		if (!freeR && !freeL) return -1;
 		int cR = freeR ? _selItem->getMoveToCost(_inventorySlotRightHand) : INT_MAX;
 		int cL = freeL ? _selItem->getMoveToCost(_inventorySlotLeftHand) : INT_MAX;
