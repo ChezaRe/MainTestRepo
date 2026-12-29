@@ -30,6 +30,8 @@
 #include "../Geoscape/AllocatePsiTrainingState.h"
 #include "../Geoscape/AllocateTrainingState.h"
 #include "../Interface/TextButton.h"
+#include "../Interface/ToggleTextButton.h"
+#include "../Mod/RuleSoldier.h"
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
 #include "../Interface/TextList.h"
@@ -72,8 +74,9 @@ SoldiersState::SoldiersState(Base *base) : _base(base), _origSoldierOrder(*_base
 	_btnOk = new TextButton(64, 16, 248, 176);
 	_cbxScreenActions = new ComboBox(this, 128, 16, 8, 176, true);
 	_cbxFilterByCraft = new ComboBox(this, 96, 16, 144, 176, true);	
-	_txtTitle = new Text(168, 17, 16, 8);
-	_cbxSortBy = new ComboBox(this, 120, 16, 192, 8, false);
+	_txtTitle = new Text(158, 17, 16, 8);
+	_btnShowClass = new ToggleTextButton(18, 16, 179, 8);
+	_cbxSortBy = new ComboBox(this, 112, 16, 200, 8, false);
 	_txtName = new Text(114, 9, 16, 32);
 	_txtRank = new Text(102, 9, 122, 32);
 	_txtCraft = new Text(82, 9, 220, 32);
@@ -89,6 +92,7 @@ SoldiersState::SoldiersState(Base *base) : _base(base), _origSoldierOrder(*_base
 	add(_txtRank, "text2", "soldierList");
 	add(_txtCraft, "text2", "soldierList");
 	add(_lstSoldiers, "list", "soldierList");
+	add(_btnShowClass, "button", "soldierList");
 	add(_cbxSortBy, "button", "soldierList");	
 	add(_cbxScreenActions, "button", "soldierList");
 	add(_cbxFilterByCraft, "button", "soldierList");	
@@ -155,6 +159,10 @@ SoldiersState::SoldiersState(Base *base) : _base(base), _origSoldierOrder(*_base
 	_txtTitle->setText(tr("STR_SOLDIER_LIST"));
 
 	_txtName->setText(tr("STR_NAME_UC"));
+
+	_btnShowClass->setText("*");
+	_btnShowClass->setPressed(false);
+	_btnShowClass->onMouseClick((ActionHandler)&SoldiersState::btnShowClassClick, 0);
 
 	_txtRank->setText(tr("STR_RANK"));
 
@@ -455,11 +463,15 @@ void SoldiersState::initList(size_t scrl)
 	}
 	_txtCraft->setX(_txtRank->getX() + 98 - offset);
 
+	bool showClass = _btnShowClass->getPressed();
+	_txtRank->setText(tr(showClass ? "STR_SOLDIER_TYPE" : "STR_RANK"));
+
 	auto recovery = _base->getSumRecoveryPerDay();
 	unsigned int row = 0;
 	for (const auto* soldier : _filteredListOfSoldiers)
 	{
 		std::string craftString = soldier->getCraftString(_game->getLanguage(), recovery);
+		std::string rankOrClass = showClass ? tr(soldier->getRules()->getType()) : tr(soldier->getRankString());
 
 		if (_dynGetter != NULL)
 		{
@@ -467,11 +479,11 @@ void SoldiersState::initList(size_t scrl)
 			int dynStat = (*_dynGetter)(_game, soldier);
 			std::ostringstream ss;
 			ss << dynStat;
-			_lstSoldiers->addRow(4, soldier->getName(true).c_str(), tr(soldier->getRankString()).c_str(), craftString.c_str(), ss.str().c_str());
+			_lstSoldiers->addRow(4, soldier->getName(true).c_str(), rankOrClass.c_str(), craftString.c_str(), ss.str().c_str());
 		}
 		else
 		{
-			_lstSoldiers->addRow(3, soldier->getName(true).c_str(), tr(soldier->getRankString()).c_str(), craftString.c_str());
+			_lstSoldiers->addRow(3, soldier->getName(true).c_str(), rankOrClass.c_str(), craftString.c_str());
 		}
 
 		if (soldier->getCraft() == 0)
@@ -877,6 +889,11 @@ void SoldiersState::lstSoldiersMousePress(Action *action)
 void SoldiersState::btnAIClick(Action *action)
 {
 	_game->pushState(new SoldiersAIState(*_base->getSoldiers()));
+}
+
+void SoldiersState::btnShowClassClick(Action *)
+{
+	initList(_lstSoldiers->getScroll());
 }
 
 }

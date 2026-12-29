@@ -26,6 +26,7 @@ namespace OpenXcom
 {
 
 class TextButton;
+class ToggleTextButton;
 class Window;
 class Text;
 class TextList;
@@ -42,6 +43,7 @@ class SoldiersState : public HighlightLowManaSoldiersMixin<State>
 {
 private:
 	TextButton *_btnOk;
+	ToggleTextButton *_btnShowClass;
 	Window *_window;
 	Text *_txtTitle, *_txtName, *_txtRank, *_txtCraft;
 	ComboBox *_cbxSortBy, *_cbxScreenActions, *_cbxFilterByCraft;
@@ -75,6 +77,8 @@ public:
 	void moveSoldierDown(Action *action, unsigned int row, bool max = false);
 	/// Handler for clicking the OK button.
 	void btnOkClick(Action *action);
+	/// Handler for clicking the toggle class/rank button (*).
+	void btnShowClassClick(Action *action);
 	/// Handler for clicking the Psi Training button.
 	void btnPsiTrainingClick(Action *action);
 	void btnTrainingClick(Action *action);

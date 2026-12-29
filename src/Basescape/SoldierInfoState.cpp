@@ -95,9 +95,8 @@ SoldierInfoState::SoldierInfoState(Base *base, size_t soldierId, bool forceLimit
 	_txtKills = new Text(100, 9, 200, 48);
 	_txtStuns = new Text(60, 9, 260, 48);
 	_txtCraft = new Text(130, 9, 0, 56);
-	_txtClass = new Text(180, 9, 0, 64);
 	_txtRecovery = new Text(180, 9, 130, 56);
-	_txtPsionic = new Text(150, 9, 0, 72);
+	_txtPsionic = new Text(150, 9, 0, 66);
 	_txtDead = new Text(150, 9, 130, 33);
 
 	int yPos = 80;
@@ -190,7 +189,6 @@ SoldierInfoState::SoldierInfoState(Base *base, size_t soldierId, bool forceLimit
 	add(_txtKills, "text1", "soldierInfo");
 	add(_txtStuns, "text1", "soldierInfo");
 	add(_txtCraft, "text1", "soldierInfo");
-	add(_txtClass, "text1", "soldierInfo");
 	add(_txtRecovery, "text1", "soldierInfo");
 	add(_txtPsionic, "text2", "soldierInfo");
 	add(_txtDead, "text2", "soldierInfo");
@@ -509,8 +507,6 @@ void SoldierInfoState::init()
 		craft = _soldier->getCraft()->getName(_game->getLanguage());
 	}
 	_txtCraft->setText(tr("STR_CRAFT_").arg(craft));
-	_txtClass->setColor(213);
-	_txtClass->setText(tr("STR_CLASS_").arg(tr(_soldier->getRules()->getType())));
 
 	auto recovery = _base ? _base->getSumRecoveryPerDay() : BaseSumDailyRecovery();
 	auto getDaysOrInfinity = [&](int days)
