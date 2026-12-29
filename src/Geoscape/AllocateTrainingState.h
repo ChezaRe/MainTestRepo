@@ -69,6 +69,8 @@ public:
 	void cbxSortByChange(Action *action);
 	/// Updates the soldier info.
 	void init() override;
+	/// Handles events.
+	void handle(Action *action) override;
 	/// Handler for clicking the Soldiers reordering button.
 	void lstItemsLeftArrowClick(Action *action);
 	/// Moves a soldier up.

@@ -49,6 +49,87 @@ namespace OpenXcom
  * @param game Pointer to the core game.
  * @param base Pointer to the base to handle.
  */
+class TrainingStatCapsState : public State
+{
+private:
+	Window *_window;
+	Text *_txtTitle, *_txtStat, *_txtProgress;
+	TextList *_lstStats;
+	TextButton *_btnOk;
+	const Soldier *_soldier;
+	bool _includeBonuses;
+public:
+	TrainingStatCapsState(const Soldier *soldier, bool includeBonuses) : _soldier(soldier), _includeBonuses(includeBonuses)
+	{
+		_screen = false;
+		_window = new Window(this, 224, 152, 48, 24, POPUP_BOTH);
+		_txtTitle = new Text(208, 17, 56, 32);
+		_txtStat = new Text(130, 9, 60, 52);
+		_txtProgress = new Text(64, 9, 180, 52);
+		_lstStats = new TextList(204, 72, 60, 64);
+		_btnOk = new TextButton(120, 16, 100, 152);
+
+		setInterface("allocateMartial");
+		add(_window, "window", "allocateMartial");
+		add(_txtTitle, "text", "allocateMartial");
+		add(_txtStat, "text", "allocateMartial");
+		add(_txtProgress, "text", "allocateMartial");
+		add(_lstStats, "list", "allocateMartial");
+		add(_btnOk, "button", "allocateMartial");
+		centerAllSurfaces();
+
+		setWindowBackground(_window, "allocateMartial");
+		_txtTitle->setBig();
+		_txtTitle->setAlign(ALIGN_CENTER);
+		_txtTitle->setText(_soldier->getName(false, 24));
+
+		_txtStat->setText(tr("STR_STATISTIC"));
+		_txtProgress->setAlign(ALIGN_RIGHT);
+		_txtProgress->setText(tr("STR_TRAINING_CAPS_HEADER"));
+
+		_lstStats->setColumns(2, 130, 54);
+		_lstStats->setAlign(ALIGN_RIGHT, 1);
+		_lstStats->setBackground(_window);
+		_lstStats->setMargin(2);
+
+		_btnOk->setText(tr("STR_OK"));
+		_btnOk->onMouseClick((ActionHandler)&TrainingStatCapsState::btnOkClick);
+		_btnOk->onKeyboardPress((ActionHandler)&TrainingStatCapsState::btnOkClick, Options::keyCancel);
+		_btnOk->onKeyboardPress((ActionHandler)&TrainingStatCapsState::btnOkClick, Options::keyOk);
+
+		const UnitStats *baseStats = _soldier->getCurrentStats();
+		const UnitStats *shownStats = _includeBonuses ? _soldier->getStatsWithSoldierBonusesOnly() : baseStats;
+		const UnitStats tCaps = _soldier->getRules()->getTrainingStatCaps();
+		const UnitStats sCaps = _soldier->getRules()->getStatCaps();
+
+		struct StatRow { const char *lbl; UnitStats::Ptr ptr; };
+		const StatRow rows[] = {
+			{ "STR_TIME_UNITS",        &UnitStats::tu },
+			{ "STR_STAMINA",           &UnitStats::stamina },
+			{ "STR_HEALTH",            &UnitStats::health },
+			{ "STR_REACTIONS",         &UnitStats::reactions },
+			{ "STR_FIRING_ACCURACY",   &UnitStats::firing },
+			{ "STR_THROWING_ACCURACY", &UnitStats::throwing },
+			{ "STR_MELEE_ACCURACY",    &UnitStats::melee },
+			{ "STR_STRENGTH",          &UnitStats::strength },
+		};
+
+		int idx = 0;
+		for (const auto &r : rows)
+		{
+			const int cur = baseStats->*(r.ptr);
+			const int vis = shownStats->*(r.ptr);
+			const int cap = std::min(tCaps.*(r.ptr), sCaps.*(r.ptr));
+			std::ostringstream ss;
+			ss << vis << " / " << cap;
+			_lstStats->addRow(2, tr(r.lbl).c_str(), ss.str().c_str());
+			_lstStats->setRowColor(idx++, (cur >= cap) ? 241 : _lstStats->getColor());
+		}
+	}
+	~TrainingStatCapsState() override {}
+	void btnOkClick(Action *) { _game->popState(); }
+};
+
 AllocateTrainingState::AllocateTrainingState(Base *base) : _sel(0), _base(base), _origSoldierOrder(*_base->getSoldiers()), _doNotReset(false)
 {
 	// Create objects
@@ -295,6 +376,19 @@ void AllocateTrainingState::btnPlusClick(Action *action)
  * The soldier info could maybe change (armor? something else?)
  * after going into other screens.
  */
+void AllocateTrainingState::handle(Action *action)
+{
+	State::handle(action);
+	if (action->getDetails()->type == SDL_MOUSEBUTTONDOWN && action->getDetails()->button.button == SDL_BUTTON_MIDDLE && _game->isCtrlPressed())
+	{
+		unsigned int row = _lstSoldiers->getSelectedRow();
+		if (row < _base->getSoldiers()->size())
+		{
+			_game->pushState(new TrainingStatCapsState(_base->getSoldiers()->at(row), _btnPlus->getPressed()));
+		}
+	}
+}
+
 void AllocateTrainingState::init()
 {
 	State::init();
@@ -368,7 +462,14 @@ void AllocateTrainingState::initList(size_t scrl)
 			status.c_str());
 		if (isTraining)
 		{
+			if (isTraining)
+		{
 			ColourTrainingStats(row);
+		}
+		else
+		{
+			_lstSoldiers->setRowColor(row, _lstSoldiers->getColor());
+		}
 		}
 		else
 		{
@@ -418,7 +519,8 @@ void AllocateTrainingState::ColourTrainingStats(size_t row)
 	for (auto stat : physStats)
 	{
 		const int current = stats->*stat;
-		const bool canImprove = current < trainingCaps.*stat && current < statCaps.*stat;
+		const int effectiveCap = std::min(trainingCaps.*stat, statCaps.*stat);
+		const bool canImprove = current < effectiveCap;
 		_lstSoldiers->setCellColor(row, col, canImprove ? _lstSoldiers->getSecondaryColor() : 241); // 241 is a red-ish hue
 		++col;
 	}
