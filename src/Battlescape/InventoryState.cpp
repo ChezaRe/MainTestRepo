@@ -23,6 +23,7 @@
 #include <algorithm>
 #include "Inventory.h"
 #include "../Basescape/SoldierArmorState.h"
+#include "../Basescape/SoldierAllStatCapsState.h"
 #include "../Basescape/SoldierAvatarState.h"
 #include "../Basescape/SoldierVoiceState.h"
 #include "../Basescape/SoldierDiaryLightState.h"
@@ -76,133 +77,6 @@ static const int _applyTemplateBtnY  = 113;
  * @param tu Does Inventory use up Time Units?
  * @param parent Pointer to parent Battlescape.
  */
-class SoldierAllStatCapsState : public State
-{
-private:
-	Window *_window;
-	Text *_txtTitle, *_txtClass, *_txtStat, *_txtProgress;
-	std::vector<Text*> _txtStatNames, _txtStatValues;
-	std::vector<bool> _isMaxed;
-	TextButton *_btnOk;
-	const Soldier *_soldier;
-public:
-	SoldierAllStatCapsState(const Soldier *soldier) : _soldier(soldier)
-	{
-		_screen = false;
-
-		const UnitStats *baseStats = _soldier->getCurrentStats();
-		const UnitStats sCaps = _soldier->getRules()->getStatCaps();
-
-		struct StatRow { const char *lbl; UnitStats::Ptr ptr; bool show; };
-		bool showMana = _game->getMod()->isManaFeatureEnabled() && _game->getSavedGame()->isManaUnlocked(_game->getMod());
-		bool showPsiStr = (baseStats->psiSkill > 0 || (Options::psiStrengthEval && _game->getSavedGame()->isResearched(_game->getMod()->getPsiRequirements())));
-		bool showPsiSkill = (baseStats->psiSkill > 0 || sCaps.psiSkill > 0);
-
-		StatRow allRows[] = {
-			{ "STR_TIME_UNITS",        &UnitStats::tu,          true },
-			{ "STR_STAMINA",           &UnitStats::stamina,     true },
-			{ "STR_HEALTH",            &UnitStats::health,      true },
-			{ "STR_BRAVERY",         &UnitStats::bravery,     true },
-			{ "STR_REACTIONS",         &UnitStats::reactions,   true },
-			{ "STR_FIRING_ACCURACY",   &UnitStats::firing,      true },
-			{ "STR_THROWING_ACCURACY", &UnitStats::throwing,    true },
-			{ "STR_MELEE_ACCURACY",    &UnitStats::melee,       true },
-			{ "STR_STRENGTH",          &UnitStats::strength,    true },
-			{ "STR_MANA_POOL",         &UnitStats::mana,        showMana },
-			{ "STR_PSIONIC_STRENGTH", &UnitStats::psiStrength, showPsiStr },
-			{ "STR_PSIONIC_SKILL",    &UnitStats::psiSkill,    showPsiSkill },
-		};
-
-		std::vector<StatRow> rows;
-		for (const auto &r : allRows)
-		{
-			if (r.show) rows.push_back(r);
-		}
-
-		int count = (int)rows.size();
-		int winH = 78 + count * 10;
-		int winY = (200 - winH) / 2;
-
-		_window = new Window(this, 224, winH, 48, winY, POPUP_BOTH);
-		_txtTitle = new Text(208, 17, 56, winY + 6);
-		_txtClass = new Text(208, 9, 56, winY + 23);
-		_txtStat = new Text(130, 9, 60, winY + 35);
-		_txtProgress = new Text(64, 9, 180, winY + 35);
-		_btnOk = new TextButton(120, 16, 100, winY + winH - 22);
-
-		setInterface("allocateMartial");
-		add(_window, "window", "allocateMartial");
-		add(_txtTitle, "text", "allocateMartial");
-		add(_txtClass, "text", "allocateMartial");
-		add(_txtStat, "text", "allocateMartial");
-		add(_txtProgress, "text", "allocateMartial");
-		add(_btnOk, "button", "allocateMartial");
-
-		for (int i = 0; i < count; ++i)
-		{
-			int y = winY + 47 + i * 10;
-			Text *tName = new Text(130, 9, 60, y);
-			Text *tVal = new Text(64, 9, 180, y);
-			add(tName, "list", "allocateMartial");
-			add(tVal, "list", "allocateMartial");
-			_txtStatNames.push_back(tName);
-			_txtStatValues.push_back(tVal);
-
-			const int cur = baseStats->*(rows[i].ptr);
-			const int cap = sCaps.*(rows[i].ptr);
-			_isMaxed.push_back(cur >= cap);
-
-			std::ostringstream valSs;
-			valSs << cur << " / " << cap;
-			tName->setText(tr(rows[i].lbl));
-			tVal->setAlign(ALIGN_RIGHT);
-			tVal->setText(valSs.str());
-		}
-
-		centerAllSurfaces();
-
-		setWindowBackground(_window, "allocateMartial");
-		_txtTitle->setBig();
-		_txtTitle->setAlign(ALIGN_CENTER);
-		_txtTitle->setText(_soldier->getName(false, 24));
-
-		_txtClass->setAlign(ALIGN_CENTER);
-		_txtClass->setText(tr(_soldier->getRules()->getType()));
-
-		_txtStat->setText(tr("STR_STATISTIC"));
-		_txtProgress->setAlign(ALIGN_RIGHT);
-		_txtProgress->setText(tr("STR_TRAINING_CAPS_HEADER"));
-
-		_btnOk->setText(tr("STR_OK"));
-		_btnOk->onMouseClick((ActionHandler)&SoldierAllStatCapsState::btnOkClick);
-		_btnOk->onKeyboardPress((ActionHandler)&SoldierAllStatCapsState::btnOkClick, Options::keyCancel);
-		_btnOk->onKeyboardPress((ActionHandler)&SoldierAllStatCapsState::btnOkClick, Options::keyOk);
-	}
-	void init() override
-	{
-		State::init();
-		_txtClass->setColor(213);
-
-		bool allMaxed = true;
-		for (bool m : _isMaxed)
-		{
-			if (!m) { allMaxed = false; break; }
-		}
-
-		for (size_t i = 0; i < _txtStatNames.size(); ++i)
-		{
-			const Uint8 col = allMaxed ? 246 : (_isMaxed[i] ? 241 : 213);
-			_txtStatNames[i]->setColor(col);
-			_txtStatValues[i]->setColor(col);
-		}
-	}
-	~SoldierAllStatCapsState() override {}
-	void btnOkClick(Action *)
-	{
-		_game->popState();
-	}
-};
-
 InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bool noCraft) :
 	_tu(tu), _noCraft(noCraft), _parent(parent), _base(base),
 	_resetCustomDeploymentBackup(false), _reloadUnit(false), _globalLayoutIndex(-1)
@@ -403,6 +277,7 @@ InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bo
 	updateHandFilterButton();
 
 	_btnRank->onMouseClick((ActionHandler)&InventoryState::btnRankClick);
+	_btnRank->onMouseClick((ActionHandler)&InventoryState::btnRankClick, SDL_BUTTON_MIDDLE);
 	_btnRank->onMouseClick((ActionHandler)&InventoryState::btnRankClick, SDL_BUTTON_MIDDLE);
 	_btnRank->setTooltip("STR_UNIT_STATS");
 	_btnRank->onMouseIn((ActionHandler)&InventoryState::txtTooltipIn);

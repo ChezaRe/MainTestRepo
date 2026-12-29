@@ -39,6 +39,7 @@
 #include "../Savegame/Craft.h"
 #include "../Savegame/SavedGame.h"
 #include "SoldierInfoState.h"
+#include "SoldierAllStatCapsState.h"
 #include "../Mod/Armor.h"
 #include "../Mod/RuleInterface.h"
 #include "../Engine/Unicode.h"
@@ -432,6 +433,16 @@ void CraftSoldiersState::initList(size_t scrl)
 /**
  * Shows the soldiers in a list.
  */
+void CraftSoldiersState::handle(Action *a) {
+	HighlightLowManaSoldiersMixin<TouchState>::handle(a);
+	if (a->getDetails()->type == SDL_MOUSEBUTTONDOWN && a->getDetails()->button.button == SDL_BUTTON_MIDDLE && _game->isCtrlPressed()) {
+		double mx = a->getAbsoluteXMouse();
+		if (mx >= _lstSoldiers->getArrowsLeftEdge() && mx < _lstSoldiers->getArrowsRightEdge()) return;
+		unsigned int r = _lstSoldiers->getSelectedRow();
+		if (r < (*_base->getSoldiers()).size()) _game->pushState(new SoldierAllStatCapsState((*_base->getSoldiers()).at(r)));
+	}
+}
+
 void CraftSoldiersState::init()
 {
 	State::init();

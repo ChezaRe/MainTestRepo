@@ -40,6 +40,7 @@
 #include "../Savegame/Soldier.h"
 #include "../Savegame/SavedGame.h"
 #include "SoldierInfoState.h"
+#include "SoldierAllStatCapsState.h"
 #include "SoldierMemorialState.h"
 #include "SoldierTransformationState.h"
 #include "SoldierTransformationListState.h"
@@ -358,6 +359,16 @@ void SoldiersState::cbxSortByChange(Action *action)
  * Updates the soldiers list
  * after going to other screens.
  */
+void SoldiersState::handle(Action *a) {
+	HighlightLowManaSoldiersMixin<State>::handle(a);
+	if (a->getDetails()->type == SDL_MOUSEBUTTONDOWN && a->getDetails()->button.button == SDL_BUTTON_MIDDLE && _game->isCtrlPressed()) {
+		double mx = a->getAbsoluteXMouse();
+		if (mx >= _lstSoldiers->getArrowsLeftEdge() && mx < _lstSoldiers->getArrowsRightEdge()) return;
+		unsigned int r = _lstSoldiers->getSelectedRow();
+		if (r < _filteredListOfSoldiers.size()) _game->pushState(new SoldierAllStatCapsState(_filteredListOfSoldiers.at(r)));
+	}
+}
+
 void SoldiersState::init()
 {
 	State::init();

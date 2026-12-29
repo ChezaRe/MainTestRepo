@@ -143,7 +143,8 @@ public:
 	void init() override
 	{
 		State::init();
-		_txtClass->setColor(213);
+		const Element *elClass = _game->getMod()->getInterface("allocateMartial")->getElementOptional("soldierClass");
+		_txtClass->setColor(elClass ? elClass->color : _txtClass->getSecondaryColor());
 
 		bool allMaxed = true;
 		for (int i = 0; i < 8; ++i)
@@ -155,9 +156,13 @@ public:
 			}
 		}
 
+		const Element *elCols = _game->getMod()->getInterface("allocateMartial")->getElementOptional("statCapsColors");
+		const Uint8 cNorm = elCols ? elCols->color : 213;
+		const Uint8 cMax = elCols ? elCols->color2 : 241;
+		const Uint8 cAll = elCols ? elCols->border : 246;
 		for (int i = 0; i < 8; ++i)
 		{
-			const Uint8 col = allMaxed ? 246 : (_isMaxed[i] ? 241 : 213);
+			const Uint8 col = allMaxed ? cAll : (_isMaxed[i] ? cMax : cNorm);
 			_txtStatNames[i]->setColor(col);
 			_txtStatValues[i]->setColor(col);
 		}

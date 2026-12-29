@@ -73,6 +73,7 @@ public:
 	void btnShowClassClick(Action *action);
 	/// Updates the soldiers list.
 	void init() override;
+	void handle(Action *action) override;
 	/// Handler for clicking the Soldiers reordering button.
 	void lstItemsLeftArrowClick(Action *action);
 	/// Moves a soldier up.
