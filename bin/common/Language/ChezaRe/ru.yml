@@ -53,3 +53,5 @@ ru:
   STR_CURSOR_PSIONIC_STRENGTH: "ПСИ-С>"
   STR_CURSOR_PSIONIC_SKILL: "ПСИ-Н>"
   STR_TRAINING_CAPS_HEADER: "ТЕК / МАКС"
+  STR_STATISTIC: "ХАРАКТЕРИСТИКИ"
+  STR_CLASS_: "КЛАСС> {0}"

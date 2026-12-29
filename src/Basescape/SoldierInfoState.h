@@ -50,7 +50,7 @@ private:
 	InteractiveSurface *_rank;
 	InteractiveSurface *_flag;
 	TextButton *_btnOk, *_btnPrev, *_btnNext, *_btnArmor, *_btnSack, *_btnDiary, *_btnBonuses, *_btnTransformations;
-	Text *_txtRank, *_txtMissions, *_txtKills, *_txtCraft, *_txtRecovery, *_txtPsionic, *_txtDead;
+	Text *_txtRank, *_txtMissions, *_txtKills, *_txtCraft, *_txtClass, *_txtRecovery, *_txtPsionic, *_txtDead;
 	Text *_txtStuns;
 	TextEdit *_edtSoldier;
 
