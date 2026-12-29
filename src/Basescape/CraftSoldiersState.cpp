@@ -28,6 +28,8 @@
 #include "../Engine/Options.h"
 #include "../Interface/ComboBox.h"
 #include "../Interface/TextButton.h"
+#include "../Interface/ToggleTextButton.h"
+#include "../Mod/RuleSoldier.h"
 #include "../Interface/Window.h"
 #include "../Interface/Text.h"
 #include "../Interface/TextList.h"
@@ -68,15 +70,16 @@ CraftSoldiersState::CraftSoldiersState(Base *base, size_t craft)
 
 	// Create objects
 	_window = new Window(this, 320, 200, 0, 0);
-	_btnOk = new TextButton(hidePreview ? 148 : 30, 16, hidePreview ? 164 : 274, 176);
-	_btnPreview = new TextButton(102, 16, 164, 176);
+	_btnOk = new TextButton(hidePreview ? 126 : 32, 16, hidePreview ? 186 : 280, 176);
+	_btnPreview = new TextButton(102, 16, 152, 176);
+	_btnShowClass = new ToggleTextButton(18, 16, hidePreview ? 164 : 258, 176);
 	_txtTitle = new Text(300, 17, 16, 7);
 	_txtName = new Text(114, 9, 16, 32);
 	_txtRank = new Text(102, 9, 122, 32);
 	_txtCraft = new Text(84, 9, 220, 32);
 	_txtAvailable = new Text(110, 9, 16, 24);
 	_txtUsed = new Text(110, 9, 122, 24);
-	_cbxSortBy = new ComboBox(this, 148, 16, 8, 176, true);
+	_cbxSortBy = new ComboBox(this, hidePreview ? 148 : 140, 16, 8, 176, true);
 	_lstSoldiers = new TextList(288, 128, 8, 40);
 
 	touchComponentsCreate(_txtTitle, true);
@@ -87,6 +90,7 @@ CraftSoldiersState::CraftSoldiersState(Base *base, size_t craft)
 	add(_window, "window", "craftSoldiers");
 	add(_btnOk, "button", "craftSoldiers");
 	add(_btnPreview, "button", "craftSoldiers");
+	add(_btnShowClass, "button", "craftSoldiers");
 	add(_txtTitle, "text", "craftSoldiers");
 	add(_txtName, "text", "craftSoldiers");
 	add(_txtRank, "text", "craftSoldiers");
@@ -117,6 +121,10 @@ CraftSoldiersState::CraftSoldiersState(Base *base, size_t craft)
 	_btnPreview->setText(tr("STR_CRAFT_DEPLOYMENT_PREVIEW"));
 	_btnPreview->setVisible(!hidePreview);
 	_btnPreview->onMouseClick((ActionHandler)&CraftSoldiersState::btnPreviewClick);
+
+	_btnShowClass->setText("*");
+	_btnShowClass->setPressed(false);
+	_btnShowClass->onMouseClick((ActionHandler)&CraftSoldiersState::btnShowClassClick, 0);
 
 	_txtTitle->setBig();
 	if (Options::oxceBaseTouchButtons)
@@ -376,21 +384,25 @@ void CraftSoldiersState::initList(size_t scrl)
 		_lstSoldiers->setColumns(3, 106, 98, 76);
 	}
 
+	bool showClass = _btnShowClass->getPressed();
+	_txtRank->setText(tr(showClass ? "STR_SOLDIER_TYPE" : "STR_RANK"));
+
 	Craft *c = _base->getCrafts()->at(_craft);
 	BaseSumDailyRecovery recovery = _base->getSumRecoveryPerDay();
 	for (const auto* soldier : *_base->getSoldiers())
 	{
+		std::string rankOrClass = showClass ? tr(soldier->getRules()->getType()) : tr(soldier->getRankString());
 		if (_dynGetter != NULL)
 		{
 			// call corresponding getter
 			int dynStat = (*_dynGetter)(_game, soldier);
 			std::ostringstream ss;
 			ss << dynStat;
-			_lstSoldiers->addRow(4, soldier->getName(true, 19).c_str(), tr(soldier->getRankString()).c_str(), soldier->getCraftString(_game->getLanguage(), recovery).c_str(), ss.str().c_str());
+			_lstSoldiers->addRow(4, soldier->getName(true, 19).c_str(), rankOrClass.c_str(), soldier->getCraftString(_game->getLanguage(), recovery).c_str(), ss.str().c_str());
 		}
 		else
 		{
-			_lstSoldiers->addRow(3, soldier->getName(true, 19).c_str(), tr(soldier->getRankString()).c_str(), soldier->getCraftString(_game->getLanguage(), recovery).c_str());
+			_lstSoldiers->addRow(3, soldier->getName(true, 19).c_str(), rankOrClass.c_str(), soldier->getCraftString(_game->getLanguage(), recovery).c_str());
 		}
 
 		Uint8 color;
@@ -694,7 +706,11 @@ void CraftSoldiersState::btnAIClick(Action *action)
 {
 	Craft *c = _base->getCrafts()->at(_craft);
 	_game->pushState(new SoldiersAIState(c));
+}
 
+void CraftSoldiersState::btnShowClassClick(Action *)
+{
+	initList(_lstSoldiers->getScroll());
 }
 
 }

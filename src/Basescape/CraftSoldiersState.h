@@ -26,6 +26,7 @@ namespace OpenXcom
 {
 
 class TextButton;
+class ToggleTextButton;
 class Window;
 class Text;
 class TextList;
@@ -43,6 +44,7 @@ class CraftSoldiersState : public HighlightLowManaSoldiersMixin<TouchState>
 private:
 	TextButton *_btnOk;
 	TextButton *_btnPreview;
+	ToggleTextButton *_btnShowClass;
 	Window *_window;
 	Text *_txtTitle, *_txtName, *_txtRank, *_txtCraft, *_txtAvailable, *_txtUsed;
 	ComboBox *_cbxSortBy;
@@ -67,6 +69,8 @@ public:
 	void btnOkClick(Action *action);
 	/// Handler for clicking the Preview button.
 	void btnPreviewClick(Action *action);
+	/// Handler for clicking the toggle class/rank button (*).
+	void btnShowClassClick(Action *action);
 	/// Updates the soldiers list.
 	void init() override;
 	/// Handler for clicking the Soldiers reordering button.
