@@ -53,8 +53,10 @@ class TrainingStatCapsState : public State
 {
 private:
 	Window *_window;
-	Text *_txtTitle, *_txtStat, *_txtProgress;
-	TextList *_lstStats;
+	Text *_txtTitle, *_txtClass, *_txtStat, *_txtProgress;
+	Text *_txtStatNames[8];
+	Text *_txtStatValues[8];
+	bool _isMaxed[8];
 	TextButton *_btnOk;
 	const Soldier *_soldier;
 	bool _includeBonuses;
@@ -62,20 +64,31 @@ public:
 	TrainingStatCapsState(const Soldier *soldier, bool includeBonuses) : _soldier(soldier), _includeBonuses(includeBonuses)
 	{
 		_screen = false;
-		_window = new Window(this, 224, 152, 48, 24, POPUP_BOTH);
-		_txtTitle = new Text(208, 17, 56, 32);
-		_txtStat = new Text(130, 9, 60, 52);
-		_txtProgress = new Text(64, 9, 180, 52);
-		_lstStats = new TextList(204, 72, 60, 64);
-		_btnOk = new TextButton(120, 16, 100, 152);
+		_window = new Window(this, 224, 166, 48, 17, POPUP_BOTH);
+		_txtTitle = new Text(208, 17, 56, 24);
+		_txtClass = new Text(208, 9, 56, 41);
+		_txtStat = new Text(130, 9, 60, 54);
+		_txtProgress = new Text(64, 9, 180, 54);
+		_btnOk = new TextButton(120, 16, 100, 161);
 
 		setInterface("allocateMartial");
 		add(_window, "window", "allocateMartial");
 		add(_txtTitle, "text", "allocateMartial");
+		add(_txtClass, "text", "allocateMartial");
 		add(_txtStat, "text", "allocateMartial");
 		add(_txtProgress, "text", "allocateMartial");
-		add(_lstStats, "list", "allocateMartial");
 		add(_btnOk, "button", "allocateMartial");
+
+		for (int i = 0; i < 8; ++i)
+		{
+			_isMaxed[i] = false;
+			int y = 67 + i * 11;
+			_txtStatNames[i] = new Text(130, 9, 60, y);
+			_txtStatValues[i] = new Text(64, 9, 180, y);
+			add(_txtStatNames[i], "list", "allocateMartial");
+			add(_txtStatValues[i], "list", "allocateMartial");
+		}
+
 		centerAllSurfaces();
 
 		setWindowBackground(_window, "allocateMartial");
@@ -83,14 +96,12 @@ public:
 		_txtTitle->setAlign(ALIGN_CENTER);
 		_txtTitle->setText(_soldier->getName(false, 24));
 
+		_txtClass->setAlign(ALIGN_CENTER);
+		_txtClass->setText(tr(_soldier->getRules()->getType()));
+
 		_txtStat->setText(tr("STR_STATISTIC"));
 		_txtProgress->setAlign(ALIGN_RIGHT);
 		_txtProgress->setText(tr("STR_TRAINING_CAPS_HEADER"));
-
-		_lstStats->setColumns(2, 130, 54);
-		_lstStats->setAlign(ALIGN_RIGHT, 1);
-		_lstStats->setBackground(_window);
-		_lstStats->setMargin(2);
 
 		_btnOk->setText(tr("STR_OK"));
 		_btnOk->onMouseClick((ActionHandler)&TrainingStatCapsState::btnOkClick);
@@ -103,7 +114,7 @@ public:
 		const UnitStats sCaps = _soldier->getRules()->getStatCaps();
 
 		struct StatRow { const char *lbl; UnitStats::Ptr ptr; };
-		const StatRow rows[] = {
+		const StatRow rows[8] = {
 			{ "STR_TIME_UNITS",        &UnitStats::tu },
 			{ "STR_STAMINA",           &UnitStats::stamina },
 			{ "STR_HEALTH",            &UnitStats::health },
@@ -114,16 +125,41 @@ public:
 			{ "STR_STRENGTH",          &UnitStats::strength },
 		};
 
-		int idx = 0;
-		for (const auto &r : rows)
+		for (int i = 0; i < 8; ++i)
 		{
-			const int cur = baseStats->*(r.ptr);
-			const int vis = shownStats->*(r.ptr);
-			const int cap = std::min(tCaps.*(r.ptr), sCaps.*(r.ptr));
-			std::ostringstream ss;
-			ss << vis << " / " << cap;
-			_lstStats->addRow(2, tr(r.lbl).c_str(), ss.str().c_str());
-			_lstStats->setRowColor(idx++, (cur >= cap) ? 241 : _lstStats->getColor());
+			const int cur = baseStats->*(rows[i].ptr);
+			const int vis = shownStats->*(rows[i].ptr);
+			const int cap = std::min(tCaps.*(rows[i].ptr), sCaps.*(rows[i].ptr));
+			_isMaxed[i] = (cur >= cap) || (_includeBonuses && vis >= cap);
+
+			std::ostringstream valSs;
+			valSs << vis << " / " << cap;
+
+			_txtStatNames[i]->setText(tr(rows[i].lbl));
+			_txtStatValues[i]->setAlign(ALIGN_RIGHT);
+			_txtStatValues[i]->setText(valSs.str());
+		}
+	}
+	void init() override
+	{
+		State::init();
+		_txtClass->setColor(213);
+
+		bool allMaxed = true;
+		for (int i = 0; i < 8; ++i)
+		{
+			if (!_isMaxed[i])
+			{
+				allMaxed = false;
+				break;
+			}
+		}
+
+		for (int i = 0; i < 8; ++i)
+		{
+			const Uint8 col = allMaxed ? 246 : (_isMaxed[i] ? 241 : 213);
+			_txtStatNames[i]->setColor(col);
+			_txtStatValues[i]->setColor(col);
 		}
 	}
 	~TrainingStatCapsState() override {}
@@ -489,12 +525,6 @@ void AllocateTrainingState::initList(size_t scrl)
  */
 void AllocateTrainingState::ColourTrainingStats(size_t row)
 {
-	if (!Options::oxceTrainingHighlightMaxed)
-	{
-		// highlighting disabled in the options: only the usual "in training" row colour
-		_lstSoldiers->setRowColor(row, _lstSoldiers->getSecondaryColor());
-		return;
-	}
 	const Soldier* soldier = _base->getSoldiers()->at(row);
 	const UnitStats* stats = _btnPlus->getPressed() ? soldier->getStatsWithSoldierBonusesOnly() : soldier->getCurrentStats();
 	const UnitStats trainingCaps = soldier->getRules()->getTrainingStatCaps();
@@ -503,7 +533,7 @@ void AllocateTrainingState::ColourTrainingStats(size_t row)
 	// name + status in the "training" colour
 	_lstSoldiers->setRowColor(row, _lstSoldiers->getSecondaryColor());
 
-	// columns 1..8: tu, stamina, health, reactions, firing, throwing, melee, strength (same order as in initList)
+	// columns 1..8: tu, stamina, health, reactions, firing, throwing, melee, strength
 	const UnitStats::Ptr physStats[] =
 	{
 		&UnitStats::tu,
@@ -521,7 +551,7 @@ void AllocateTrainingState::ColourTrainingStats(size_t row)
 		const int current = stats->*stat;
 		const int effectiveCap = std::min(trainingCaps.*stat, statCaps.*stat);
 		const bool canImprove = current < effectiveCap;
-		_lstSoldiers->setCellColor(row, col, canImprove ? _lstSoldiers->getSecondaryColor() : 241); // 241 is a red-ish hue
+		_lstSoldiers->setCellColor(row, col, canImprove ? _lstSoldiers->getSecondaryColor() : 241);
 		++col;
 	}
 }
