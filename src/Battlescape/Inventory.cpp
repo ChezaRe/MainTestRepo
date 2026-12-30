@@ -1357,6 +1357,24 @@ void Inventory::mouseClick(Action *action, State *state)
 		}
 		else
 		{
+			if (_selfUsedInHand && _origUseSlot && _origUseSlot->getType() != INV_HAND && _selItem->getSlot() && _selItem->getSlot()->getType() != INV_HAND)
+			{
+				int retCost = _selItem->getMoveToCost(_origUseSlot);
+				if (_tu && !_selUnit->spendTimeUnits(retCost))
+				{
+					const RuleItem *r = _selItem->getRules();
+					BattleItem *rw = _selUnit->getRightHandWeapon();
+					BattleItem *lw = _selUnit->getLeftHandWeapon();
+					bool freeR = _inventorySlotRightHand && r->canBePlacedIntoInventorySection(_inventorySlotRightHand) && !overlapItems(_selUnit, _selItem, _inventorySlotRightHand) && (!lw || (!lw->getRules()->isBlockingBothHands() && !r->isBlockingBothHands()));
+					bool freeL = _inventorySlotLeftHand && r->canBePlacedIntoInventorySection(_inventorySlotLeftHand) && !overlapItems(_selUnit, _selItem, _inventorySlotLeftHand) && (!rw || (!rw->getRules()->isBlockingBothHands() && !r->isBlockingBothHands()));
+					RuleInventory *dh = freeR ? _inventorySlotRightHand : (freeL ? _inventorySlotLeftHand : nullptr);
+					if (dh) moveItem(_selItem, dh, 0, 0);
+					setSelectedItem(0);
+					_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS"));
+					InteractiveSurface::mouseClick(action, state);
+					return;
+				}
+			}
 			if (_selItem->getSlot()->getType() == INV_GROUND)
 			{
 				_stackLevel[_selItem->getSlotX()][_selItem->getSlotY()] += 1;

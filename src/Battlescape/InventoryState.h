@@ -56,6 +56,8 @@ private:
 	Surface *_selAmmo, *_shBg;
 	Text *_shT;
 	std::vector<Text*> _shL, _shV;
+	const BattleItem *_shCacheItem = nullptr;
+	int _shCacheH = -1, _shCacheS = -1, _shCacheP = -1, _shCacheHp = -1;
 	Inventory *_inv;
 	std::vector<EquipmentLayoutItem*> _curInventoryTemplate, _tempInventoryTemplate;
 	SavedBattleGame *_battleGame;

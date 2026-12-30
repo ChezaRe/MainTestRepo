@@ -1997,6 +1997,7 @@ void InventoryState::invMouseOver(Action *act)
 				ss << ")"; _txtItem->setText(ss.str()); _selfTip = true; updSelfBox(_inv->getSelectedItem(), tot, mc, uc); return;
 			}
 		}
+		hideSelfBox();
 		if (_selfTip) { _txtItem->setText(""); _selfTip = false; }
 		return;
 	}
@@ -2497,11 +2498,24 @@ void InventoryState::hideSelfBox() {
 	if (!_shBg) return;
 	_shBg->setVisible(false); _shT->setVisible(false);
 	for (size_t i = 0; i < _shL.size(); ++i) { _shL[i]->setVisible(false); _shV[i]->setVisible(false); }
+	_shCacheItem = nullptr; _shCacheH = -1;
 }
 void InventoryState::updSelfBox(BattleItem *it, int tot, int mc, int uc) {
 	(void)tot; (void)mc; (void)uc;
 	if (!it || !_shBg) { hideSelfBox(); return; }
-	const RuleItem *r = it->getRules(); const BattleUnit *u = _inv->getSelectedUnit();
+	const BattleUnit *u = _inv->getSelectedUnit();
+	int curHp = u ? u->getHealth() : 0;
+	if (_shBg->getVisible() && _shCacheItem == it &&
+		_shCacheH == it->getHealQuantity() && _shCacheS == it->getStimulantQuantity() &&
+		_shCacheP == it->getPainKillerQuantity() && _shCacheHp == curHp) {
+		return;
+	}
+	_shCacheItem = it;
+	_shCacheH = it->getHealQuantity();
+	_shCacheS = it->getStimulantQuantity();
+	_shCacheP = it->getPainKillerQuantity();
+	_shCacheHp = curHp;
+	const RuleItem *r = it->getRules();
 	struct E { std::string l, v; Uint8 c; }; std::vector<E> es;
 	auto *elW = _game->getMod()->getInterface("inventory")->getElementOptional("weight");
 	Uint8 cG = elW ? elW->color : 16, cB = elW ? elW->color2 : 32, cN = _txtItem->getColor();
