@@ -48,6 +48,7 @@
 #include "../Mod/RuleSoldier.h"
 #include "../Mod/Armor.h"
 #include "../Ufopaedia/Ufopaedia.h"
+#include "TechTreeViewerState.h"
 #include "TransformationTreeViewerState.h"
 #include "../Battlescape/CannotReequipState.h"
 #include "../Savegame/Country.h"
@@ -1078,8 +1079,17 @@ void PurchaseState::lstItemsMousePress(Action *action)
 			RuleItem *rule = (RuleItem*)getRow().rule;
 			if (rule != 0)
 			{
-				std::string articleId = rule->getUfopediaType();
-				Ufopaedia::openArticle(_game, articleId);
+				if (_game->isCtrlPressed(true))
+				{
+					auto *ttv = new TechTreeViewerState();
+					ttv->setSelectedTopic(rule->getType(), TTV_ITEMS, true);
+					_game->pushState(ttv);
+				}
+				else
+				{
+					std::string articleId = rule->getUfopediaType();
+					Ufopaedia::openArticle(_game, articleId);
+				}
 			}
 		}
 		else if (getRow().type == TRANSFER_CRAFT)
@@ -1087,8 +1097,17 @@ void PurchaseState::lstItemsMousePress(Action *action)
 			RuleCraft *rule = (RuleCraft*)getRow().rule;
 			if (rule != 0)
 			{
-				std::string articleId = rule->getType();
-				Ufopaedia::openArticle(_game, articleId);
+				if (_game->isCtrlPressed(true))
+				{
+					auto *ttv = new TechTreeViewerState();
+					ttv->setSelectedTopic(rule->getType(), TTV_CRAFTS, true);
+					_game->pushState(ttv);
+				}
+				else
+				{
+					std::string articleId = rule->getType();
+					Ufopaedia::openArticle(_game, articleId);
+				}
 			}
 		}
 	}
