@@ -56,3 +56,5 @@ ru:
   STR_STATISTIC: "ХАРАКТЕРИСТИКИ"
   STR_CLASS_: "КЛАСС> {0}"
   STR_STUN_LEVEL: "ОГЛУШЕНИЕ"
+  STR_BALANCE_UC: "БАЛАНС"
+  STR_SCORE_UC: "РЕЙТИНГ"

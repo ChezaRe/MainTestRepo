@@ -1038,6 +1038,9 @@ interfaces:
         color: 244   # even lighter blue
         color2: 133  # minty green
         custom: 4  # below standard visible area
+      - id: fundsScore
+        color: 244     # white (labels)
+        color2: 244    # white (values)
       - id: genericWindow
         color: 239   # bright green
       - id: genericText

@@ -436,3 +436,5 @@ ru:
   STR_USER_FOLDER_DESC: "Папка хранения файла журнала OpenXcom ('openxcom.log'), а также пользовательских модов (подпапка 'mods')."
   STR_SAVE_FOLDER_DESC: "Папка сохранений игры, а также хранения файла настроек генератора миссий ('battle.cfg')."
   STR_CONFIG_FOLDER_DESC: "Папка настроек OpenXcom ('options.cfg'). Обычно совпадает с пользовательской папкой."
+  STR_BALANCE_UC: "БАЛАНС"
+  STR_SCORE_UC: "РЕЙТИНГ"

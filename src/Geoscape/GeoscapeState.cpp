@@ -196,10 +196,16 @@ GeoscapeState::GeoscapeState() : _pause(false), _manualPause(false), _zoomInEffe
 	_txtDay = new Text(29, 8, screenWidth-61, screenHeight/2-6);
 	_txtMonth = new Text(29, 8, screenWidth-32, screenHeight/2-6);
 	_txtYear = new Text(59, 8, screenWidth-61, screenHeight/2+1);
-	_txtFunds = new Text(59, 8, screenWidth-61, screenHeight/2-27);
+	int topY = 2;
+	_txtFundsLabel = new Text(59, 8, screenWidth - 61, topY);
+	_txtFunds = new Text(59, 8, screenWidth - 61, topY + 8);
+	// topY + 16 -> empty line
+	_txtScoreLabel = new Text(59, 8, screenWidth - 61, topY + 24);
+	_txtScore = new Text(59, 8, screenWidth - 61, topY + 32);
 
 	int slackingIndicatorOffset = _game->getMod()->getInterface("geoscape")->getElement("slackingIndicator")->custom;
-	_txtSlacking = new Text(59, 17, screenWidth - 61, screenHeight / 2 - 100 + slackingIndicatorOffset);
+	int slackingY = std::max(topY + 42, screenHeight / 2 - 100 + slackingIndicatorOffset);
+	_txtSlacking = new Text(59, 17, screenWidth - 61, slackingY);
 	int trainingIndicatorOffset = _game->getMod()->getInterface("geoscape")->getElement("trainingIndicator")->custom;
 	_txtTraining = new Text(59, 17, screenWidth - 61, screenHeight / 2 + 100 + trainingIndicatorOffset);
 
@@ -249,7 +255,10 @@ GeoscapeState::GeoscapeState() : _pause(false), _manualPause(false), _zoomInEffe
 	add(_sideTop, "button", "geoscape");
 	add(_sideBottom, "button", "geoscape");
 
-	add(_txtFunds, "text", "geoscape");
+	add(_txtFundsLabel, "fundsScore", "geoscape");
+	add(_txtFunds, "fundsScore", "geoscape");
+	add(_txtScoreLabel, "fundsScore", "geoscape");
+	add(_txtScore, "fundsScore", "geoscape");
 	add(_txtHour, "text", "geoscape");
 	add(_txtHourSep, "text", "geoscape");
 	add(_txtMin, "text", "geoscape");
@@ -394,8 +403,32 @@ GeoscapeState::GeoscapeState() : _pause(false), _manualPause(false), _zoomInEffe
 	_btnZoomOut->onMouseClick((ActionHandler)&GeoscapeState::btnZoomOutRightClick, SDL_BUTTON_RIGHT);
 	_btnZoomOut->onKeyboardPress((ActionHandler)&GeoscapeState::btnZoomOutLeftClick, Options::keyGeoZoomOut);
 
-	_txtFunds->setAlign(ALIGN_CENTER);
+	_txtFundsLabel->setAlign(ALIGN_RIGHT);
+	_txtFundsLabel->setText(tr("STR_BALANCE_UC"));
+	_txtFundsLabel->setVisible(Options::showFundsOnGeoscape);
+
+	_txtFunds->setAlign(ALIGN_RIGHT);
 	_txtFunds->setVisible(Options::showFundsOnGeoscape);
+
+	_txtScoreLabel->setAlign(ALIGN_RIGHT);
+	_txtScoreLabel->setText(tr("STR_SCORE_UC"));
+	_txtScoreLabel->setVisible(Options::oxceGeoShowScoreInsteadOfFunds);
+
+	_txtScore->setAlign(ALIGN_RIGHT);
+	_txtScore->setVisible(Options::oxceGeoShowScoreInsteadOfFunds);
+
+	try
+	{
+		if (auto *el = _game->getMod()->getInterface("geoscape")->getElement("fundsScore"))
+		{
+			if (el->color2)
+			{
+				_txtFunds->setColor(el->color2);
+				_txtScore->setColor(el->color2);
+			}
+		}
+	}
+	catch (Exception &) {}
 
 	_txtHour->setBig();
 	_txtHour->setAlign(ALIGN_RIGHT);
@@ -419,19 +452,7 @@ GeoscapeState::GeoscapeState() : _pause(false), _manualPause(false), _zoomInEffe
 	_txtSlacking->setAlign(ALIGN_RIGHT);
 	_txtTraining->setAlign(ALIGN_RIGHT);
 
-	if (Options::showFundsOnGeoscape)
-	{
-		_txtHour->setY(_txtHour->getY()+6);
-		_txtHour->setSmall();
-		_txtHourSep->setY(_txtHourSep->getY()+6);
-		_txtHourSep->setSmall();
-		_txtMin->setY(_txtMin->getY()+6);
-		_txtMin->setSmall();
-		_txtMinSep->setX(_txtMinSep->getX()-10);
-		_txtMinSep->setY(_txtMinSep->getY()+6);
-		_txtMinSep->setSmall();
-		_txtSec->setX(_txtSec->getX()-10);
-	}
+	// Clock stays full size since funds/score are moved to the top bar
 
 	_gameTimer->onTimer((StateHandler)&GeoscapeState::timeAdvance);
 	_gameTimer->start();
@@ -839,15 +860,11 @@ void GeoscapeState::timeDisplay()
 {
 	if (Options::showFundsOnGeoscape)
 	{
-		if (Options::oxceGeoShowScoreInsteadOfFunds)
-		{
-			// it's a cheat (you're not supposed to see this info in real time), for debugging only
-			_txtFunds->setText(std::to_string(_game->getSavedGame()->getCurrentScore(_game->getSavedGame()->getMonthsPassed() + 1)));
-		}
-		else
-		{
-			_txtFunds->setText(Unicode::formatFunding(_game->getSavedGame()->getFunds()));
-		}
+		_txtFunds->setText(Unicode::formatFunding(_game->getSavedGame()->getFunds()));
+	}
+	if (Options::oxceGeoShowScoreInsteadOfFunds)
+	{
+		_txtScore->setText(std::to_string(_game->getSavedGame()->getCurrentScore(_game->getSavedGame()->getMonthsPassed() + 1)));
 	}
 
 	std::ostringstream ss;

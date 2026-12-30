@@ -1068,6 +1068,9 @@ interfaces: #done
         color: 1     # white
         color2: 239  # light blue
         custom: 4  # below standard visible area
+      - id: fundsScore
+        color: 1     # white (labels)
+        color2: 1    # white (values)
       - id: genericWindow
         color: 1
       - id: genericText
