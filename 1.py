@@ -1,47 +1,80 @@
 import os
+import re
 
-def patch_file(filepath, target, replacement, desc):
+def patch_purchase_state():
+    filepath = os.path.join("src", "Basescape", "PurchaseState.cpp")
     if not os.path.exists(filepath):
-        print(f"[SKIP] Файл не найден: {filepath}")
-        return False
+        print(f"Ошибка: файл {filepath} не найден.")
+        return
 
-    with open(filepath, "r", encoding="utf-8-sig") as f:
-        content = f.read()
+    with open(filepath, "rb") as f:
+        raw_data = f.read()
 
-    newline = "\r\n" if "\r\n" in content else "\n"
-    normalized = content.replace("\r\n", "\n")
+    # Определяем стиль перевода строк (CRLF или LF)
+    newline = "\r\n" if b"\r\n" in raw_data else "\n"
+    content = raw_data.decode("utf-8").replace("\r\n", "\n")
 
-    if replacement in normalized:
-        print(f"[INFO] {filepath}: уже применено ({desc})")
-        return False
-    elif target in normalized:
-        normalized = normalized.replace(target, replacement, 1)
-        with open(filepath, "w", encoding="utf-8", newline="") as f:
-            f.write(normalized.replace("\n", newline))
-        print(f"[OK] {filepath}: {desc}")
-        return True
+    # Проверяем, где находится TransformationTreeViewerState.h
+    if os.path.exists(os.path.join("src", "Ufopaedia", "TransformationTreeViewerState.h")):
+        inc_line = '#include "../Ufopaedia/TransformationTreeViewerState.h"'
+    elif os.path.exists(os.path.join("src", "Basescape", "TransformationTreeViewerState.h")):
+        inc_line = '#include "TransformationTreeViewerState.h"'
     else:
-        print(f"[WARN] {filepath}: не найден фрагмент для '{desc}'")
-        return False
+        inc_line = '#include "../Ufopaedia/TransformationTreeViewerState.h"'
 
-def main():
-    purchase_path = os.path.join("src", "Basescape", "PurchaseState.cpp")
-    patch_file(
-        purchase_path,
-        "_lstItems->setSelectable(true);\n\t_lstItems->setBackground(_window);\n\t_lstItems->setMargin(2);",
-        "_lstItems->setSelectable(true);\n\t_lstItems->setBackground(_window);\n\t_lstItems->setMargin(2);\n\t_lstItems->setWordWrap(true);",
-        "Включение переноса строк (setWordWrap) в окне покупки"
-    )
+    # 1. Добавляем #include, если его еще нет
+    if "TransformationTreeViewerState.h" not in content:
+        target_inc = '#include "../Ufopaedia/Ufopaedia.h"'
+        if target_inc in content:
+            content = content.replace(target_inc, f"{target_inc}\n{inc_line}", 1)
+            print(f"Добавлен заголовок: {inc_line}")
+        else:
+            print("Предупреждение: не найден якорь #include \"../Ufopaedia/Ufopaedia.h\"")
 
-    sell_path = os.path.join("src", "Basescape", "SellState.cpp")
-    patch_file(
-        sell_path,
-        "_lstItems->setSelectable(true);\n\t_lstItems->setBackground(_window);\n\t_lstItems->setMargin(2);",
-        "_lstItems->setSelectable(true);\n\t_lstItems->setBackground(_window);\n\t_lstItems->setMargin(2);\n\t_lstItems->setWordWrap(true);",
-        "Включение переноса строк (setWordWrap) в окне продажи"
-    )
+    # 2. Патчим блок isMiddleClick в lstItemsMousePress
+    if "new TransformationTreeViewerState(rule)" in content:
+        print("Патч для TransformationTreeViewerState уже применен в PurchaseState.cpp.")
+    else:
+        old_block = (
+            '\telse if (_game->isMiddleClick(action, true))\n'
+            '\t{\n'
+            '\t\tif (getRow().type == TRANSFER_ITEM)'
+        )
 
-    print("\nГотово! Можно пересобирать проект.")
+        new_block = (
+            '\telse if (_game->isMiddleClick(action, true))\n'
+            '\t{\n'
+            '\t\tif (getRow().type == TRANSFER_SOLDIER)\n'
+            '\t\t{\n'
+            '\t\t\tRuleSoldier *rule = (RuleSoldier*)getRow().rule;\n'
+            '\t\t\tif (rule != 0)\n'
+            '\t\t\t{\n'
+            '\t\t\t\tif (_game->isCtrlPressed(true))\n'
+            '\t\t\t\t{\n'
+            '\t\t\t\t\t_game->pushState(new TransformationTreeViewerState(rule));\n'
+            '\t\t\t\t}\n'
+            '\t\t\t\telse\n'
+            '\t\t\t\t{\n'
+            '\t\t\t\t\tstd::string articleId = rule->getType();\n'
+            '\t\t\t\t\tUfopaedia::openArticle(_game, articleId);\n'
+            '\t\t\t\t}\n'
+            '\t\t\t}\n'
+            '\t\t}\n'
+            '\t\telse if (getRow().type == TRANSFER_ITEM)'
+        )
+
+        if old_block in content:
+            content = content.replace(old_block, new_block, 1)
+            print("Обработчик Ctrl + СКМ и СКМ для TRANSFER_SOLDIER успешно добавлен.")
+        else:
+            print("Ошибка: не удалось найти целевой блок isMiddleClick в PurchaseState.cpp.")
+            return
+
+    # Восстанавливаем исходные окончания строк и сохраняем
+    out_data = content.replace("\n", newline).encode("utf-8")
+    with open(filepath, "wb") as f:
+        f.write(out_data)
+    print(f"Файл {filepath} успешно обновлен.")
 
 if __name__ == "__main__":
-    main()
+    patch_purchase_state()

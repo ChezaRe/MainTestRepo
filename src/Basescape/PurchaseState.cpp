@@ -48,6 +48,7 @@
 #include "../Mod/RuleSoldier.h"
 #include "../Mod/Armor.h"
 #include "../Ufopaedia/Ufopaedia.h"
+#include "TransformationTreeViewerState.h"
 #include "../Battlescape/CannotReequipState.h"
 #include "../Savegame/Country.h"
 #include "../Mod/RuleCountry.h"
@@ -1056,7 +1057,23 @@ void PurchaseState::lstItemsMousePress(Action *action)
 	}
 	else if (_game->isMiddleClick(action, true))
 	{
-		if (getRow().type == TRANSFER_ITEM)
+		if (getRow().type == TRANSFER_SOLDIER)
+		{
+			RuleSoldier *rule = (RuleSoldier*)getRow().rule;
+			if (rule != 0)
+			{
+				if (_game->isCtrlPressed(true))
+				{
+					_game->pushState(new TransformationTreeViewerState(rule));
+				}
+				else
+				{
+					std::string articleId = rule->getType();
+					Ufopaedia::openArticle(_game, articleId);
+				}
+			}
+		}
+		else if (getRow().type == TRANSFER_ITEM)
 		{
 			RuleItem *rule = (RuleItem*)getRow().rule;
 			if (rule != 0)
