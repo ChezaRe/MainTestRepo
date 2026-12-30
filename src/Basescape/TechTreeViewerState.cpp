@@ -1545,17 +1545,31 @@ for (auto* i : temp->getRequirements())
 			++row;
 
 			// person joining
+			RuleSoldier *soldierRule = _game->getMod()->getSoldier(rule->getSpawnedPersonType(), false);
 			std::ostringstream name;
 			name << "  ";
+			if (soldierRule)
+			{
+				name << "[С] ";
+			}
 			if (rule->getSpawnedSoldierTemplate().yaml != "")
 			{
 				name << "*";
 			}
 			name << tr(rule->getSpawnedPersonName() != "" ? rule->getSpawnedPersonName() : rule->getSpawnedPersonType());
 			_lstRight->addRow(1, name.str().c_str());
-			_lstRight->setRowColor(row, _white);
-			_rightTopics.push_back("-");
-			_rightFlags.push_back(TTV_NONE);
+			if (soldierRule)
+			{
+				_lstRight->setRowColor(row, _cProdSol.c1);
+				_rightTopics.push_back(rule->getSpawnedPersonType());
+				_rightFlags.push_back(TTV_SOLDIER_TYPES);
+			}
+			else
+			{
+				_lstRight->setRowColor(row, _white);
+				_rightTopics.push_back("-");
+				_rightFlags.push_back(TTV_NONE);
+			}
 			++row;
 		}
 	}
