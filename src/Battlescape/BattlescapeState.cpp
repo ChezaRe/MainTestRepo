@@ -91,6 +91,7 @@
 #include <algorithm>
 #include "../Basescape/SoldiersAIState.h"
 #include "../Basescape/TechTreeViewerState.h"
+#include "../Basescape/SoldierAllStatCapsState.h"
 #include "../Mod/Unit.h"
 #include "../Basescape/ItemLocationsState.h"
 
@@ -2991,6 +2992,15 @@ inline void BattlescapeState::handle(Action *action)
 					if (_game->getMod()->getEnableUnitResponseSounds())
 					{
 						Options::oxceEnableUnitResponseSounds = !Options::oxceEnableUnitResponseSounds;
+					}
+				}
+				// "ctrl-q" - show soldier stat caps & battle experience
+				else if (key == SDLK_q && ctrlPressed)
+				{
+					BattleUnit *unit = _save->getSelectedUnit();
+					if (unit && unit->getGeoscapeSoldier() && (_save->getSide() == FACTION_PLAYER || _save->getDebugMode()))
+					{
+						_game->pushState(new SoldierAllStatCapsState(unit->getGeoscapeSoldier(), unit));
 					}
 				}
 				// "ctrl-e" - experience log

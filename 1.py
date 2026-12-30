@@ -1,12 +1,11 @@
-path = "src/Geoscape/AllocatePsiTrainingState.cpp"
-with open(path, "r", encoding="utf-8") as f:
-    text = f.read()
+import os
 
-# Меняем ошибочную подстановку только в btnAssignAllSoldiersClick (где есть s->setPsiTraining(true))
-text = text.replace(
-    "applyPsiTrainingRowColors(_lstSoldiers, _game, soldier, row);\n\t\t\t_labSpace--;\n\t\t\ts->setPsiTraining(true);",
-    "applyPsiTrainingRowColors(_lstSoldiers, _game, s, row);\n\t\t\t_labSpace--;\n\t\t\ts->setPsiTraining(true);"
-)
+h_path = os.path.join("src", "Basescape", "SoldierAllStatCapsState.h")
+with open(h_path, "r", encoding="utf-8") as f:
+    code = f.read()
 
-with open(path, "w", encoding="utf-8") as f:
-    f.write(text)
+code = code.replace("\t\trefreshStats();\n\t\tdraw();\n", "\t\trefreshStats();\n")
+
+with open(h_path, "w", encoding="utf-8") as f:
+    f.write(code)
+print(f"Updated {h_path}")

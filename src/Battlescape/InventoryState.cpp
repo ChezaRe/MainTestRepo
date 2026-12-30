@@ -23,7 +23,6 @@
 #include <algorithm>
 #include "Inventory.h"
 #include "../Basescape/SoldierArmorState.h"
-#include "../Basescape/SoldierAllStatCapsState.h"
 #include "../Basescape/SoldierAvatarState.h"
 #include "../Basescape/SoldierVoiceState.h"
 #include "../Basescape/SoldierDiaryLightState.h"
@@ -277,8 +276,6 @@ InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bo
 	updateHandFilterButton();
 
 	_btnRank->onMouseClick((ActionHandler)&InventoryState::btnRankClick);
-	_btnRank->onMouseClick((ActionHandler)&InventoryState::btnRankClick, SDL_BUTTON_MIDDLE);
-	_btnRank->onMouseClick((ActionHandler)&InventoryState::btnRankClick, SDL_BUTTON_MIDDLE);
 	_btnRank->setTooltip("STR_UNIT_STATS");
 	_btnRank->onMouseIn((ActionHandler)&InventoryState::txtTooltipIn);
 	_btnRank->onMouseOut((ActionHandler)&InventoryState::txtTooltipOut);
@@ -1403,14 +1400,6 @@ void InventoryState::btnRankClick(Action *action)
 	}
 
 	BattleUnit *unit = _battleGame->getSelectedUnit();
-	if (action->getDetails()->button.button == SDL_BUTTON_MIDDLE)
-	{
-		if (unit && unit->getGeoscapeSoldier() && _game->isCtrlPressed())
-		{
-			_game->pushState(new SoldierAllStatCapsState(unit->getGeoscapeSoldier()));
-		}
-		return;
-	}
 
 	_game->pushState(new UnitInfoState(unit, _parent, true, false));
 }
