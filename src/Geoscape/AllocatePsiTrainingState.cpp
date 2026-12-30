@@ -22,6 +22,7 @@
 #include "AllocatePsiTrainingState.h"
 #include "../Engine/Game.h"
 #include "../Mod/Mod.h"
+#include "../Mod/RuleInterface.h"
 #include "../Engine/LocalizedText.h"
 #include "../Interface/TextButton.h"
 #include "../Interface/ToggleTextButton.h"
@@ -48,6 +49,41 @@ namespace OpenXcom
  * @param game Pointer to the core game.
  * @param base Pointer to the base to handle.
  */
+namespace
+{
+void applyPsiTrainingRowColors(TextList *lst, Game *game, Soldier *soldier, size_t row)
+{
+	Uint8 colorNotMaxed = lst->getSecondaryColor();
+	Uint8 colorMaxed = colorNotMaxed;
+	Uint8 colorAllMaxed = colorNotMaxed;
+	if (const RuleInterface *ruleInterface = game->getMod()->getInterface("allocatePsi"))
+	{
+		if (const Element *el = ruleInterface->getElementOptional("trainingStatColors"))
+		{
+			colorNotMaxed = el->color;
+			colorMaxed = el->color2;
+			colorAllMaxed = (el->border != 0) ? el->border : colorNotMaxed;
+		}
+	}
+
+	const UnitStats *cur = soldier->getCurrentStats();
+	const UnitStats tCaps = soldier->getRules()->getTrainingStatCaps();
+	const UnitStats sCaps = soldier->getRules()->getStatCaps();
+
+	const int strCap = std::min(tCaps.psiStrength, sCaps.psiStrength);
+	const int sklCap = std::min(tCaps.psiSkill, sCaps.psiSkill);
+
+	const bool strKnown = (cur->psiSkill > 0 || (Options::psiStrengthEval && game->getSavedGame()->isResearched(game->getMod()->getPsiRequirements())));
+	const bool strMaxed = !Options::allowPsiStrengthImprovement || (strKnown && cur->psiStrength >= strCap);
+	const bool sklMaxed = cur->psiSkill >= sklCap;
+	const bool allMaxed = strMaxed && sklMaxed;
+
+	lst->setRowColor(row, allMaxed ? colorAllMaxed : colorNotMaxed);
+	lst->setCellColor(row, 1, strMaxed ? colorMaxed : colorNotMaxed);
+	lst->setCellColor(row, 2, sklMaxed ? colorMaxed : colorNotMaxed);
+}
+}
+
 AllocatePsiTrainingState::AllocatePsiTrainingState(Base *base) : _sel(0), _base(base), _origSoldierOrder(*_base->getSoldiers()), _doNotReset(false)
 {
 	// Create objects
@@ -352,7 +388,7 @@ void AllocatePsiTrainingState::initList(size_t scrl)
 		else if (soldier->isInPsiTraining())
 		{
 			_lstSoldiers->addRow(4, soldier->getName(true).c_str(), ssStr.str().c_str(), ssSkl.str().c_str(), tr("STR_YES").c_str());
-			_lstSoldiers->setRowColor(row, _lstSoldiers->getSecondaryColor());
+			applyPsiTrainingRowColors(_lstSoldiers, _game, soldier, row);
 		}
 		else
 		{
@@ -502,7 +538,7 @@ void AllocatePsiTrainingState::lstSoldiersClick(Action *action)
 			if (_base->getUsedPsiLabs() < _base->getAvailablePsiLabs())
 			{
 				_lstSoldiers->setCellText(_sel, 3, tr("STR_YES"));
-				_lstSoldiers->setRowColor(_sel, _lstSoldiers->getSecondaryColor());
+				applyPsiTrainingRowColors(_lstSoldiers, _game, s, _sel);
 				_labSpace--;
 				_txtRemaining->setText(tr("STR_REMAINING_PSI_LAB_CAPACITY").arg(_labSpace));
 				s->setPsiTraining(true);
@@ -603,7 +639,7 @@ void AllocatePsiTrainingState::btnAssignAllSoldiersClick(Action* action)
 		else if (_labSpace > 0 && !s->isInPsiTraining())
 		{
 			_lstSoldiers->setCellText(row, 3, tr("STR_YES"));
-			_lstSoldiers->setRowColor(row, _lstSoldiers->getSecondaryColor());
+			applyPsiTrainingRowColors(_lstSoldiers, _game, s, row);
 			_labSpace--;
 			s->setPsiTraining(true);
 		}

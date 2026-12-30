@@ -845,6 +845,10 @@ interfaces: #done
         border: 1  # blue
       - id: button
         color: 1   # blue
+      - id: trainingStatColors
+        color: 239
+        color2: 8
+        border: 244
   - type: allocateMartial
     backgroundImage: BACK02.SCR
     palette: PAL_GEOSCAPE
@@ -862,6 +866,10 @@ interfaces: #done
         border: 1  # blue
       - id: button
         color: 1   # blue
+      - id: trainingStatColors
+        color: 239
+        color2: 8
+        border: 244
       - id: soldierClass
         color: 239   # yellow
       - id: statCapsColors

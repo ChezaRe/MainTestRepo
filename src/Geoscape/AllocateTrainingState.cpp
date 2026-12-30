@@ -318,6 +318,7 @@ AllocateTrainingState::AllocateTrainingState(Base *base) : _sel(0), _base(base),
 	_lstSoldiers->onRightArrowClick((ActionHandler)&AllocateTrainingState::lstItemsRightArrowClick);
 	_lstSoldiers->onMouseClick((ActionHandler)&AllocateTrainingState::lstSoldiersClick);
 	_lstSoldiers->onMouseClick((ActionHandler)&AllocateTrainingState::lstSoldiersClick, SDL_BUTTON_RIGHT);
+
 	_lstSoldiers->onMousePress((ActionHandler)&AllocateTrainingState::lstSoldiersMousePress);
 }
 
@@ -503,14 +504,7 @@ void AllocateTrainingState::initList(size_t scrl)
 			status.c_str());
 		if (isTraining)
 		{
-			if (isTraining)
-		{
 			ColourTrainingStats(row);
-		}
-		else
-		{
-			_lstSoldiers->setRowColor(row, _lstSoldiers->getColor());
-		}
 		}
 		else
 		{
@@ -535,8 +529,18 @@ void AllocateTrainingState::ColourTrainingStats(size_t row)
 	const UnitStats trainingCaps = soldier->getRules()->getTrainingStatCaps();
 	const UnitStats statCaps = soldier->getRules()->getStatCaps();
 
-	// name + status in the "training" colour
-	_lstSoldiers->setRowColor(row, _lstSoldiers->getSecondaryColor());
+	Uint8 colorNotMaxed = _lstSoldiers->getSecondaryColor();
+	Uint8 colorMaxed = 241;
+	Uint8 colorAllMaxed = colorNotMaxed;
+	if (const RuleInterface *ruleInterface = _game->getMod()->getInterface("allocateMartial"))
+	{
+		if (const Element *el = ruleInterface->getElementOptional("trainingStatColors"))
+		{
+			colorNotMaxed = el->color;
+			colorMaxed = el->color2;
+			colorAllMaxed = (el->border != 0) ? el->border : colorNotMaxed;
+		}
+	}
 
 	// columns 1..8: tu, stamina, health, reactions, firing, throwing, melee, strength
 	const UnitStats::Ptr physStats[] =
@@ -550,13 +554,29 @@ void AllocateTrainingState::ColourTrainingStats(size_t row)
 		&UnitStats::melee,
 		&UnitStats::strength,
 	};
+
+	bool allMaxed = true;
+	for (auto stat : physStats)
+	{
+		const int current = stats->*stat;
+		const int effectiveCap = std::min(trainingCaps.*stat, statCaps.*stat);
+		if (current < effectiveCap)
+		{
+			allMaxed = false;
+			break;
+		}
+	}
+
+	// name + status in colorNotMaxed (or colorAllMaxed if every stat is maxed)
+	_lstSoldiers->setRowColor(row, allMaxed ? colorAllMaxed : colorNotMaxed);
+
 	size_t col = 1;
 	for (auto stat : physStats)
 	{
 		const int current = stats->*stat;
 		const int effectiveCap = std::min(trainingCaps.*stat, statCaps.*stat);
 		const bool canImprove = current < effectiveCap;
-		_lstSoldiers->setCellColor(row, col, canImprove ? _lstSoldiers->getSecondaryColor() : 241);
+		_lstSoldiers->setCellColor(row, col, canImprove ? colorNotMaxed : colorMaxed);
 		++col;
 	}
 }
