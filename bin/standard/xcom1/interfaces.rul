@@ -834,6 +834,13 @@ interfaces:
         border: 218  # blue
       - id: button
         color: 218   # blue
+      - id: soldierClass
+        color: 213   # yellow
+      - id: statCapsColors
+        color: 213   # not maxed (yellow)
+        color2: 241  # maxed (red)
+        border: 246  # all maxed (purple)
+
   - type: fundingWindow
     backgroundImage: BACK13.SCR
     elements:
