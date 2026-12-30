@@ -111,7 +111,7 @@ PurchaseState::PurchaseState(Base *base, CannotReequipState *parent, const RuleI
 	_txtFunds = new Text(150, 9, 10, 24);
 	_txtPurchases = new Text(150, 9, 160, 24);
 	_txtSpaceUsed = new Text(150, 9, 160, 34);
-	_txtCost = new Text(102, 9, 152, 44);
+	_txtCost = new Text(90, 9, 156, 44);
 	_txtQuantity = new Text(60, 9, 256, 44);
 	_cbxCategory = new ComboBox(this, 120, 16, 10, 36);
 	_lstItems = new TextList(287, 120, 8, 54);
@@ -171,8 +171,7 @@ PurchaseState::PurchaseState(Base *base, CannotReequipState *parent, const RuleI
 	_txtQuantity->setText(tr("STR_QUANTITY_UC"));
 
 	_lstItems->setArrowColumn(227, ARROW_VERTICAL);
-//	_lstItems->setColumns(4, 150, 55, 50, 32);
-	_lstItems->setColumns(4, 140, 40, 40, 50, 17);
+_lstItems->setColumns(4, 134, 54, 34, 50);
 	_lstItems->setAlign(ALIGN_RIGHT, 1);
 	_lstItems->setAlign(ALIGN_RIGHT, 2);
 	_lstItems->setAlign(ALIGN_RIGHT, 3);

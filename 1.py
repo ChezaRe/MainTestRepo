@@ -1,41 +1,66 @@
-from pathlib import Path
+import os
+import sys
 
-def ff(n):
-    for b in [Path.cwd(), Path(__file__).resolve().parent, Path(r"C:\MainTestRepo"), Path.home() / "Desktop"]:
-        if b.exists():
-            for p in b.rglob("*"):
-                if p.is_file() and p.name.lower() == n.lower(): return p
-    raise FileNotFoundError(n)
+def patch_file(filepath, replacements):
+    if not os.path.exists(filepath):
+        print(f"[SKIP] Файл не найден: {filepath}")
+        return False
 
-IC = ff("InventoryState.cpp")
-raw = IC.read_bytes()
-eol = "\r\n" if b"\r\n" in raw else "\n"
-txt = raw.decode("utf-8").replace("\r\n", "\n")
+    with open(filepath, "r", encoding="utf-8-sig") as f:
+        content = f.read()
 
-old_block = """\tauto addD = [&](const char *id, int cv) {
-\t\tif (cv != 0) {
-\t\t\tstd::ostringstream ss;
-\t\t\tif (cv < 0) ss << "+" << (-cv);
-\t\t\telse ss << cv;
-\t\t\tes.push_back({ tr(id), ss.str(), cv < 0 ? cG : cB });
-\t\t}
-\t};
-\taddD("STR_HEALTH", c.Health); addD("STR_STAMINA", c.Energy); addD("STR_MORALE", c.Morale); addD("STR_MANA_POOL", c.Mana); addD("STR_STUN_LEVEL", c.Stun);"""
+    # Сохраняем исходный стиль переносов строк (\r\n или \n)
+    newline = "\r\n" if "\r\n" in content else "\n"
+    normalized = content.replace("\r\n", "\n")
 
-new_block = """\tauto addD = [&](const char *id, int cv, bool isStun = false) {
-\t\tif (cv != 0) {
-\t\t\tint d = isStun ? cv : -cv;
-\t\t\tstd::ostringstream ss;
-\t\t\tif (d > 0) ss << "+" << d;
-\t\t\telse ss << d;
-\t\t\tes.push_back({ tr(id), ss.str(), cv < 0 ? cG : cB });
-\t\t}
-\t};
-\taddD("STR_HEALTH", c.Health); addD("STR_STAMINA", c.Energy); addD("STR_MORALE", c.Morale); addD("STR_MANA_POOL", c.Mana); addD("STR_STUN_LEVEL", c.Stun, true);"""
+    changed = False
+    for old_str, new_str, desc in replacements:
+        if old_str in normalized:
+            normalized = normalized.replace(old_str, new_str, 1)
+            print(f"[OK] {filepath}: {desc}")
+            changed = True
+        elif new_str in normalized:
+            print(f"[INFO] {filepath}: уже применено ({desc})")
+        else:
+            print(f"[WARN] {filepath}: не найден фрагмент для '{desc}'")
 
-if old_block in txt:
-    txt = txt.replace(old_block, new_block, 1)
-    IC.write_bytes(txt.replace("\n", eol).encode("utf-8"))
-    print("[PATCHED]", IC)
-else:
-    print("[WARN] Целевой блок addD не найден.")
+    if changed:
+        with open(filepath, "w", encoding="utf-8", newline="") as f:
+            f.write(normalized.replace("\n", newline))
+    return changed
+
+def main():
+    purchase_path = os.path.join("src", "Basescape", "PurchaseState.cpp")
+    purchase_patches = [
+        (
+            "_txtCost = new Text(102, 9, 152, 44);",
+            "_txtCost = new Text(90, 9, 156, 44);",
+            "Сдвиг заголовка цены (_txtCost)"
+        ),
+        (
+            "//\t_lstItems->setColumns(4, 150, 55, 50, 32);\n\t_lstItems->setColumns(4, 140, 40, 40, 50, 17);",
+            "_lstItems->setColumns(4, 134, 54, 34, 50);",
+            "Расширение колонки цены до 54px и выравнивание столбцов"
+        ),
+    ]
+
+    sell_path = os.path.join("src", "Basescape", "SellState.cpp")
+    sell_patches = [
+        (
+            "_txtValue = new Text(40, 9, 270, 44);",
+            "_txtValue = new Text(44, 9, 266, 44);",
+            "Сдвиг заголовка стоимости (_txtValue)"
+        ),
+        (
+            "//\t_lstItems->setColumns(4, 156, 54, 24, 53);\n\t_lstItems->setColumns(4, 147, 25, 60, 50, 5);",
+            "_lstItems->setColumns(4, 143, 25, 60, 54);",
+            "Расширение колонки стоимости в продаже до 54px"
+        ),
+    ]
+
+    patch_file(purchase_path, purchase_patches)
+    patch_file(sell_path, sell_patches)
+    print("\nГотово! Можно пересобирать проект.")
+
+if __name__ == "__main__":
+    main()

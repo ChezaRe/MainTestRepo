@@ -104,7 +104,7 @@ void SellState::delayedInit()
 	_txtSpaceUsed = new Text(150, 9, 160, 34);
 	_txtQuantity = new Text(54, 9, 136, 44);
 	_txtSell = new Text(96, 9, 190, 44);
-	_txtValue = new Text(40, 9, 270, 44);
+	_txtValue = new Text(44, 9, 266, 44);
 	_cbxCategory = new ComboBox(this, 120, 16, 10, 36);
 	_lstItems = new TextList(287, 120, 8, 54);
 
@@ -176,8 +176,7 @@ void SellState::delayedInit()
 	_txtValue->setText(tr("STR_VALUE"));
 
 	_lstItems->setArrowColumn(182, ARROW_VERTICAL);
-//	_lstItems->setColumns(4, 156, 54, 24, 53);
-	_lstItems->setColumns(4, 147, 25, 60, 50, 5);
+_lstItems->setColumns(4, 143, 25, 60, 54);
 	_lstItems->setAlign(ALIGN_RIGHT, 1);
 	_lstItems->setAlign(ALIGN_RIGHT, 2);
 	_lstItems->setAlign(ALIGN_RIGHT, 3);
