@@ -48,6 +48,8 @@ private:
 	BattleUnit *_selUnit;
 	BattleItem *_selItem;
 	bool _blockPaperdoll = false, _selfUsedInHand = false;
+	const RuleInventory *_origUseSlot = nullptr;
+	int _origUseX = 0, _origUseY = 0;
 	bool _tu, _base;
 	BattleItem *_mouseOverItem;
 	int _groundOffset, _animFrame;

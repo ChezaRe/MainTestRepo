@@ -588,6 +588,9 @@ void Inventory::setSelectedItem(BattleItem *item)
 	_selItem = (item && !item->getRules()->isFixed()) ? item : 0;
 	if (_selItem)
 	{
+		_origUseSlot = _selItem->getSlot();
+		_origUseX = _selItem->getSlotX();
+		_origUseY = _selItem->getSlotY();
 		if (_selItem->getSlot()->getType() == INV_GROUND)
 		{
 			_stackLevel[_selItem->getSlotX()][_selItem->getSlotY()] -= 1;
@@ -595,6 +598,9 @@ void Inventory::setSelectedItem(BattleItem *item)
 	}
 	else
 	{
+		_origUseSlot = nullptr;
+		_origUseX = 0;
+		_origUseY = 0;
 		_selection->clear();
 	}
 	drawSelectedItem();
@@ -2092,6 +2098,33 @@ bool Inventory::useOnSelf() {
 	int mc=0, uc=0, tot=getSelfUseCost(&mc, &uc);
 	if (tot < 0) { _warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION")); return false; }
 
+	const RuleInventory *origSlot = _origUseSlot ? _origUseSlot : _selItem->getSlot();
+	int origX = _origUseSlot ? _origUseX : _selItem->getSlotX();
+	int origY = _origUseSlot ? _origUseY : _selItem->getSlotY();
+	bool currentlyNotInHand = (_selItem->getSlot() && _selItem->getSlot()->getType() != INV_HAND);
+	bool originallyNotInHand = (origSlot && origSlot->getType() != INV_HAND);
+	bool shiftPressed = _game->isShiftPressed();
+	RuleInventory *destHand = nullptr;
+
+	if (currentlyNotInHand) {
+		const RuleItem *r = _selItem->getRules();
+		BattleItem *rw = _selUnit->getRightHandWeapon();
+		BattleItem *lw = _selUnit->getLeftHandWeapon();
+		bool freeR = _inventorySlotRightHand && r->canBePlacedIntoInventorySection(_inventorySlotRightHand)
+			&& !overlapItems(_selUnit, _selItem, _inventorySlotRightHand)
+			&& (!lw || (!lw->getRules()->isBlockingBothHands() && !r->isBlockingBothHands()));
+		bool freeL = _inventorySlotLeftHand && r->canBePlacedIntoInventorySection(_inventorySlotLeftHand)
+			&& !overlapItems(_selUnit, _selItem, _inventorySlotLeftHand)
+			&& (!rw || (!rw->getRules()->isBlockingBothHands() && !r->isBlockingBothHands()));
+		if (!freeR && !freeL) {
+			_warning->showMessage(_game->getLanguage()->getString("STR_CANNOT_PLACE_ITEM_INTO_THIS_SECTION"));
+			return false;
+		}
+		int cR = freeR ? _selItem->getMoveToCost(_inventorySlotRightHand) : INT_MAX;
+		int cL = freeL ? _selItem->getMoveToCost(_inventorySlotLeftHand) : INT_MAX;
+		destHand = (cR <= cL) ? _inventorySlotRightHand : _inventorySlotLeftHand;
+	}
+
 	BattleAction a;
 	a.actor = _selUnit;
 	a.weapon = _selItem;
@@ -2104,6 +2137,12 @@ bool Inventory::useOnSelf() {
 			_warning->showMessage(_game->getLanguage()->getString(a.result));
 		}
 		return false;
+	}
+
+	// При обычном клике (без Shift) физически перемещаем предмет в свободную руку;
+	// при Shift+клик имитируем взятие в руку (списываем mc TU, но оставляем предмет на курсоре)
+	if (!shiftPressed && currentlyNotInHand && destHand) {
+		moveItem(_selItem, destHand, 0, 0);
 	}
 
 	if (a.Health < 0 && _selUnit->getHealth() > _selUnit->getBaseStats()->health) {
@@ -2133,11 +2172,61 @@ bool Inventory::useOnSelf() {
 
 	SavedBattleGame *sv = _game->getSavedGame()->getSavedBattle();
 	sv->getTileEngine()->medikitUse(&a, _selUnit, act, bp);
-	BattleItem *it = _selItem; bool gr = (it->getSlot() && it->getSlot()->getType()==INV_GROUND);
+	BattleItem *it = _selItem;
 	sv->getTileEngine()->medikitRemoveIfEmpty(&a);
 	bool ex = std::find(sv->getItems()->begin(), sv->getItems()->end(), it) != sv->getItems()->end();
-	if (!ex) { _selItem=0; _selection->clear(); if(gr) arrangeGround(); else drawItems(); if(_tu) drawGridLabels(!Options::oxceDisableInventoryTuCost); }
-	else { drawSelectedItem(); drawItems(); }
+
+	if (!ex) {
+		_selItem = 0;
+		_origUseSlot = nullptr;
+		_selection->clear();
+		if (originallyNotInHand && origSlot && origSlot->getType() == INV_GROUND) arrangeGround();
+		else drawItems();
+		if (_tu) drawGridLabels(!Options::oxceDisableInventoryTuCost);
+	}
+	else if (shiftPressed) {
+		// Shift + клик: предмет остаётся на курсоре для повторного применения без повторного списания mc
+		drawSelectedItem();
+		drawItems();
+		if (_tu) drawGridLabels(!Options::oxceDisableInventoryTuCost);
+	}
+	else if (originallyNotInHand && origSlot) {
+		int returnCost = it->getMoveToCost(origSlot);
+		bool isInHandNow = (it->getSlot() && it->getSlot()->getType() == INV_HAND);
+		bool canFitBack = (origSlot->getType() == INV_GROUND) ||
+			(it->getRules()->canBePlacedIntoInventorySection(origSlot) &&
+			 !overlapItems(_selUnit, it, origSlot, origX, origY) &&
+			 origSlot->fitItemInSlot(it->getRules(), origX, origY));
+
+		if (canFitBack && (!_tu || _selUnit->spendTimeUnits(returnCost))) {
+			if (isInHandNow) {
+				moveItem(it, origSlot, (origSlot->getType() == INV_GROUND) ? 0 : origX, (origSlot->getType() == INV_GROUND) ? 0 : origY);
+			}
+			else if (origSlot->getType() == INV_GROUND) {
+				_stackLevel[origX][origY] += 1;
+			}
+			setSelectedItem(0);
+			playSound(Mod::ITEM_DROP);
+			if (origSlot->getType() == INV_GROUND) {
+				arrangeGround();
+			}
+		}
+		else {
+			// Не хватает TU на возврат из руки в исходный слот — переносим в свободную руку
+			if (!isInHandNow && destHand) {
+				moveItem(it, destHand, 0, 0);
+			}
+			setSelectedItem(0);
+			if (canFitBack) {
+				_warning->showMessage(_game->getLanguage()->getString("STR_NOT_ENOUGH_TIME_UNITS"));
+			}
+		}
+	}
+	else {
+		drawSelectedItem();
+		drawItems();
+		if (_tu) drawGridLabels(!Options::oxceDisableInventoryTuCost);
+	}
 	return true;
 }
 
