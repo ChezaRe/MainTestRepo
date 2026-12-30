@@ -2539,8 +2539,16 @@ void InventoryState::updSelfBox(BattleItem *it, int tot, int mc, int uc) {
 
 	// 2. Прямые изменения статов из costUse (< 0 = восстановление (+), > 0 = затрата (-))
 	RuleItemUseCost c = r->getCostUse();
-	auto addD = [&](const char *id, int cv) { if (cv != 0) { int d = -cv; std::ostringstream ss; if (d > 0) ss << "+"; ss << d; es.push_back({ tr(id), ss.str(), d > 0 ? cG : cB }); } };
-	addD("STR_HEALTH", c.Health); addD("STR_STAMINA", c.Energy); addD("STR_MORALE", c.Morale); addD("STR_MANA_POOL", c.Mana); addD("STR_STUN_LEVEL", c.Stun);
+	auto addD = [&](const char *id, int cv, bool isStun = false) {
+		if (cv != 0) {
+			int d = isStun ? cv : -cv;
+			std::ostringstream ss;
+			if (d > 0) ss << "+" << d;
+			else ss << d;
+			es.push_back({ tr(id), ss.str(), cv < 0 ? cG : cB });
+		}
+	};
+	addD("STR_HEALTH", c.Health); addD("STR_STAMINA", c.Energy); addD("STR_MORALE", c.Morale); addD("STR_MANA_POOL", c.Mana); addD("STR_STUN_LEVEL", c.Stun, true);
 
 	// 3. Восстановление из параметров аптечки
 	if (r->getBattleType() == BT_MEDIKIT) {
