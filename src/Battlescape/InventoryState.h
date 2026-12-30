@@ -53,7 +53,9 @@ private:
 	int _handFilter = 0;
 	BattlescapeButton *_btnCreateTemplate, *_btnApplyTemplate;
 	BattlescapeButton *_btnLinks;
-	Surface *_selAmmo;
+	Surface *_selAmmo, *_shBg;
+	Text *_shT;
+	std::vector<Text*> _shL, _shV;
 	Inventory *_inv;
 	std::vector<EquipmentLayoutItem*> _curInventoryTemplate, _tempInventoryTemplate;
 	SavedBattleGame *_battleGame;
@@ -169,6 +171,8 @@ private:
 	void updateTemplateButtons(bool isVisible);
 	/// Refresh the hover status of the mouse.
 	void refreshMouse();
+	void updSelfBox(BattleItem *it, int tot, int mc, int uc);
+	void hideSelfBox();
 };
 
 }

@@ -141,6 +141,8 @@ InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bo
 		_btnLinks = new BattlescapeButton(23, 22, 213, 1);
 	}
 	_selAmmo = new Surface(RuleInventory::HAND_W * RuleInventory::SLOT_W, RuleInventory::HAND_H * RuleInventory::SLOT_H, 272, 88);
+	_shBg = new Surface(147, 90, 173, 1); _shT = new Text(141, 9, 176, 4);
+	for (int i = 0; i < 8; ++i) { _shL.push_back(new Text(96, 9, 176, 4 + i * 9)); _shV.push_back(new Text(44, 9, 273, 4 + i * 9)); }
 	_inv = new Inventory(_game, 320, 200, 0, 0, _parent == 0);
 	_btnQuickSearch = new TextEdit(this, 40, 9, 224, 140);
 
@@ -176,7 +178,8 @@ InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bo
 	add(_btnApplyTemplate, "buttonApply", "inventory", _bg);
 	add(_btnLinks, "buttonLinks", "inventory", _bg);
 	add(_selAmmo);
-	add(_inv);
+	add(_inv); add(_shBg); add(_shT, "textItem", "inventory", _bg);
+	for (int i = 0; i < 8; ++i) { add(_shL[i], "textItem", "inventory", _bg); add(_shV[i], "textItem", "inventory", _bg); }
 	add(_txtPosition, "textSlot", "inventory", _bg);
 
 	// move the TU display down to make room for the weight display
@@ -219,7 +222,9 @@ InventoryState::InventoryState(bool tu, BattlescapeState *parent, Base *base, bo
 
 	_txtStatLine4->setHighContrast(true);
 
-	_txtItem->setHighContrast(true);
+	_txtItem->setHighContrast(true); _shT->setHighContrast(true); _shT->setAlign(ALIGN_CENTER);
+	for (int i = 0; i < 8; ++i) { _shL[i]->setHighContrast(true); _shV[i]->setHighContrast(true); _shV[i]->setAlign(ALIGN_RIGHT); }
+	hideSelfBox();
 
 	_txtAmmo->setAlign(ALIGN_CENTER);
 	_txtAmmo->setHighContrast(true);
@@ -1867,7 +1872,7 @@ void InventoryState::invClick(Action *act)
 	updateStats();
 	_prev_key = 0, _key_repeats = 0;
 	if (_inv->getSelectedItem()) invMouseOver(act);
-	else if (_selfTip) { _txtItem->setText(""); _selfTip = false; }
+	else hideSelfBox(); if (_selfTip) { _txtItem->setText(""); hideSelfBox(); _selfTip = false; }
 }
 
 /**
@@ -1989,7 +1994,7 @@ void InventoryState::invMouseOver(Action *act)
 			{
 				std::ostringstream ss; ss << tr(_inv->getSelectedItem()->getRules()->getMedikitActionName()) << " (TU: " << tot;
 				if (mc > 0) ss << " = " << mc << "+" << uc;
-				ss << ")"; _txtItem->setText(ss.str()); _selfTip = true; return;
+				ss << ")"; _txtItem->setText(ss.str()); _selfTip = true; updSelfBox(_inv->getSelectedItem(), tot, mc, uc); return;
 			}
 		}
 		if (_selfTip) { _txtItem->setText(""); _selfTip = false; }
@@ -2127,6 +2132,7 @@ void InventoryState::invMouseOver(Action *act)
  */
 void InventoryState::invMouseOut(Action *)
 {
+	hideSelfBox();
 	_txtItem->setText("");
 	_txtAmmo->setText("");
 	_selAmmo->clear();
@@ -2483,6 +2489,75 @@ void InventoryState::updateTemplateButtons(bool isVisible)
 	{
 		_btnCreateTemplate->clear();
 		_btnApplyTemplate->clear();
+	}
+}
+
+
+void InventoryState::hideSelfBox() {
+	if (!_shBg) return;
+	_shBg->setVisible(false); _shT->setVisible(false);
+	for (size_t i = 0; i < _shL.size(); ++i) { _shL[i]->setVisible(false); _shV[i]->setVisible(false); }
+}
+void InventoryState::updSelfBox(BattleItem *it, int tot, int mc, int uc) {
+	(void)tot; (void)mc; (void)uc;
+	if (!it || !_shBg) { hideSelfBox(); return; }
+	const RuleItem *r = it->getRules(); const BattleUnit *u = _inv->getSelectedUnit();
+	struct E { std::string l, v; Uint8 c; }; std::vector<E> es;
+	auto *elW = _game->getMod()->getInterface("inventory")->getElementOptional("weight");
+	Uint8 cG = elW ? elW->color : 16, cB = elW ? elW->color2 : 32, cN = _txtItem->getColor();
+
+	// 1. Количество использований в самом верху
+	if (r->getBattleType() == BT_MEDIKIT) {
+		bool sng = (r->getMediKitType() == BMT_HEAL || r->getMediKitType() == BMT_STIMULANT || r->getMediKitType() == BMT_PAINKILLER);
+		if (r->getHealQuantity() > 0 || it->getHealQuantity() > 0) {
+			std::ostringstream qs; qs << it->getHealQuantity() << " / " << r->getHealQuantity();
+			es.push_back({ tr(sng ? r->getMedikitActionName() : r->getHealActionName()), qs.str(), cN });
+		}
+		if (r->getStimulantQuantity() > 0 || it->getStimulantQuantity() > 0) {
+			std::ostringstream qs; qs << it->getStimulantQuantity() << " / " << r->getStimulantQuantity();
+			es.push_back({ tr(sng ? r->getMedikitActionName() : r->getStimulantActionName()), qs.str(), cN });
+		}
+		if (r->getPainKillerQuantity() > 0 || it->getPainKillerQuantity() > 0) {
+			std::ostringstream qs; qs << it->getPainKillerQuantity() << " / " << r->getPainKillerQuantity();
+			es.push_back({ tr(sng ? r->getMedikitActionName() : r->getPainKillerActionName()), qs.str(), cN });
+		}
+	}
+
+	// 2. Прямые изменения статов из costUse (< 0 = восстановление (+), > 0 = затрата (-))
+	RuleItemUseCost c = r->getCostUse();
+	auto addD = [&](const char *id, int cv) { if (cv != 0) { int d = -cv; std::ostringstream ss; if (d > 0) ss << "+"; ss << d; es.push_back({ tr(id), ss.str(), d > 0 ? cG : cB }); } };
+	addD("STR_HEALTH", c.Health); addD("STR_STAMINA", c.Energy); addD("STR_MORALE", c.Morale); addD("STR_MANA_POOL", c.Mana); addD("STR_STUN_LEVEL", c.Stun);
+
+	// 3. Восстановление из параметров аптечки
+	if (r->getBattleType() == BT_MEDIKIT) {
+		auto addR = [&](const char *id, int v, bool inv = false) { if (v != 0) { std::ostringstream ss; if (v > 0) ss << (inv ? "-" : "+"); ss << v; es.push_back({ tr(id), ss.str(), v > 0 ? cG : cB }); } };
+		addR("STR_HEALTH", r->getHealthRecovery());
+		addR("STR_FATAL_WOUNDS", r->getWoundRecovery(), true);
+		addR("STR_STAMINA", r->getEnergyRecovery());
+		addR("STR_STUN_LEVEL", r->getStunRecovery(), true);
+		addR("STR_MANA_POOL", r->getManaRecovery());
+		addR("STR_MORALE", r->getMoraleRecovery());
+		if ((r->getPainKillerQuantity() > 0 || it->getPainKillerQuantity() > 0) && r->getPainKillerRecovery() > 0.0f && u) {
+			int mg = (int)(std::max(0, u->getBaseStats()->health - u->getHealth()) * r->getPainKillerRecovery());
+			if (mg > 0) {
+				std::ostringstream ss; ss << "+" << mg; es.push_back({ tr("STR_MORALE"), ss.str(), cG });
+			}
+		}
+	}
+
+	int cnt = std::min((int)es.size(), (int)_shL.size()), bh = 7 + cnt * 9;
+	_shBg->setPalette(getPalette());
+	_shBg->clear();
+	SDL_Rect rc = { 0, 0, (Uint16)_shBg->getWidth(), (Uint16)bh };
+	_shBg->drawRect(&rc, _game->getMod()->getInterface("inventory")->getElement("grid")->color);
+	rc.x++; rc.y++; rc.w -= 2; rc.h -= 2;
+	_shBg->drawRect(&rc, 15);
+	_shBg->setVisible(true);
+	_shT->setVisible(false);
+
+	for (int i = 0; i < (int)_shL.size(); ++i) {
+		bool vis = i < cnt; _shL[i]->setVisible(vis); _shV[i]->setVisible(vis);
+		if (vis) { _shL[i]->setColor(es[i].c); _shL[i]->setText(es[i].l); _shV[i]->setColor(es[i].c); _shV[i]->setText(es[i].v); }
 	}
 }
 
