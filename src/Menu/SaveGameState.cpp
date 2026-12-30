@@ -43,7 +43,7 @@ namespace OpenXcom
  * @param filename Name of the save file without extension.
  * @param palette Parent state palette.
  */
-SaveGameState::SaveGameState(OptionsOrigin origin, const std::string &filename, SDL_Color *palette) : _firstRun(0), _origin(origin), _filename(filename), _type(SAVE_DEFAULT)
+SaveGameState::SaveGameState(OptionsOrigin origin, const std::string &filename, SDL_Color *palette) : _startTime(SDL_GetTicks()), _origin(origin), _filename(filename), _type(SAVE_DEFAULT)
 {
 	buildUi(palette);
 }
@@ -55,7 +55,7 @@ SaveGameState::SaveGameState(OptionsOrigin origin, const std::string &filename, 
  * @param type Type of auto-save being used.
  * @param palette Parent state palette.
  */
-SaveGameState::SaveGameState(OptionsOrigin origin, SaveType type, SDL_Color *palette, int currentTurn) : _firstRun(0), _origin(origin), _type(type)
+SaveGameState::SaveGameState(OptionsOrigin origin, SaveType type, SDL_Color *palette, int currentTurn) : _startTime(SDL_GetTicks()), _origin(origin), _type(type)
 {
 	switch (type)
 	{
@@ -149,10 +149,10 @@ void SaveGameState::buildUi(SDL_Color *palette)
 void SaveGameState::think()
 {
 	State::think();
-	// Make sure it gets drawn properly
-	if (_firstRun < 10)
+	// Make sure it gets drawn properly (wait at least 62 ms regardless of FPS)
+	if (SDL_GetTicks() - _startTime < 62)
 	{
-		_firstRun++;
+		return;
 	}
 	else
 	{

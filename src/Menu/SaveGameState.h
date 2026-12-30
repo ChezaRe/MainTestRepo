@@ -34,7 +34,7 @@ class Text;
 class SaveGameState : public State
 {
 private:
-	int _firstRun;
+	Uint32 _startTime;
 	OptionsOrigin _origin;
 	Text *_txtStatus;
 	std::string _filename;
