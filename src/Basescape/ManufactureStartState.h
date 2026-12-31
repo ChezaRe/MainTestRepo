@@ -31,6 +31,7 @@ class TextButton;
 class Text;
 class TextList;
 class RuleItem;
+class RuleCraft;
 
 /**
  * Screen which displays needed elements to start productions (items/required workshop state/cost to build a unit, ...).
@@ -45,7 +46,8 @@ private:
 	TextButton *_btnCancel, *_btnStart;
 	Text *_txtTitle, *_txtManHour, *_txtCost, *_txtWorkSpace, *_txtRequiredItemsTitle, *_txtItemNameColumn, *_txtUnitRequiredColumn, *_txtUnitAvailableColumn;
 	TextList *_lstRequiredItems;
-	std::vector<std::pair<const RuleItem*, int>> _rowItems;
+	struct RowInfo { const RuleItem *item; const RuleCraft *craft; int missing; bool reqRes; };
+	std::vector<RowInfo> _rowItems;
 	void updateRequiredItems();
 public:
 	void setAutoClose(bool autoClose) { _autoClose = autoClose; }
@@ -53,6 +55,7 @@ public:
 	ManufactureStartState(Base *base, RuleManufacture *item);
 	void init() override;
 	void lstRequiredItemsClick(Action *action);
+	void txtTitleClick(Action *action);
 	/// Handler for the Cancel button.
 	void btnCancelClick(Action *action);
 	/// Handler for the start button.

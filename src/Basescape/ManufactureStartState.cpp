@@ -39,6 +39,9 @@
 #include "ManufactureResourceState.h"
 #include "../Savegame/SavedGame.h"
 #include "../Mod/RuleInterface.h"
+#include "../Mod/RuleCraft.h"
+#include "../Mod/ArticleDefinition.h"
+#include "../Ufopaedia/Ufopaedia.h"
 
 namespace OpenXcom
 {
@@ -93,6 +96,7 @@ ManufactureStartState::ManufactureStartState(Base *base, RuleManufacture *item) 
 	_txtTitle->setText(tr(_item->getName()));
 	_txtTitle->setBig();
 	_txtTitle->setAlign(ALIGN_CENTER);
+	_txtTitle->onMouseClick((ActionHandler)&ManufactureStartState::txtTitleClick, SDL_BUTTON_MIDDLE);
 
 	_txtManHour->setText(tr("STR_ENGINEER_HOURS_TO_PRODUCE_ONE_UNIT").arg(_item->getManufactureTime()));
 
@@ -120,7 +124,8 @@ ManufactureStartState::ManufactureStartState(Base *base, RuleManufacture *item) 
 	_lstRequiredItems->setColumns(3, 140, 75, 55);
 	_lstRequiredItems->setBackground(_window);
 	_lstRequiredItems->setSelectable(true);
-	_lstRequiredItems->onMouseClick((ActionHandler)&ManufactureStartState::lstRequiredItemsClick);
+	_lstRequiredItems->onMouseClick((ActionHandler)&ManufactureStartState::lstRequiredItemsClick, SDL_BUTTON_LEFT);
+	_lstRequiredItems->onMouseClick((ActionHandler)&ManufactureStartState::lstRequiredItemsClick, SDL_BUTTON_MIDDLE);
 
 	_btnStart->setText(tr("STR_START_PRODUCTION"));
 	_btnStart->onMouseClick((ActionHandler)&ManufactureStartState::btnStartClick);
@@ -190,7 +195,7 @@ void ManufactureStartState::updateRequiredItems()
 		s2 << count;
 		productionPossible &= (count >= iter.second);
 		_lstRequiredItems->addRow(3, tr(iter.first->getType()).c_str(), s1.str().c_str(), s2.str().c_str());
-		_rowItems.push_back({ nullptr, 0 });
+		_rowItems.push_back({ nullptr, iter.first, 0, false });
 		_lstRequiredItems->setCellColor(row, 1, _lstRequiredItems->getSecondaryColor());
 		_lstRequiredItems->setCellColor(row, 2, _lstRequiredItems->getSecondaryColor());
 		row++;
@@ -214,7 +219,7 @@ void ManufactureStartState::updateRequiredItems()
 		int missingQty = std::max(0, iter.second - count - inTransit);
 		productionPossible &= enough;
 		_lstRequiredItems->addRow(3, tr(iter.first->getType()).c_str(), s1.str().c_str(), s2.str().c_str());
-		_rowItems.push_back({ iter.first, missingQty });
+		_rowItems.push_back({ iter.first, nullptr, missingQty, true });
 		Uint8 rowColor = missingColor;
 		if (enough)
 		{
@@ -235,7 +240,7 @@ void ManufactureStartState::updateRequiredItems()
 		}
 
 		_lstRequiredItems->addRow(1, tr("STR_PERSON_JOINING").c_str());
-		_rowItems.push_back({ nullptr, 0 });
+		_rowItems.push_back({ nullptr, nullptr, 0, false });
 		_lstRequiredItems->setCellColor(row, 0, _lstRequiredItems->getSecondaryColor());
 		row++;
 
@@ -277,7 +282,7 @@ void ManufactureStartState::updateRequiredItems()
 			std::ostringstream s1;
 			s1 << Unicode::TOK_COLOR_FLIP << iter.second;
 			_lstRequiredItems->addRow(2, tr(iter.first->getType()).c_str(), s1.str().c_str());
-			_rowItems.push_back({ nullptr, 0 });
+			_rowItems.push_back({ iter.first, nullptr, 0, false });
 			row++;
 		}
 	}
@@ -290,17 +295,32 @@ void ManufactureStartState::updateRequiredItems()
 	_btnStart->setVisible(productionPossible);
 }
 
+static void tryOpenUfopaedia(Game *game, const std::string &id, const std::vector<const RuleResearch*> &reqs)
+{
+	ArticleDefinition *art = game->getMod()->getUfopaediaArticle(id, false);
+	if (!art) art = game->getMod()->getUfopaediaArticle(id + "_UC", false);
+	if (art && (game->getSavedGame()->isResearched(reqs) || Ufopaedia::isArticleAvailable(game->getSavedGame(), art)))
+		Ufopaedia::openArticle(game, id);
+}
+
 void ManufactureStartState::lstRequiredItemsClick(Action *action)
 {
-	if (!_game->isLeftClick(action, true))
-	{
-		return;
-	}
 	size_t sel = _lstRequiredItems->getSelectedRow();
-	if (sel < _rowItems.size() && _rowItems[sel].first != nullptr)
+	if (sel >= _rowItems.size()) return;
+	const auto &r = _rowItems[sel];
+	if (_game->isLeftClick(action, true) && r.reqRes && r.item)
+		_game->pushState(new ManufactureResourceState(_base, r.item, r.missing));
+	else if (_game->isMiddleClick(action, true) && _game->isCtrlPressed(true))
 	{
-		_game->pushState(new ManufactureResourceState(_base, _rowItems[sel].first, _rowItems[sel].second));
+		if (r.item) tryOpenUfopaedia(_game, r.item->getUfopediaType(), r.item->getRequirements());
+		else if (r.craft) tryOpenUfopaedia(_game, r.craft->getType(), r.craft->getRequirements());
 	}
+}
+
+void ManufactureStartState::txtTitleClick(Action *action)
+{
+	if (_game->isMiddleClick(action, true) && _game->isCtrlPressed(true) && _item)
+		tryOpenUfopaedia(_game, _item->getUfopediaType(), _item->getRequirements());
 }
 
 /**
