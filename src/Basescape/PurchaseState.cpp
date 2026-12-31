@@ -1065,12 +1065,12 @@ void PurchaseState::lstItemsMousePress(Action *action)
 			{
 				if (_game->isCtrlPressed(true))
 				{
-					_game->pushState(new TransformationTreeViewerState(rule));
+					std::string articleId = rule->getType();
+					Ufopaedia::openArticle(_game, articleId);
 				}
 				else
 				{
-					std::string articleId = rule->getType();
-					Ufopaedia::openArticle(_game, articleId);
+					_game->pushState(new TransformationTreeViewerState(rule));
 				}
 			}
 		}
@@ -1081,14 +1081,14 @@ void PurchaseState::lstItemsMousePress(Action *action)
 			{
 				if (_game->isCtrlPressed(true))
 				{
-					auto *ttv = new TechTreeViewerState();
-					ttv->setSelectedTopic(rule->getType(), TTV_ITEMS, true);
-					_game->pushState(ttv);
+					std::string articleId = rule->getUfopediaType();
+					Ufopaedia::openArticle(_game, articleId);
 				}
 				else
 				{
-					std::string articleId = rule->getUfopediaType();
-					Ufopaedia::openArticle(_game, articleId);
+					auto *ttv = new TechTreeViewerState();
+					ttv->setSelectedTopic(rule->getType(), TTV_ITEMS, true);
+					_game->pushState(ttv);
 				}
 			}
 		}
@@ -1099,14 +1099,14 @@ void PurchaseState::lstItemsMousePress(Action *action)
 			{
 				if (_game->isCtrlPressed(true))
 				{
-					auto *ttv = new TechTreeViewerState();
-					ttv->setSelectedTopic(rule->getType(), TTV_CRAFTS, true);
-					_game->pushState(ttv);
+					std::string articleId = rule->getType();
+					Ufopaedia::openArticle(_game, articleId);
 				}
 				else
 				{
-					std::string articleId = rule->getType();
-					Ufopaedia::openArticle(_game, articleId);
+					auto *ttv = new TechTreeViewerState();
+					ttv->setSelectedTopic(rule->getType(), TTV_CRAFTS, true);
+					_game->pushState(ttv);
 				}
 			}
 		}

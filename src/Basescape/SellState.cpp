@@ -1272,16 +1272,22 @@ void SellState::lstItemsMousePress(Action *action)
 			if (rule != 0)
 			{
 				std::string articleId = rule->getUfopediaType();
-				const RuleResearch *selectedTopic = _game->getMod()->getResearch(articleId, false);
-				if (selectedTopic)
+				if (_game->isCtrlPressed(true))
 				{
-					if (_game->isCtrlPressed())
+					Ufopaedia::openArticle(_game, articleId);
+				}
+				else
+				{
+					const RuleResearch *selectedTopic = _game->getMod()->getResearch(articleId, false);
+					if (selectedTopic)
 					{
-						Ufopaedia::openArticle(_game, articleId);
+						_game->pushState(new TechTreeViewerState(selectedTopic, 0));
 					}
 					else
 					{
-						_game->pushState(new TechTreeViewerState(selectedTopic, 0));
+						auto *ttv = new TechTreeViewerState();
+						ttv->setSelectedTopic(rule->getType(), TTV_ITEMS, true);
+						_game->pushState(ttv);
 					}
 				}
 			}

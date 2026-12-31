@@ -185,6 +185,16 @@ namespace OpenXcom
 	{
 		auto state = createCommonArticleState(game->getSavedGame(), game->getMod());
 		state->current_index = getArticleIndex(state->articleList, article_id);
+		if (state->current_index == ArticleCommonState::invalid)
+		{
+			ArticleDefinition *article = game->getMod()->getUfopaediaArticle(article_id, false);
+			if (article && article->section != UFOPAEDIA_NOT_AVAILABLE)
+			{
+				state->articleList.push_back(article);
+				state->articleStatusList.push_back(game->getSavedGame()->getUfopediaRuleStatus(article->id) == ArticleDefinition::PEDIA_STATUS_HIDDEN);
+				state->current_index = state->articleList.size() - 1;
+			}
+		}
 		if (state->current_index != ArticleCommonState::invalid)
 		{
 			game->pushState(createArticleState(std::move(state)));
